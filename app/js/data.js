@@ -304,10 +304,10 @@ export async function sendMessage(ch, text, photo, replyTo) {
     S.photoCache[pid] = photo; msg.ph = pid;
   }
   ops.push({ op: 'set', path: `${ch.base}/messages/${id}`, data: msg });
-  const q = pushOp(ch.uid, 'msg', { ref: id }); if (q) ops.push(q);
   ops.push({ op: 'merge', path: `${ch.base}/status/chat`, data: { lastAt: at, lastFrom: from, lastText: photo && !text ? 'Photo' : msg.text.slice(0, 120) } });
   ops.push({ op: 'merge', path: `${ch.base}/status/${from}`, data: { chatReadAt: at } });
-  return s.batch(ops);
+  await s.batch(ops);
+  queuePush(ch, 'msg', { ref: id }); // after the message is safely saved, never part of it
 }
 /** Edit the text of your own message. */
 export function editMessage(ch, m, text) {
@@ -337,17 +337,18 @@ export function markRead(ch) {
 /** Coach → many clients. Each message lands in that client's private channel. */
 export async function broadcast(uids, text) {
   const s = st(); const at = Date.now();
-  let ops = [];
+  let ops = []; const marks = [];
   const flush = async () => { if (ops.length) { await s.batch(ops); ops = []; } };
   for (const uid of uids) {
     const base = `clients/${uid}`;
     const mid = s.id();
     ops.push({ op: 'set', path: `${base}/messages/${mid}`, data: { from: 'coach', text, at, broadcast: true } });
-    const q = pushOp(uid, 'msg', { ref: mid }); if (q) ops.push(q);
+    marks.push([uid, mid]);
     ops.push({ op: 'merge', path: `${base}/status/chat`, data: { lastAt: at, lastFrom: 'coach', lastText: text.slice(0, 120) } });
     if (ops.length >= 400) await flush();
   }
   await flush();
+  for (const [uid, mid] of marks) queuePush({ uid }, 'msg', { ref: mid });
 }
 
 export function saveNote(ch, id, note) {
@@ -355,8 +356,7 @@ export function saveNote(ch, id, note) {
   const nid = id || newId();
   const path = `${ch.base}/notes/${nid}`;
   const ops = [id ? { op: 'merge', path, data: { ...note, updatedAt: now, editedBy: ch.role } } : { op: 'set', path, data: { ...note, by: ch.role, createdAt: now, updatedAt: now } }];
-  const q = pushOp(ch.uid, 'note', { ref: nid }); if (q) ops.push(q);
-  return st().batch(ops);
+  return st().batch(ops).then(() => queuePush(ch, 'note', { ref: nid }));
 }
 export const deleteNote = (ch, id) => fire(st().del(`${ch.base}/notes/${id}`), 'Note deleted');
 
@@ -375,9 +375,14 @@ export function pushOp(uid, kind, extra = {}) {
   if (extra.date) data.date = extra.date;
   return { op: 'set', path: `pushq/${newId()}`, data };
 }
+/**
+ * Drop a marker for the notifier. Written on its own, after the real change is saved,
+ * and failures are ignored: a notification problem must never stop a message, note
+ * or food log from saving (e.g. if the security rules haven't been updated yet).
+ */
 export function queuePush(ch, kind, extra) {
   const q = pushOp(ch.uid, kind, extra); if (!q) return;
-  fire(st().set(q.path, q.data));
+  try { Promise.resolve(st().set(q.path, q.data)).catch((e) => console.warn('push marker not saved', e && e.code)); } catch (e) { /* ignore */ }
 }
 /** Where this device's push token and the person's notification choices are stored. */
 export const pushDoc = () => (S.user && S.user.isCoach ? 'coachPrivate/push' : `clients/${S.user.uid}/meta/push`);

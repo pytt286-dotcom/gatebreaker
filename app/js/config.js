@@ -4,7 +4,7 @@
 // ============================================================================
 export const CONFIG = {
   appName: 'Gatebreaker Fitness',
-  version: '1.3.1',
+  version: '1.3.2',
   // Paste the firebaseConfig object from the Firebase console here:
   firebase: {
     apiKey: 'AIzaSyBQ8V3enPwZqbpbixnPW_8KqaJwUu6_FBs', // public identifier, not a password; access is controlled by firestore.rules
@@ -16,7 +16,7 @@ export const CONFIG = {
   },
   // Push notifications while the app is closed: the "Web Push certificate" public key
   // from Firebase → Project settings → Cloud Messaging. Leave '' until the notifier is set up.
-  vapidKey: '',
+  vapidKey: 'BBA7VBQ97ul8jpATvP4eOXzxQoQPbTMRTD99JJT7EEeS8WQ8Uf1QbytT3UjhDPttpWuS1V9n5xQ2bLk5PySO238',
   // The one email that is the coach (must match firestore.rules):
   coachEmail: 'pytt286@gmail.com',
 };

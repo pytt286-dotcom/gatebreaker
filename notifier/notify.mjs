@@ -51,6 +51,26 @@ async function send(n) {
 }
 
 // ---------------------------------------------------------------------------
+// 0. health check + test notification (manual runs only: Actions → Run workflow)
+// ---------------------------------------------------------------------------
+if (process.env.HEALTH === '1') {
+  try {
+    const { getSecurityRules } = await import('firebase-admin/security-rules');
+    const rs = await getSecurityRules().getFirestoreRuleset();
+    const src = (rs.source || []).map((f) => f.content).join('\n');
+    console.log(`health: security rules ${src.includes('match /pushq/') ? 'are v3 (OK)' : 'are OLD: publish firestore.rules v3 in Firebase'}`);
+  } catch (e) { console.log(`health: could not read the security rules (${e.code || e.message})`); }
+  const coachDev = Object.keys(((await db.doc('coachPrivate/push').get()).data() || {}).tokens || {}).length;
+  const metas = await db.collectionGroup('meta').get();
+  const clientDev = metas.docs.filter((d) => d.id === 'push').reduce((n, d) => n + Object.keys(d.data().tokens || {}).length, 0);
+  console.log(`health: phones with alerts on: coach ${coachDev}, clients ${clientDev}`);
+}
+if (process.env.TEST_PUSH === 'coach') {
+  await send({ to: 'coach', kind: 'test', title: 'Gatebreaker test', body: 'Closed-app notifications work. You can close this.', tag: 'test', url: '#home' });
+  console.log('test notification sent to the coach\'s phones');
+}
+
+// ---------------------------------------------------------------------------
 // 1. queued events
 // ---------------------------------------------------------------------------
 const coachName = ((await db.doc('coach/profile').get()).data() || {}).name || 'Your coach';

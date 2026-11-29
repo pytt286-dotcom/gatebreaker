@@ -20,8 +20,43 @@ The job uses **Firebase Cloud Messaging**, which is free on the Spark plan.
 Calorie warnings (30/20/10/5 % left) still come straight from the phone that logs the food, instantly.
 Everyone can switch each kind off in the app: **Profile → Alerts** (clients) or **Settings → Alerts** (coach).
 
-**Timing:** GitHub starts the job every 5 minutes, but often runs it late when its servers are busy.
-In practice expect about **5–15 minutes**. Notifications while the app is open are still instant.
+**Timing:** with the cron-job.org trigger below, about **5 minutes** (the job runs every 5 minutes and
+takes ~30 seconds). Notifications while the app is open are instant.
+
+**Why cron-job.org?** GitHub's own 5-minute schedule turned out to be heavily throttled for this small
+repository: in the first 4 days it ran only 12 times (every 6–9 hours). It stays on as a backup, but the
+reliable trigger is a free external cron service that presses "Run workflow" through GitHub's API.
+
+## Reliable trigger: cron-job.org (free, one time, ~10 minutes)
+
+1. **A GitHub key that can only start this job.** GitHub → your photo → **Settings → Developer settings →
+   Personal access tokens → Fine-grained tokens → Generate new token**.
+   - Token name: `gatebreaker-cron` · Expiration: 1 year (put a reminder in your calendar to renew it)
+   - Repository access: **Only select repositories** → `gatebreaker`
+   - Permissions → Repository permissions → **Actions: Read and write** (nothing else)
+   - Generate, then copy the token (starts with `github_pat_`). Don't paste it in chat.
+2. **cron-job.org** → sign up (free) → **Create cronjob**:
+   - Title: `Gatebreaker notifications`
+   - URL: `https://api.github.com/repos/pytt286-dotcom/gatebreaker/actions/workflows/notify.yml/dispatches`
+   - Execution schedule: **Every 5 minutes**
+   - **Advanced** tab → Request method: **POST**
+   - Headers (add four): `Authorization` = `Bearer <your token>` · `Accept` = `application/vnd.github+json` ·
+     `X-GitHub-Api-Version` = `2022-11-28` · `Content-Type` = `application/json`
+   - Request body: `{"ref":"main","inputs":{"check":"false"}}`
+   - Save, then press **Test run**: the answer should be **204** (no content), and a new run appears in
+     GitHub → Actions → Send notifications.
+3. If the token ever leaks: GitHub → Settings → Developer settings → Fine-grained tokens → delete it.
+   It can only start or cancel this repository's jobs, not read or change your data.
+
+## Checking it works
+
+GitHub → **Actions → Send notifications → Run workflow** (leave "check" ticked; pick **coach** under
+"test" to also get a test notification on your own phone). Open the run → `notify` → "Run node
+notifier/notify.mjs" shows lines like:
+- `health: security rules are v3 (OK)` (or a warning to publish them)
+- `health: phones with alerts on: coach 1, clients 3`
+- `test notification sent to the coach's phones`
+
 
 ## How it works
 

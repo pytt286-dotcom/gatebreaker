@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.2 — 2026-11-29
+- **Closed-app notifications switched on** (Web Push key added). Phones register when alerts are on.
+- A notification problem can never block saving: markers are written after the message/note/food is saved, on their own, and failures are ignored (tested against the old v2 rules: everything except cross-person reactions still works).
+- Notifier: health check on manual runs (rules version, phones registered) and a "send a test notification to the coach" option.
+- Found that GitHub's 5-minute schedule runs only every 6–9 hours for this repo; added the cron-job.org trigger (free) as the reliable way to run it every 5 minutes (notifier/README.md).
+- Workflow actions updated to Node 24 versions (checkout v5, setup-node v5).
+- Tests: 40 real-backend scenarios (new: markers written for messages, clients can't read them), plus a run against the old rules.
+
 ## 1.3.1 — 2026-11-25
 - **iPhone top "fog" (second fix, real cause):** iOS 26 draws its own frosted blur over whatever scrolls under the clock, and takes the colour there from the page background. A solid fixed strip now sits under the clock (iOS then uses a solid colour instead of the blur), and the page background matches the top bar.
 - **Legends match the charts:** legend swatches are solid and use the exact same colour definitions as the bars and calendar dots; calendar dots are stronger; "Today so far", "Not logged" and the dashed daily-limit line are in the legend; days with nothing logged show a small grey mark instead of an empty gap.

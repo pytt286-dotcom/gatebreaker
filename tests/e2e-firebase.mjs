@@ -9,7 +9,7 @@ const ok = (c, name) => { if (c) { pass++; console.log('  ok  ', name); } else {
 // fresh emulator state + real rules
 await fetch(`http://127.0.0.1:8080/emulator/v1/projects/${PROJ}/databases/(default)/documents`, { method: 'DELETE' });
 await fetch(`http://127.0.0.1:9099/emulator/v1/projects/${PROJ}/accounts`, { method: 'DELETE' });
-const rules = fs.readFileSync('./firestore.rules', 'utf8').replaceAll('COACH_EMAIL_HERE', COACH);
+const rules = fs.readFileSync(process.env.RULES || './firestore.rules', 'utf8').replaceAll('COACH_EMAIL_HERE', COACH);
 const r = await fetch(`http://127.0.0.1:8080/emulator/v1/projects/${PROJ}:securityRules`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ rules: { files: [{ name: 'firestore.rules', content: rules }] } }) });
 ok(r.ok, 'rules loaded into emulator');
 
@@ -108,6 +108,11 @@ await A.locator('.msg.me').last().locator('.meta').click(); await wait(A, 500);
 await A.locator('.menu [data-do=edit]').click(); await wait(A, 400);
 await A.fill('#em-t', 'Will do more, promise!'); await A.click('#em-save'); await wait(A, 2500);
 ok((await coach.locator('.msg.them').last().innerText()).includes('promise'), 'client edit allowed by rules and synced');
+// push markers (vapidKey is set): written after each message, accepted by rules v3, never readable by users
+const pq = await (await fetch(`http://127.0.0.1:8080/v1/projects/${PROJ}/databases/(default)/documents/pushq?pageSize=300`, { headers: { Authorization: 'Bearer owner' } })).json();
+const marks = (pq.documents || []).map((d) => ({ kind: d.fields.kind.stringValue, from: d.fields.from.stringValue, ref: d.fields.ref && d.fields.ref.stringValue }));
+ok(marks.filter((m) => m.kind === 'msg' && m.from === 'client').length >= 2 && marks.some((m) => m.kind === 'msg' && m.from === 'coach'), `notification markers written for coach and client messages (${marks.length})`);
+ok(await A.evaluate(async () => { try { const m = await import('/js/state.js'); await m.S.store.get('pushq/x'); return false; } catch (e) { return true; } }), 'a client cannot read notification markers');
 console.log('Ask coach to estimate (real backend)');
 await A.goto(B + 'food'); await wait(A, 1500);
 await A.click('[data-act=add-food][data-meal=dinner]'); await wait(A, 500);

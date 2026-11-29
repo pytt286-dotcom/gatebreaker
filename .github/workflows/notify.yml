@@ -1,11 +1,23 @@
 # Push notifications while the app is closed (free: GitHub Actions minutes are
-# unlimited for public repositories). Runs every 5 minutes; GitHub may start a
-# run a few minutes late when it is busy. See notifier/README.md.
+# unlimited for public repositories). GitHub's own 5-minute schedule is only a
+# backup: GitHub throttles it heavily (in practice every few hours). The real
+# trigger is a free cron-job.org job calling "Run workflow" every 5 minutes with
+# inputs {"check": false}. See notifier/README.md.
 name: Send notifications
 on:
   schedule:
     - cron: '*/5 * * * *'
   workflow_dispatch:
+    inputs:
+      test:
+        description: 'Send a test notification to the coach''s phones'
+        type: choice
+        options: [none, coach]
+        default: none
+      check:
+        description: 'Print a health check (rules version, phones registered)'
+        type: boolean
+        default: true
 permissions: { contents: write }
 concurrency: { group: notify, cancel-in-progress: false }
 jobs:
@@ -15,13 +27,15 @@ jobs:
     env:
       TZ: Asia/Bangkok
       FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      HEALTH: ${{ github.event_name == 'workflow_dispatch' && (inputs.check == true || inputs.check == 'true' || inputs.test == 'coach') && '1' || '' }}
+      TEST_PUSH: ${{ github.event_name == 'workflow_dispatch' && inputs.test || '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           sparse-checkout: |
             notifier
             app/js/calc.js
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
