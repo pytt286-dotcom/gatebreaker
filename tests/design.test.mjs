@@ -1,0 +1,37 @@
+// Design checks that need no browser: macro colours stay clearly different from each other
+// (also for red-green colour blindness) and from the status colours they could be confused with.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const css = fs.readFileSync(new URL('../app/styles.css', import.meta.url), 'utf8');
+const root = css.slice(css.indexOf(':root {'), css.indexOf('}', css.indexOf(':root {')));
+const v = (name) => { const m = root.match(new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`, 'i')); assert.ok(m, name); return m[1]; };
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const toLab = ([r, g, b]) => {
+  [r, g, b] = [r, g, b].map(lin);
+  const x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047, y = 0.2126 * r + 0.7152 * g + 0.0722 * b, z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883;
+  const f = (t) => (t > 216 / 24389 ? Math.cbrt(t) : (24389 / 27 * t + 16) / 116);
+  return [116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z))];
+};
+// Machado et al. 2009, severity 1.0, applied in linear RGB
+const DEUT = [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.011820, 0.042940, 0.968881]];
+const PROT = [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]];
+const sim = (c, M) => { const l = c.map(lin); return M.map((row) => { const t = Math.min(1, Math.max(0, row[0] * l[0] + row[1] * l[1] + row[2] * l[2])); return t <= 0.0031308 ? 12.92 * t : 1.055 * t ** (1 / 2.4) - 0.055; }); };
+const dE = (a, b) => { const p = toLab(a), q = toLab(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
+
+const macros = { protein: v('m-p'), carbs: v('m-c'), fat: v('m-f'), fibre: v('m-fb') };
+test('macro colours are clearly different (normal vision and colour blindness)', () => {
+  const names = Object.keys(macros);
+  for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) {
+    const a = rgb(macros[names[i]]), b = rgb(macros[names[j]]);
+    assert.ok(dE(a, b) > 40, `${names[i]} vs ${names[j]}: ΔE ${dE(a, b).toFixed(1)}`);
+    assert.ok(dE(sim(a, DEUT), sim(b, DEUT)) > 15, `${names[i]} vs ${names[j]} (deuteranopia): ΔE ${dE(sim(a, DEUT), sim(b, DEUT)).toFixed(1)}`);
+    assert.ok(dE(sim(a, PROT), sim(b, PROT)) > 15, `${names[i]} vs ${names[j]} (protanopia): ΔE ${dE(sim(a, PROT), sim(b, PROT)).toFixed(1)}`);
+  }
+});
+test('fibre is not the "cleared" green, carbs is not the daily-limit line', () => {
+  assert.ok(dE(rgb(macros.fibre), rgb(v('st-cleared'))) > 20, 'fc ' + dE(rgb(macros.fibre), rgb(v('st-cleared'))).toFixed(1));
+  assert.ok(dE(rgb(macros.carbs), rgb(v('st-limit'))) > 20);
+});

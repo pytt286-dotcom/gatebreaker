@@ -96,12 +96,19 @@ Year-chunked docs keep reads cheap (free tier: 50k reads/day). Coach roster uses
 2. Formulas change only in `calc.js`, with a test in `tests/calc.test.mjs`.
 3. Rules change only in `firestore.rules`, with a test in `tests/rules.test.mjs`. Pytt pastes the new rules into Firebase → Firestore → Rules.
 4. Run the full regression set (section 7). Nothing ships with a failing test.
-5. Colours: never hard-code the accent colour. Use the CSS variables (`--acc`, `--acc-rgb`, `--alt` …) so all four themes keep working; charts read them with `cssVar()`. Status colours (`--st-cleared/over/under/limit`) and macro colours (`--m-p` protein orange, `--m-c` carbs teal, `--m-f` fat purple, `--m-fb` fibre green) are fixed across themes; legends must use the same variables as the chart they explain.
+5. Colours: never hard-code the accent colour. Use the CSS variables (`--acc`, `--acc-rgb`, `--alt` …) so all four themes keep working; charts read them with `cssVar()`. Status colours (`--st-cleared/over/under/limit`) and macro colours (1.5: `--m-p` protein orange #ff7a3d, `--m-c` carbs yellow #ffd84a, `--m-f` fat purple #c48cff, `--m-fb` fibre green #5ccb5f; `--m-*-ink` = light text tints for pills) are fixed across themes; legends must use the same variables as the chart they explain.
    Charts: every period goes through `chartWindow()` (views.js), which trims it to dates that can have data and writes the note shown under the chips. Never draw days before the plan started or real data after today.
    Forecast "Whole journey" (1.4) = from the start (or the first weigh-in, if the forecast was restarted) to the latest of: goal date, the two "reach goal weight" dates, today, last weigh-in. The goal date is a green dashed vertical line, the goal weight a green dashed horizontal line (`--goal`), both in the legend. "Start to goal date" chip only shows when it differs from the whole journey. Lines in legends are drawn as lines (dashed for "If 100% on track").
-   Fibre colour `--m-fb` (#9bd94a, leafy green) is fixed across themes like the other macro colours; it is deliberately not the mint "cleared" green or the carbs teal.
+   Macro colours must keep four different colour names and pass `tests/design.test.mjs` (ΔE > 40 between macros, > 15 under deuteranopia/protanopia simulation, fibre vs "cleared" green > 20). The calorie chart's daily-limit line (`--st-limit`) is neutral white-grey.
    iPhone top: iOS 26/27 blur a band about 31pt below the clock in the Home Screen app, and no web code turns it off. Keep the fixed `.statusbar` strip (hit-testable, no `pointer-events:none`) and `html`/`body` background = `--bar-bg`, and start every top element with `var(--top-pad) + var(--safe-t)` (`--top-pad` is 34px when `theme-boot.js` sets `html.ios-app` = Home Screen app on iOS 26+, detected by Safari 26 features because the user agent's iOS version is frozen at 18.x; 12px otherwise). e2e section L fails if readable text enters that band.
 6. Bump `version` in `config.js`, add a CHANGELOG entry, push to `main` (auto-deploys; the workflow stamps the commit id into the service-worker cache name and `CONFIG.build`, so phones update on next open).
+
+## 6a. Navigation and UI rules (1.5)
+- Client tabs: Status (`#home`) · Food (`#food`; Food guide `#guide` lives under it) · Progress (`#progress`) · Coach (`#chat` and `#notes`, switched by the `.subnav` in the header) · Profile (`#me`; Hunter rank `#rank` lives under it). `clientNav()` maps sub-screens to their tab. No icon-only navigation in headers.
+- Back buttons on sub-screens (`#rank`, `#guide`) return to where the screen was opened from (`S.ui.rankFrom`, `S.ui.guideFrom`).
+- Coach client tabs: 6 equal columns with icons (`.tabs`), all visible at 360px.
+- Card titles: `.win-h .tag` is a plain title with a coloured bar (no boxed glow). Status marks are rings (`.quest .ck`), never checkbox-looking. On/off settings use `.toggle` switches. Chart period chips stay on one row (`.ranges`). Long history lists show 3 with "Show all".
+- The `+` button adds `body.has-fab`, which reserves space so it never covers the last card. Sticky bars (`.savebar`) are solid.
 
 ## 6b. Speed and updates (1.4)
 - The app opens from the copy stored by `sw.js` (no network wait). Measured: signed-out cold open with 150 ms latency per request 1.5 s → 0.27 s; with 600 ms (weak gym signal) 4.0 s → 0.3 s. Also works with no internet.
@@ -112,11 +119,11 @@ Year-chunked docs keep reads cheap (free tier: 50k reads/day). Coach roster uses
 
 ## 7. Regression checklist (all automated)
 ```
-node --test tests/calc.test.mjs tests/notifier.test.mjs   # formulas (14 groups incl. chart maths, fibre target) + notifier + food list (fibre ≤ carbs) + Food guide
+node --test tests/calc.test.mjs tests/notifier.test.mjs tests/design.test.mjs   # formulas, notifier, food list, Food guide, macro-colour distances
 npx firebase emulators:start --only firestore,auth   # then:
 node tests/rules.test.mjs                            # 91 security rules
 cd app && python3 -m http.server 5173                # then:
-node tests/e2e-demo.mjs                              # 229 phone-size UI scenarios + 360px overflow + iPhone-app top-blur (L), fibre (M), Food guide (N), forecast periods (O), offline/updates/SHELL completeness (P)
+node tests/e2e-demo.mjs                              # 251 phone-size UI scenarios + 360px overflow + iPhone-app top-blur (L), fibre (M), Food guide (N), forecast periods (O), offline/updates/SHELL completeness (P), navigation/polish (Q)
 node tests/e2e-firebase.mjs                          # 42 real-backend scenarios incl. privacy probes, deletion, chat edits/reactions, estimates, fibre
 ```
 

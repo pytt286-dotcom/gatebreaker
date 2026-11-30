@@ -427,7 +427,7 @@ const pill = await page.locator('.mp-p').first().evaluate((e) => getComputedStyl
 const pillC = await page.locator('.mp-c').first().evaluate((e) => getComputedStyle(e).backgroundColor).catch(() => null);
 ok(pill && pillC && pill !== pillC, 'protein and carbs have their own colours on food rows');
 const bar = await page.locator('.macros .m-p .mk i').first().evaluate((e) => getComputedStyle(e).backgroundColor);
-ok(/255, 162, 76/.test(bar), 'protein colour is the same orange in the totals');
+ok(/255, 122, 61/.test(bar), 'protein colour is the same orange in the totals');
 
 // ---------- I. layout at 360px ----------
 console.log('I. No horizontal overflow');
@@ -524,9 +524,9 @@ const fbTxt = await fp.locator('.macros .m-fb').innerText();
 ok(new RegExp(`/\\s*${wantFb} g`).test(fbTxt), `automatic fibre target = 14 g per 1,000 kcal, 25–38 g (${limitT} kcal → ${wantFb} g; shows "${fbTxt.replace(/\s+/g, ' ')}")`);
 const fbCol = await fp.locator('.macros .m-fb .mk i').evaluate((e) => getComputedStyle(e).backgroundColor);
 const cCol = await fp.locator('.macros .m-c .mk i').evaluate((e) => getComputedStyle(e).backgroundColor);
-ok(fbCol === 'rgb(155, 217, 74)' && fbCol !== cCol, `fibre has its own green (${fbCol}), different from carbs (${cCol})`);
+ok(fbCol === 'rgb(92, 203, 95)' && cCol === 'rgb(255, 216, 74)', `fibre is green (${fbCol}), carbs yellow (${cCol}): different colour names`);
 const clearedCol = await fp.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--st-cleared').trim());
-ok(clearedCol.toLowerCase() !== '#9bd94a', 'fibre green is not the "cleared" green');
+ok(clearedCol.toLowerCase() !== '#5ccb5f', 'fibre green is not the "cleared" green');
 await fp.goto(B + '#food'); await wait(fp, 500);
 const fibreOf = async () => Number((await fp.locator('.macros .m-fb .mv').innerText()).split('/')[0].replace(/[^\d.]/g, ''));
 const fb0 = await fibreOf();
@@ -539,7 +539,7 @@ await fp.click('#fs-save'); await wait(fp, 600);
 ok(Math.abs((await fibreOf()) - fb0 - 4.5) < 0.51, 'day fibre total goes up by 4.5 g (shown rounded)');
 ok(await fp.locator('.fi', { hasText: 'Broccoli' }).locator('.mp-fb').count() === 1, 'food row shows a fibre pill');
 const fbPill = await fp.locator('.mp-fb').first().evaluate((e) => getComputedStyle(e).backgroundColor);
-ok(/155, 217, 74/.test(fbPill), 'fibre pill uses the fibre colour');
+ok(/92, 203, 95/.test(fbPill), 'fibre pill uses the fibre colour');
 // typed by hand, then validation
 await fp.click('[data-act=add-food][data-meal=snack]'); await wait(fp, 400);
 await fp.fill('#fs-name', 'Chia pudding homemade'); await fp.fill('#fs-k', '210'); await fp.fill('#fs-fb', '300');
@@ -729,6 +729,63 @@ await wait(sw2, 2500);
 ok(await sw2.evaluate(() => !!document.getElementById('busyTest')), 'no reload while someone is typing');
 await sx.close(); srv.kill(); fs.rmSync(tmp, { recursive: true, force: true });
 await fx.close();
+
+
+// ---------- Q. v1.5: navigation and polish ----------
+console.log('Q. Navigation and polish');
+const qx = await browser.newContext({ ...devices['iPhone 13'] });
+const qp = await qx.newPage(); watch(qp, '[nav]');
+await qp.goto(B); await qp.evaluate(() => localStorage.clear()); await qp.reload(); await wait(qp, 500);
+await qp.click('[data-act=demo-login][data-id=ton]'); await wait(qp, 800);
+{ const a = qp.locator('.sysalert button'); if (await a.count()) await a.first().click(); }
+const tabsTxt = (await qp.locator('nav.nav a').allInnerTexts()).map((t) => t.replace(/\d+/g, '').trim());
+ok(tabsTxt.join('|') === 'Status|Food|Progress|Coach|Profile', `client has 5 clear tabs (${tabsTxt.join(', ')})`);
+ok(await qp.locator('.topbar a[aria-label="Profile and settings"]').count() === 0, 'no hidden profile icon in headers any more');
+await qp.click('nav.nav a[href="#chat"]'); await wait(qp, 500);
+ok(await qp.locator('.topbar .subnav a.on', { hasText: 'Chat' }).count() === 1, 'Coach tab opens Chat, with a Chat | Notes switch in the header');
+await qp.click('.topbar .subnav a[href="#notes"]'); await wait(qp, 400);
+ok((await qp.evaluate(() => location.hash)) === '#notes' && await qp.locator('nav.nav a.on', { hasText: 'Coach' }).count() === 1, 'Notes is under the Coach tab');
+await qp.click('nav.nav a[href="#me"]'); await wait(qp, 400);
+ok(/Hunter rank, titles and XP/.test(await txt(qp)) && /Food guide/.test(await txt(qp)), 'Profile links to rank, food guide and notes');
+await qp.click('a.linkrow[href="#rank"]'); await wait(qp, 400);
+ok(await qp.locator('nav.nav a.on', { hasText: 'Profile' }).count() === 1, 'rank sits under Profile');
+await qp.click('header a[aria-label=Back]'); await wait(qp, 300);
+ok((await qp.evaluate(() => location.hash)) === '#me', 'Back from rank returns to Profile');
+await qp.goto(B + '#home'); await wait(qp, 500);
+await qp.click('[data-act=go-rank]'); await wait(qp, 400);
+await qp.click('header a[aria-label=Back]'); await wait(qp, 300);
+ok((await qp.evaluate(() => location.hash)) === '#home', 'Back from rank returns to Status when opened from there');
+ok(await qp.locator('.quest .ck').first().evaluate((e) => getComputedStyle(e).borderRadius === '50%'), 'quest marks are rings, not checkboxes');
+ok(await qp.locator('.quest[data-act=checkin] .go').count() > 0, 'due check-ins show a clear "Log now ›" action');
+// + button never hides the last card
+await qp.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await wait(qp, 300);
+const fabClear = await qp.evaluate(() => { const f = document.querySelector('.fab').getBoundingClientRect(); const w = [...document.querySelectorAll('main .win')].pop().getBoundingClientRect(); return w.bottom <= f.top + 1; });
+ok(fabClear, 'the + button never covers the last card at the bottom');
+// Progress: jump chips, one-row periods, short history
+await qp.goto(B + '#progress'); await wait(qp, 700);
+ok(await qp.locator('.jumps .chip').count() >= 4, 'Progress has jump buttons to each section');
+await qp.click('.jumps .chip:has-text("Forecast")'); await wait(qp, 900);
+const fcTop = await qp.evaluate(() => document.getElementById('sec-forecast').getBoundingClientRect().top - document.querySelector('.topbar').getBoundingClientRect().bottom);
+ok(fcTop >= 0 && fcTop < 40, `jump lands the section right under the header (${Math.round(fcTop)}px)`);
+const oneRow = await qp.evaluate(() => [...document.querySelectorAll('.ranges')].every((r) => new Set([...r.querySelectorAll('.chip')].map((c) => c.offsetTop)).size === 1));
+ok(oneRow, 'chart periods sit on one row');
+const wRows = await qp.locator('#sec-weight .quest').count();
+ok(wRows === 3, `history shows the latest 3 (${wRows})`);
+await qp.click('#sec-weight [data-act=hist-toggle]'); await wait(qp, 300);
+ok(await qp.locator('#sec-weight .quest').count() > 3 && /Show fewer/.test(await qp.locator('#sec-weight .more').innerText()), '"Show all" opens the full history');
+// coach: all six client tabs visible, solid save bar, switches
+const qc = await qx.newPage(); watch(qc, '[nav-coach]');
+await qc.goto(B); await qc.click('[data-act=demo-switch]').catch(() => {}); await wait(qc, 300);
+await qc.click('[data-act=demo-login][data-id=coach]'); await wait(qc, 700);
+await qc.goto(B + '#c/ton/plan'); await wait(qc, 700);
+const tabsFit = await qc.evaluate(() => [...document.querySelectorAll('.tabs a')].every((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }));
+ok(tabsFit && await qc.locator('.tabs a').count() === 6, 'coach sees all 6 client tabs (Plan no longer hidden)');
+ok(await qc.locator('.tabs a.on', { hasText: 'Plan' }).count() === 1, 'current client tab is marked');
+const sbBg = await qc.locator('.savebar').evaluate((e) => getComputedStyle(e).backgroundColor);
+ok(!/rgba\(.*, 0(\.\d+)?\)$/.test(sbBg), `Save plan bar is solid (${sbBg})`);
+ok(await qc.locator('.toggle input[type=checkbox]').first().evaluate((e) => getComputedStyle(e).appearance === 'none'), 'on/off settings are drawn as switches');
+for (const r of ['c/ton/overview', 'c/ton/plan']) { await qc.goto(B + '#' + r); await wait(qc, 500); ok((await qc.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 0, `coach #${r} fits the screen`); }
+await qx.close();
 
 console.log(`\n${pass} passed, ${fail} failed`);
 console.log(errs.length ? 'CONSOLE ERRORS:\n' + errs.join('\n') : 'no console errors');

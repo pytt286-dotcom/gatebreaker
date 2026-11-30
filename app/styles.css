@@ -146,11 +146,15 @@ THEMES: every colour comes from the variables below. A theme only overrides vari
   --blue: var(--acc); --blue2: var(--acc2);
   --amber: #ffb547; --red: #ff4d6d; --green: #43e6a8; --violet: var(--alt);
   /* day status colours: chart bars, calendar dots and their legends all use these */
-  --st-cleared: #43e6a8; --st-over: #ff4d6d; --st-under: #ffb547; --st-limit: #ffd36b;
+  --st-cleared: #43e6a8; --st-over: #ff4d6d; --st-under: #ffb547; --st-limit: #e6edf7; /* daily-limit line: neutral, so it never reads as a macro or a status */
   --goal: #43e6a8; /* goal weight line + goal date marker on the forecast chart */
-  /* macro colours, the same everywhere and in every theme: protein orange, carbs teal, fat purple */
-  --m-p: #ffa24c; --m-p-rgb: 255, 162, 76; --m-c: #2fd4c7; --m-c-rgb: 47, 212, 199; --m-f: #c08cff; --m-f-rgb: 192, 140, 255;
-  --m-fb: #9bd94a; --m-fb-rgb: 155, 217, 74; /* fibre: leafy green, kept apart from the mint "cleared" green and the carbs teal */
+  /* macro colours, the same everywhere and in every theme. Four different colour NAMES (orange, yellow,
+     purple, green), chosen by measured distance incl. red-green colour blindness (1.5): protein orange,
+     carbs yellow (grain), fat purple, fibre green (vegetables). Light tints are for text on dark pills. */
+  --m-p: #ff7a3d; --m-p-rgb: 255, 122, 61; --m-p-ink: #ffc4a6;
+  --m-c: #ffd84a; --m-c-rgb: 255, 216, 74; --m-c-ink: #ffeaa0;
+  --m-f: #c48cff; --m-f-rgb: 196, 140, 255; --m-f-ink: #e2cbff;
+  --m-fb: #5ccb5f; --m-fb-rgb: 92, 203, 95; --m-fb-ink: #bdedbf;
   --glow: 0 0 14px rgba(var(--btn-glow), .35);
   --r: 8px;
   --nav: 64px;
@@ -365,7 +369,9 @@ input[type=range] { width: 100%; accent-color: var(--acc); height: 32px; }
 .mps { display: flex; flex-wrap: wrap; gap: 4px 5px; margin-top: 4px; }
 .mp { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 999px; font-size: 12px; line-height: 18px; white-space: nowrap; font-weight: 500; }
 .mp b { font: 600 12px var(--f-d); }
-.mp-p { background: rgba(var(--m-p-rgb), .16); color: #ffc999; } .mp-c { background: rgba(var(--m-c-rgb), .16); color: #9ff0e6; } .mp-f { background: rgba(var(--m-f-rgb), .18); color: #dcc4ff; } .mp-fb { background: rgba(var(--m-fb-rgb), .16); color: #d2f2a8; }
+.mp-p { background: rgba(var(--m-p-rgb), .17); color: var(--m-p-ink); } .mp-c { background: rgba(var(--m-c-rgb), .14); color: var(--m-c-ink); } .mp-f { background: rgba(var(--m-f-rgb), .18); color: var(--m-f-ink); } .mp-fb { background: rgba(var(--m-fb-rgb), .17); color: var(--m-fb-ink); }
+.mp i { width: 6px; height: 6px; border-radius: 50%; display: inline-block; flex: none; }
+.mp-p i { background: var(--m-p); } .mp-c i { background: var(--m-c); } .mp-f i { background: var(--m-f); } .mp-fb i { background: var(--m-fb); }
 .mlab { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
 .mlab i { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
 .mlab.p { color: var(--m-p); } .mlab.p i { background: var(--m-p); } .mlab.c { color: var(--m-c); } .mlab.c i { background: var(--m-c); } .mlab.f { color: var(--m-f); } .mlab.f i { background: var(--m-f); } .mlab.fb { color: var(--m-fb); } .mlab.fb i { background: var(--m-fb); }
@@ -706,3 +712,124 @@ button.ph::after { content: ''; position: absolute; right: 2px; bottom: 2px; wid
 .gsrc a { word-break: break-word; }
 .guide-new { border-color: rgba(var(--m-fb-rgb), .55); }
 .guide-new .tag { color: var(--m-fb); border-color: var(--m-fb); }
+
+/* =====================================================================
+   1.5 polish: one calm, consistent system on top of the "System" look.
+   - Cards keep the corner brackets (the brand), but with a softer border and less glow.
+   - Card titles are plain titles, not glowing boxes.
+   - Status marks are rings/ticks (not checkboxes), switches look like switches.
+   - Range pickers are one row; sticky bars are solid.
+   ===================================================================== */
+.win { border-color: rgba(var(--acc-rgb), .28); box-shadow: 0 6px 22px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .04); }
+.win::before, .win::after { width: 10px; height: 10px; border-width: 1.5px; opacity: .85; }
+.win.warn { --line: rgba(255, 181, 71, .6); box-shadow: 0 0 14px rgba(255, 181, 71, .18); border-color: var(--line); }
+.win.danger { --line: rgba(255, 77, 109, .65); box-shadow: 0 0 14px rgba(255, 77, 109, .22); border-color: var(--line); }
+.win-h { margin: -2px 0 14px; min-height: 24px; }
+.win-h .tag {
+  padding: 0; border: 0; background: none; text-shadow: none;
+  font: 600 13px var(--f-d); letter-spacing: .12em; color: var(--tag-ink);
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.win-h .tag::before { content: ''; width: 3px; height: 14px; border-radius: 2px; background: var(--acc); box-shadow: 0 0 8px rgba(var(--acc-rgb), .6); }
+.win-h > .dim.small, .win-h > .small { font-size: 13px; }
+.win-h a, .win-h button.link { font: 600 14px var(--f-b); text-decoration: none; min-height: 32px; display: inline-flex; align-items: center; }
+.sysline { text-shadow: none; }
+
+/* page titles */
+.topbar { min-height: calc(var(--top-pad) + var(--safe-t) + 54px); }
+.topbar h1 { font-size: 22px; letter-spacing: .01em; }
+.topbar .txtbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line2); background: var(--panel2); color: var(--ink); text-decoration: none; font: 600 14px var(--f-d); letter-spacing: .03em; flex: none; }
+.topbar .txtbtn svg { width: 18px; height: 18px; color: var(--acc); }
+
+/* status marks: a ring that fills in when done (they are not buttons) */
+.quest .ck { border-radius: 50%; width: 24px; height: 24px; border: 2px solid rgba(var(--acc-rgb), .35); }
+.quest.done .ck { background: var(--green); border-color: var(--green); color: #04150e; }
+.quest.done .ck svg { stroke-width: 3; }
+.quest.fail .ck { background: rgba(255, 77, 109, .15); }
+.quest .t { line-height: 1.35; }
+.quest[role=button] { border-radius: 8px; }
+.quest[role=button]:active { background: var(--row); }
+.quest .go { font: 600 14px var(--f-d); color: var(--acc); display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+.quest .go svg { width: 16px; height: 16px; }
+
+/* switches */
+.toggle input[type=checkbox] {
+  -webkit-appearance: none; appearance: none; width: 50px; height: 30px; border-radius: 15px; margin: 0; cursor: pointer; position: relative;
+  background: rgba(255, 255, 255, .14); border: 1px solid var(--line2); transition: background .18s;
+}
+.toggle input[type=checkbox]::after { content: ''; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .4); transition: transform .18s; }
+.toggle input[type=checkbox]:checked { background: var(--acc2); border-color: var(--acc); }
+.toggle input[type=checkbox]:checked::after { transform: translateX(20px); }
+.toggle input[type=checkbox]:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+
+/* chart period pickers: one scrollable row */
+.ranges { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px 10px; padding: 2px 16px; scroll-padding: 0 16px; }
+.ranges .chip { min-height: 34px; white-space: nowrap; }
+
+/* in-page section jumps (Progress) */
+.jumps { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px 2px; }
+.jumps::-webkit-scrollbar { display: none; }
+.jumps .chip { flex: none; min-height: 34px; font-size: 13px; text-decoration: none; }
+
+/* two-part switch at the top of Coach (Chat | Notes) */
+.subnav { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border-radius: 12px; border: 1px solid var(--line2); background: rgba(var(--field-rgb), .7); flex: none; }
+.subnav a { min-height: 38px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 9px; color: var(--dim); text-decoration: none; font: 600 14px var(--f-d); letter-spacing: .04em; position: relative; }
+.subnav a svg { width: 18px; height: 18px; }
+.subnav a.on { background: rgba(var(--acc-rgb), .18); color: var(--ink); box-shadow: inset 0 0 0 1px rgba(var(--acc-rgb), .55); }
+.subnav a .badge { margin-left: 2px; }
+
+/* coach: all six client tabs visible at once */
+.tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; overflow: visible; padding: 0 8px 6px; }
+.tabs a { min-height: 52px; padding: 4px 2px; border: 0; border-radius: 10px; display: grid; justify-items: center; align-content: center; gap: 2px; font: 600 11.5px var(--f-d); letter-spacing: .02em; color: var(--mute); }
+.tabs a svg { width: 20px; height: 20px; }
+.tabs a.on { background: rgba(var(--acc-rgb), .14); color: var(--ink); box-shadow: inset 0 -2px 0 var(--acc); }
+.tabs a.on svg { color: var(--acc); }
+.tabs a .badge { position: absolute; transform: translate(14px, -14px); min-width: 18px; height: 18px; font-size: 11px; line-height: 18px; }
+.tabs a { position: relative; }
+
+/* sticky save bar (coach Plan): a solid panel, never see-through */
+.savebar { position: sticky; bottom: calc(var(--nav) + var(--safe-b) + 8px); z-index: 5; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px; border-radius: 14px; background: var(--bar-bg); border: 1px solid var(--line2); box-shadow: 0 -6px 24px rgba(0, 0, 0, .45); }
+
+/* room under the last card so the + button never covers it */
+.has-fab .shell { padding-bottom: calc(var(--nav) + var(--safe-b) + 96px); }
+.fab { width: 58px; height: 58px; border-radius: 18px; box-shadow: 0 6px 20px rgba(0, 0, 0, .45), 0 0 18px rgba(var(--btn-glow), .55); }
+
+/* calmer gauge and numbers on Status */
+.gauge { width: min(62vw, 236px); }
+.gauge .big { font-size: clamp(40px, 12vw, 50px); }
+.kpis div { background: rgba(var(--field-rgb), .5); }
+.kpis b { font-size: 18px; }
+
+/* nav: clearer active tab */
+.nav { box-shadow: 0 -6px 20px rgba(0, 0, 0, .35); border-top-color: var(--line2); }
+.nav a { font: 600 11px var(--f-d); }
+.nav a.on { text-shadow: none; }
+.nav a.on::before { content: ''; position: absolute; top: 0; left: 28%; right: 28%; height: 3px; border-radius: 0 0 3px 3px; background: var(--acc); box-shadow: 0 0 10px rgba(var(--acc-rgb), .8); }
+
+/* profile header (Me) */
+.mehero { display: flex; gap: 14px; align-items: center; }
+.mehero .t { flex: 1; display: grid; gap: 4px; }
+.mehero .t b { font: 600 20px var(--f-d); }
+.mehero .t span { color: var(--dim); font-size: 14px; }
+.linkrow { display: flex; align-items: center; gap: 12px; padding: 12px 4px; min-height: 52px; border-top: 1px solid var(--line2); color: var(--ink); text-decoration: none; font-size: 16px; }
+.linkrow:first-child { border-top: 0; }
+.linkrow svg { width: 20px; height: 20px; color: var(--acc); flex: none; }
+.linkrow .grow { flex: 1; }
+.linkrow small { display: block; color: var(--dim); font-size: 13px; }
+.linkrow .chev { color: var(--mute); }
+
+/* "show all" under history lists */
+.more { display: flex; justify-content: center; margin-top: 6px; }
+.gsec .win-h .tag::before { background: var(--gc); box-shadow: none; }
+.guide-new .tag::before { background: var(--m-fb); box-shadow: none; }
+.win.warn .win-h .tag::before { background: var(--amber); } .win.danger .win-h .tag::before { background: var(--red); }
+
+/* Status: ring and the three numbers side by side (half the height of before) */
+.statgrid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; align-items: center; }
+.statgrid .gauge { width: 100%; max-width: 210px; margin: 0; }
+.statgrid .gauge .big { font-size: clamp(34px, 10vw, 46px); }
+.statgrid .gauge .dim.small { font-size: 11.5px; line-height: 1.3; padding: 0 14px; }
+.statgrid .kpis { grid-template-columns: 1fr; margin: 0; text-align: left; gap: 6px; }
+.statgrid .kpis div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 8px 10px; }
+.statgrid .kpis b { font-size: 17px; order: 2; }
+.statgrid .kpis span { order: 1; font-size: 12.5px; }

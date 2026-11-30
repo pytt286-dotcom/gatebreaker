@@ -36,7 +36,14 @@ export function clientNav(active) {
   const ch = S.ch;
   const unread = ch ? unreadFor(ch) : 0;
   const d = ch && derive(ch);
-  return nav([['home', 'Status', 'home'], ['food', 'Food', 'food'], ['progress', 'Progress', 'chart', d ? d.due.length : 0], ['chat', 'Chat', 'chat', unread], ['notes', 'Notes', 'notes']], active);
+  // 1.5: five clear tabs. Chat + Notes live together under "Coach"; profile, rank and settings under "Me".
+  const tab = { notes: 'chat', rank: 'me', guide: 'food' }[active] || active;
+  return nav([['home', 'Status', 'home'], ['food', 'Food', 'food'], ['progress', 'Progress', 'chart', d ? d.due.length : 0], ['chat', 'Coach', 'chat', unread], ['me', 'Profile', 'user']], tab);
+}
+/** Chat | Notes switch at the top of the client's Coach tab. */
+export function coachSubnav(cur) {
+  const ch = S.ch; const unread = ch ? unreadFor(ch) : 0;
+  return `<nav class="subnav" aria-label="Coach"><a href="#chat" class="${cur === 'chat' ? 'on' : ''}" ${cur === 'chat' ? 'aria-current="page"' : ''}>${I.chat}Chat${unread && cur !== 'chat' ? ` <span class="badge">${unread}</span>` : ''}</a><a href="#notes" class="${cur === 'notes' ? 'on' : ''}" ${cur === 'notes' ? 'aria-current="page"' : ''}>${I.notes}Notes</a></nav>`;
 }
 export function unreadFor(ch) {
   const side = ch.role === 'coach' ? 'coach' : 'client', other = side === 'coach' ? 'client' : 'coach';
@@ -92,24 +99,24 @@ export function clientHome() {
   if (d.ep.protein) q.push({ done: (d.today.p || 0) >= d.ep.protein * 0.95, t: `Hit ${d.ep.protein} g protein`, s: 'Protects muscle while you lose fat', v: `${fmtN(d.today.p || 0)} / ${d.ep.protein} g` });
   for (const c of d.due) q.push({ done: false, t: `${c.m.label} check-in`, s: c.status === 'overdue' ? `Overdue by ${c.lateDays} day${c.lateDays === 1 ? '' : 's'}` : 'Due today', v: 'Log now', act: `checkin" data-m="${esc(c.m.id)}` });
   const quests = q.map((x) => `<div class="quest ${x.done ? 'done' : ''} ${x.fail ? 'fail' : ''}" ${x.act ? `data-act="${x.act}" role="button" tabindex="0" style="cursor:pointer"` : ''}>
-      <span class="ck">${x.done ? I.check : x.fail ? I.x : ''}</span><span class="t">${esc(x.t)}<small>${esc(x.s)}</small></span><span class="v ${x.act ? 'c-blue' : ''}">${esc(x.v)}</span></div>`).join('');
+      <span class="ck">${x.done ? I.check : x.fail ? I.x : ''}</span><span class="t">${esc(x.t)}<small>${esc(x.s)}</small></span>${x.act ? `<span class="go">${esc(x.v)}${I.right}</span>` : `<span class="v">${esc(x.v)}</span>`}</div>`).join('');
   const pr = d.pr;
   const notif = notifCard();
   return `
   <section class="win ${b.level === 'over' || b.level === 'p5' ? 'danger' : b.level === 'p10' || b.level === 'p20' ? 'warn' : ''}" aria-label="Today's energy">
     <div class="win-h"><span class="tag">Status</span><span class="grow"></span><span class="dim small">${esc(fmtDate(S.today, { dow: true }))}</span></div>
     <p class="sysline" style="margin:0 0 6px">${n === 0 ? 'Daily quest has arrived. <b>Log your first meal.</b>' : LV_TEXT[b.level](b)}</p>
-    ${gauge(b)}
-    <div class="kpis"><div><b class="num">${fmtN(b.used)}</b><span>Eaten</span></div><div><b class="num">${fmtN(d.ep.target)}</b><span>Daily limit</span></div><div><b class="num">${fmtN(d.ep.tdee)}</b><span>Daily burn</span></div></div>
+    <div class="statgrid">${gauge(b)}
+    <div class="kpis"><div><b class="num">${fmtN(b.used)}</b><span>Eaten</span></div><div><b class="num">${fmtN(d.ep.target)}</b><span>Daily limit</span></div><div><b class="num">${fmtN(d.ep.tdee)}</b><span>Daily burn</span></div></div></div>
     ${macroRow(d.today, d.ep)}
     ${d.today.w ? `<p class="small c-amber" style="margin:10px 0 0">${d.today.w} food${d.today.w > 1 ? 's are' : ' is'} waiting for ${esc(coachName())}'s calorie estimate. Your total goes up when ${d.today.w > 1 ? 'they are' : 'it is'} added.</p>` : ''}
   </section>
-  ${notif}
-  ${guideCard()}
   <section class="win" aria-label="Daily quest">
     <div class="win-h"><span class="tag">Daily quest</span><span class="grow"></span><span class="dim small">Clear the day: +100 XP</span></div>
     ${quests}
   </section>
+  ${notif}
+  ${guideCard()}
   <section class="win" aria-label="Record">
     <div class="win-h"><span class="tag">Last 7 days</span><span class="grow"></span><span class="small">Streak: <span class="c-blue num">${j.streak}</span> day${j.streak === 1 ? '' : 's'} · best <span class="num">${j.best}</span></span></div>
     ${weekStrip(d)}<div style="margin-top:10px">${legend}</div>
@@ -135,7 +142,7 @@ export function macroRow(rec, ep) {
 }
 /** Coloured protein / carbs / fat / fibre pills (same colours as the macro bars). */
 export const macroPills = (e) => {
-  const one = (v, cls, word) => (v !== undefined && v !== null ? `<span class="mp mp-${cls}"><b>${fmtN(v, v < 10 && v % 1 ? 1 : 0)} g</b>${word}</span>` : '');
+  const one = (v, cls, word) => (v !== undefined && v !== null ? `<span class="mp mp-${cls}"><i></i><b>${fmtN(v, v < 10 && v % 1 ? 1 : 0)} g</b>${word}</span>` : '');
   const h = one(e.p, 'p', 'protein') + one(e.c, 'c', 'carbs') + one(e.f, 'f', 'fat') + (Number(e.fb) > 0 ? one(e.fb, 'fb', 'fibre') : ''); // 0 g fibre is left out: most foods have none
   return h ? `<span class="mps">${h}</span>` : '';
 };
@@ -290,7 +297,7 @@ export function foodSheet(ch, date, id, meal) {
       <label class="f"><span>Food</span><input class="in" id="fs-name" autocomplete="off" placeholder="Search or type a food name" value="${esc(old ? old.name : '')}" maxlength="80"></label>
       <div class="sugg" id="fs-sugg" role="listbox" aria-label="Suggestions"></div>
       <div class="grid2">
-        <label class="f"><span>Amount <span class="mute">(optional)</span></span><span class="unit" data-u="g"><input class="in" id="fs-g" type="number" inputmode="decimal" min="0" max="5000" step="1" placeholder="Don't know? Skip" value="${esc(v(old && old.g))}"></span></label>
+        <label class="f"><span>Amount <span class="mute">(optional)</span></span><span class="unit" data-u="g"><input class="in" id="fs-g" type="number" inputmode="decimal" min="0" max="5000" step="1" placeholder="Unsure? Skip" value="${esc(v(old && old.g))}"></span></label>
         <div class="f"><span class="lab-row"><span>Calories</span>${coachSide ? '' : `<label class="mini-tog"><input type="checkbox" id="fs-ask" ${f.ask ? 'checked' : ''}>Ask coach</label>`}</span>
           <span class="unit" data-u="kcal"><input class="in" id="fs-k" type="number" inputmode="decimal" min="0" max="10000" step="1" aria-label="Calories" value="${esc(old && !old.est ? v(old.kcal) : '')}"></span></div>
       </div>
@@ -476,23 +483,28 @@ export function progressView(ch, opts = {}) {
     const its = d.items.filter((i) => i.m === m.id).sort((a, b) => (a.d < b.d ? 1 : -1));
     if (!its.length) return '';
     if (m.kind === 'photo') {
-      return `<section class="win"><div class="win-h"><span class="tag">${esc(m.label)}</span></div><div class="grid3">${its.map((i) => `<div><img data-ph="${esc(i.ph || '')}" alt="${esc(m.label)} ${esc(i.d)}" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;border:1px solid var(--line2);background:#071022"><div class="tiny dim">${esc(fmtDate(i.d))}</div></div>`).join('')}</div></section>`;
+      return `<section class="win" id="sec-${esc(m.id)}" aria-label="${esc(m.label)}"><div class="win-h"><span class="tag">${esc(m.label)}</span></div><div class="grid3">${its.map((i) => `<div><img data-ph="${esc(i.ph || '')}" alt="${esc(m.label)} ${esc(i.d)}" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;border:1px solid var(--line2);background:#071022"><div class="tiny dim">${esc(fmtDate(i.d))}</div></div>`).join('')}</div></section>`;
     }
     const first = m.id === 'weight' ? Number(d.p.startWeight) : Number(its[its.length - 1].v);
     const lastV = Number(its[0].v);
-    return `<section class="win"><div class="win-h"><span class="tag">${esc(m.label)}</span><span class="grow"></span><span class="num">${fmtN(lastV, m.unit === 'steps' ? 0 : 1)} ${esc(m.unit)}</span></div>
+    const open = !!(S.ui.histOpen && S.ui.histOpen[m.id]), shown = open ? its : its.slice(0, 3);
+    return `<section class="win" id="sec-${esc(m.id)}" aria-label="${esc(m.label)}"><div class="win-h"><span class="tag">${esc(m.label)}</span><span class="grow"></span><span class="num">${fmtN(lastV, m.unit === 'steps' ? 0 : 1)} ${esc(m.unit)}</span></div>
       ${its.length > 1 || m.id === 'weight' ? `${rangeBar(m.id, 'metric', d)}<div class="chart" data-chart="${esc(m.id)}" style="height:180px"></div><p class="chart-hint">Tap or drag on the chart to read exact values.</p>` : ''}
       <p class="dim small" style="margin:8px 0 4px">Change since ${m.id === 'weight' ? 'you started' : 'the first check-in'}: <b class="num">${signed(lastV - first, m.unit === 'steps' ? 0 : 1)} ${esc(m.unit)}</b></p>
-      <div>${its.slice(0, 6).map((i) => `<div class="quest" ${coach ? '' : `data-act="checkin" data-m="${esc(m.id)}" data-id="${esc(i.id)}" role="button" tabindex="0" style="cursor:pointer"`}><span class="t">${esc(fmtDate(i.d, { dow: true }))}</span><span class="v num">${fmtN(i.v, m.unit === 'steps' ? 0 : 1)} ${esc(m.unit)}</span></div>`).join('')}</div></section>`;
+      <div>${shown.map((i) => `<div class="quest" ${coach ? '' : `data-act="checkin" data-m="${esc(m.id)}" data-id="${esc(i.id)}" role="button" tabindex="0" style="cursor:pointer"`}><span class="t">${esc(fmtDate(i.d, { dow: true }))}</span><span class="v num">${fmtN(i.v, m.unit === 'steps' ? 0 : 1)} ${esc(m.unit)}</span>${coach ? '' : `<span class="chev dim" style="width:16px;height:16px;display:inline-block">${I.right}</span>`}</div>`).join('')}</div>
+      ${its.length > 3 ? `<div class="more"><button class="link" data-act="hist-toggle" data-m="${esc(m.id)}">${open ? 'Show fewer' : `Show all ${its.length} check-ins`}</button></div>` : ''}</section>`;
   }).join('');
+  const jumps = [['sec-checkins', 'Check-ins'], ...(coach ? [] : [['sec-kcal', 'Calories']]), ['sec-forecast', 'Forecast'],
+    ...metrics.filter((m) => d.items.some((i) => i.m === m.id)).map((m) => ['sec-' + m.id, m.label])];
   return `
-  <section class="win" aria-label="Check-ins">
+  <nav class="jumps" aria-label="Jump to">${jumps.map(([id, l]) => `<button type="button" class="chip" data-act="jump" data-to="${esc(id)}">${esc(l)}</button>`).join('')}</nav>
+  <section class="win" id="sec-checkins" aria-label="Check-ins">
     <div class="win-h"><span class="tag">Check-ins</span><span class="grow"></span>${coach ? `<a href="#c/${esc(ch.uid)}/plan">Change what they track</a>` : ''}</div>
     ${rows || `<p class="dim" style="margin:0">${coach ? 'No check-ins set. Open Plan to choose what this client tracks and how often.' : `${esc(coachName())} hasn't set any check-ins for you yet.`}</p>`}
     ${!coach && rows ? `<p class="hint" style="margin:10px 0 0">${esc(coachName())} decides what you track and how often.</p>` : ''}
   </section>
   ${coach ? '' : kcalSection(d)}
-  ${pr ? forecastSection(d) : `<section class="win"><div class="win-h"><span class="tag">Forecast</span></div><p class="dim" style="margin:0">Set a goal date${coach ? '' : ' in your profile'} to see your forecast.</p>${coach ? '' : '<button class="btn block" style="margin-top:12px" data-act="edit-goal">Set goal</button>'}</section>`}
+  ${pr ? forecastSection(d) : `<section class="win" id="sec-forecast"><div class="win-h"><span class="tag">Forecast</span></div><p class="dim" style="margin:0">Set a goal date${coach ? '' : ' in your profile'} to see your forecast.</p>${coach ? '' : '<button class="btn block" style="margin-top:12px" data-act="edit-goal">Set goal</button>'}</section>`}
   ${hist}`;
 }
 function freqText(m) {
@@ -507,7 +519,7 @@ function forecastSection(d) {
   const pr = d.pr, p = d.p, gain = d.ep.deficit < 0;
   const gw = Number(p.goalWeight);
   const etaLine = (k, v) => `<div class="quest"><span class="t">${k}</span><span class="v">${v}</span></div>`;
-  return `<section class="win" aria-label="Forecast">
+  return `<section class="win" id="sec-forecast" aria-label="Forecast">
     <div class="win-h"><span class="tag">Forecast</span><span class="grow"></span><span class="dim small">${pr.left} days left</span></div>
     <p class="dim small" style="margin:0 0 10px">Your expected weight on your goal date, <span class="nowrap">${esc(fmtDate(p.goalDate, { dow: true, year: true }))}</span>. You started at ${fmtKg(Number(p.startWeight))} on ${esc(fmtDate(p.startDate))}.</p>
     ${forecastCards(d)}
@@ -675,7 +687,7 @@ export function kcalSection(d, title = 'Calories') {
   const t = w.to >= S.today ? d.days[S.today] : null;
   const summary = [done ? `Average <b class="num">${fmtN(sum / done)}</b> kcal over ${done} finished day${done > 1 ? 's' : ''} with food logged · ${cleared} cleared` : 'No finished days with food logged in this period',
     t && t.n ? `today so far <b class="num">${fmtN(t.k)}</b> kcal` : ''].filter(Boolean).join(' · ');
-  return `<section class="win" aria-label="${esc(title)}"><div class="win-h"><span class="tag">${esc(title)}</span><span class="grow"></span><span class="small">Streak: <b class="num c-blue">${d.j.streak}</b> · best ${d.j.best}</span></div>
+  return `<section class="win" id="sec-kcal" aria-label="${esc(title)}"><div class="win-h"><span class="tag">${esc(title)}</span><span class="grow"></span><span class="small">Streak: <b class="num c-blue">${d.j.streak}</b> · best ${d.j.best}</span></div>
     ${rangeBar('kcal', 'kcal', d)}
     <div class="chart" data-chart="kcal" style="height:180px"></div>
     <div class="legend" style="margin-top:8px"><span><i class="sw sw-cleared"></i>Cleared</span><span><i class="sw sw-over"></i>Over limit</span><span><i class="sw sw-under"></i>Ate too little</span><span><i class="sw sw-today"></i>Today so far</span><span><i class="sw sw-none"></i>Not logged</span><span><i class="sw sw-limit"></i>Daily limit</span></div>
@@ -727,6 +739,13 @@ export function drawCharts(root, ch) {
   }
 }
 
+ACTIONS['hist-toggle'] = (el) => { S.ui.histOpen ||= {}; S.ui.histOpen[el.dataset.m] = !S.ui.histOpen[el.dataset.m]; rerender(); };
+ACTIONS.jump = (el) => {
+  const t = document.getElementById(el.dataset.to); if (!t) return;
+  const top = document.querySelector('.topbar'), tabs = document.querySelector('.tabs');
+  const off = (top ? top.getBoundingClientRect().height : 0) + (tabs ? tabs.getBoundingClientRect().height : 0) + 8;
+  window.scrollTo({ top: window.scrollY + t.getBoundingClientRect().top - off, behavior: 'smooth' });
+};
 ACTIONS.checkin = (el) => checkinSheet(S.ch, el.dataset.m, el.dataset.id);
 export function checkinSheet(ch, mid, itemId) {
   const d = derive(ch);
@@ -1029,7 +1048,15 @@ export function meView(ch) {
   const act = C.ACTIVITY.find((a) => a.id === p.activity);
   const ns = notifState();
   const modeText = { lose: 'Lose fat', maintain: 'Maintain', gain: 'Build muscle' }[p.mode || 'lose'];
+  const j = d.j;
   return `
+  <section class="win" aria-label="You"><div class="mehero">${rankBadge(j.rank.id)}<div class="t"><b>${esc(p.name)}</b><span>${esc(j.rank.name)} · Lv ${j.level} · ${fmtKg(d.weight)}</span></div></div>
+    <div class="meter xp" style="margin-top:12px;height:6px"><i style="width:${(j.frac * 100).toFixed(1)}%"></i></div>
+    <div style="margin-top:6px">
+      <a class="linkrow" href="#rank">${I.bolt}<span class="grow">Hunter rank, titles and XP<small>${j.next ? `Next: ${esc(j.next.name)}` : 'Highest rank reached'}</small></span><span class="chev">${I.right}</span></a>
+      <a class="linkrow" href="#guide">${I.book}<span class="grow">Food guide<small>What to eat, bloating (FODMAP), blood sugar, salt</small></span><span class="chev">${I.right}</span></a>
+      <a class="linkrow" href="#notes">${I.notes}<span class="grow">Notes with ${esc(coachName())}<small>Meal ideas, plans and reminders</small></span><span class="chev">${I.right}</span></a>
+    </div></section>
   <section class="win"><div class="win-h"><span class="tag">Calories</span></div>
     <dl class="kv"><dt>Resting burn (BMR)</dt><dd>${fmtN(ep.bmr)} kcal</dd><dt>Daily burn (TDEE)</dt><dd>${fmtN(ep.tdee)} kcal</dd>
     <dt>${ep.deficit >= 0 ? 'Deficit' : 'Surplus'}</dt><dd>${fmtN(Math.abs(ep.deficit))} kcal</dd><dt>Daily limit</dt><dd class="c-blue">${fmtN(ep.target)} kcal</dd>
@@ -1043,9 +1070,6 @@ export function meView(ch) {
     <dl class="kv"><dt>Name</dt><dd>${esc(p.name)}</dd><dt>Sex</dt><dd>${p.sex === 'female' ? 'Female' : 'Male'}</dd><dt>Age</dt><dd>${ep.age ?? '–'}</dd>
     <dt>Height</dt><dd>${fmtN(p.heightCm)} cm</dd><dt>Current weight</dt><dd>${fmtKg(d.weight)}</dd>${p.bodyFat ? `<dt>Body fat</dt><dd>${fmtN(p.bodyFat, 1)}%</dd>` : ''}
     <dt>Activity</dt><dd>${esc(act ? act.label : '–')}</dd></dl></section>
-  <section class="win" aria-label="Food guide"><div class="win-h"><span class="tag">Food guide</span></div>
-    <p class="dim small" style="margin:0 0 10px">What to eat for each nutrient and food group, bloating (FODMAP), blood sugar and salt.</p>
-    <a class="btn block" href="#guide">${I.book} Open the food guide</a></section>
   ${themeCard(themeFor(p))}
   <section class="win"><div class="win-h"><span class="tag">Alerts</span></div>
     <p style="margin:0 0 10px">${ns === 'granted' ? 'Phone alerts are on. You will be warned at 30%, 20%, 10% and 5% calories left, and when you go over.' : ns === 'denied' ? 'Alerts are blocked for this app. Turn them on in your phone\'s settings for this site, then reopen the app.' : ns === 'install' ? 'On iPhone, add the app to your Home Screen to receive alerts.' : ns === 'unsupported' ? 'This browser can\'t show phone alerts. You will still see alerts inside the app.' : 'Turn on phone alerts for 30%, 20%, 10% and 5% calories left.'}</p>
@@ -1057,7 +1081,7 @@ export function meView(ch) {
     <button class="btn block" data-act="export-data">Download my data</button></section>
   <section class="win"><div class="win-h"><span class="tag">Account</span></div>
     <p class="dim small" style="margin:0 0 10px">${esc(S.user.email)}</p>
-    <div class="grid2"><a class="btn ghost" href="#rank">View rank</a><button class="btn danger" data-act="sign-out">${I.out} Sign out</button></div>
+    <button class="btn danger block" data-act="sign-out">${I.out} Sign out</button>
     <p class="hint" style="margin:10px 0 0">${esc(CONFIG.appName)} v${esc(CONFIG.version)}</p></section>`;
 }
 /** Colour theme picker (clients: saved on their profile; coach: on this device). */

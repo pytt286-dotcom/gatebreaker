@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.0 — 2026-11-30
+Pytt: "the app is confusing to navigate, unrefined and unpolished; fibre and carbs look too similar." A full pass over every client and coach screen.
+- **Macro colours, re-chosen by measurement:** four different colour names — protein **orange**, carbs **yellow** (grain), fat **purple**, fibre **green** (vegetables). Checked for normal vision and red-green colour blindness (the old orange protein and lime fibre were almost identical for colour-blind people). Every food pill now also has a coloured dot. The daily-limit line on the calorie chart is now white-grey so it can't be mistaken for carbs.
+- **Client navigation:** five labelled tabs — Status · Food · Progress · Coach · Profile. Chat and Notes are together under **Coach** with a Chat | Notes switch in the header (always in reach, even at the bottom of a long chat). **Profile** is a real tab (no more hidden person icon) and starts with your rank, level and shortcuts to Hunter rank, the Food guide and Notes. Back buttons return to where you came from.
+- **Coach:** all six client tabs (Overview, Food, Progress, Chat, Notes, Plan) fit on screen with icons; Plan is no longer hidden off the edge. The Save plan bar is solid instead of see-through.
+- **Status screen:** the calorie ring and Eaten / Daily limit / Daily burn sit side by side (about half the height), the daily quest comes before the alert and "new" cards, quest marks are rings that fill in (they no longer look like checkboxes you can tick), and due check-ins say "Log now ›".
+- **Progress:** jump buttons at the top (Check-ins, Calories, Forecast, Weight…), chart periods on one row, and each history list shows the latest 3 with "Show all".
+- **Calmer look everywhere:** softer card borders and glow, card titles as clean titles with a coloured bar (not glowing boxes), real on/off switches, the + button never covers the last card, clearer active tab, "Guide" button labelled in the Food log.
+- Tests: 251 demo UI (new section Q: navigation, back buttons, rings, + button clearance, jump buttons, one-row periods, history, coach tabs, save bar, switches), new design unit test that fails if macro colours get too close (also for colour blindness), 42 real-backend, 91 rules.
+
 ## 1.4.0 — 2026-11-30
 Four requests from Pytt.
 - **Fibre is tracked like protein, carbs and fat**, in its own leafy green (not the mint green used for "cleared", not the carbs teal). Every built-in food has fibre per 100 g (lower end of the usual range, like protein); picking a food fills it from the amount; it can be typed from a label ("dietary fibre", ใยอาหาร); "My foods" remembers it; the coach can fill it in when estimating. Status, Food log, Profile and the coach overview show fibre; food rows get a fibre pill when there is any.

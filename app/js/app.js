@@ -81,6 +81,7 @@ function onRoute() {
   const changed = S.route.name !== name || S.route.parts.join('/') !== parts.join('/');
   // the Food guide's back button returns to wherever it was opened from
   if (name === 'guide' && S.route.name !== 'guide') S.ui.guideFrom = S.route.parts.length ? S.route.parts.join('/') : '';
+  if (name === 'rank' && S.route.name !== 'rank') S.ui.rankFrom = S.route.parts.length ? S.route.parts.join('/') : '';
   if (name === 'guide' && changed) S.ui.guideQ = '';
   S.route = { name, parts };
   if (changed) { closeAllSheets(); window.scrollTo(0, 0); }
@@ -107,9 +108,10 @@ function render() {
   const chatEl = $('#chatlist');
   const nearBottom = !chatEl || (window.innerHeight + window.scrollY >= document.body.scrollHeight - 140);
   let html = '';
-  document.body.classList.remove('has-composer', 'has-qr', 'has-reply');
+  document.body.classList.remove('has-composer', 'has-qr', 'has-reply', 'has-fab');
   try { html = screen(); } catch (e) { console.error(e); html = `<div class="auth"><div class="win danger"><h2>Something broke</h2><p class="dim">${esc(e.message)}</p><button class="btn primary block" id="reloadBtn">Reload</button></div></div>`; }
   app.innerHTML = html;
+  if (app.querySelector('.fab')) document.body.classList.add('has-fab');
   const rb = $('#reloadBtn'); if (rb) rb.onclick = () => location.reload();
   app.oninput = null; // onboarding steps attach their own handler
   restoreInputs(app, keep);
@@ -154,23 +156,29 @@ function clientScreen() {
   if (!ch.profile || (S.draft.ob && S.draft.ob.saving)) return V.demoBar() + V.onboardingView(); // stay here until the server confirms
   const r = CLIENT_ROUTES.includes(S.route.name) ? S.route.name : 'home';
   const d = ch.loaded.summary && ch.loaded.plan && ch.loaded.progress ? derive(ch) : null;
-  const me = `<a class="iconbtn" href="#me" aria-label="Profile and settings">${I.user}</a>`;
   let top, body;
-  const titles = { food: 'Food log', progress: 'Progress', chat: (S.coachCard && S.coachCard.name) || 'Coach', notes: 'Notes', rank: 'Hunter rank', me: 'Profile', guide: 'Food guide' };
+  const coachT = (S.coachCard && S.coachCard.name) || 'Coach';
+  const titles = { food: 'Food log', progress: 'Progress', chat: coachT, notes: coachT, rank: 'Hunter rank', me: 'Profile', guide: 'Food guide' };
   if (r === 'home') {
     top = `<header class="topbar">${d ? `<button data-act="go-rank" aria-label="Open rank" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${rankBadge(d.j.rank.id)}</button>` : ''}
       <div style="flex:1;display:grid;gap:4px"><h1 style="font-size:19px">${esc(ch.profile.name)}</h1>
-      ${d ? `<div class="row" style="gap:8px;flex-wrap:nowrap"><span class="small num c-blue nowrap">Lv ${d.j.level}</span><div class="meter xp grow" style="height:6px;flex:1"><i style="width:${(d.j.frac * 100).toFixed(1)}%"></i></div><span class="tiny dim nowrap">${esc(d.j.rank.name)}</span></div>` : ''}</div>${me}</header>`;
+      ${d ? `<div class="row" style="gap:8px;flex-wrap:nowrap"><span class="small num c-blue nowrap">Lv ${d.j.level}</span><div class="meter xp grow" style="height:6px;flex:1"><i style="width:${(d.j.frac * 100).toFixed(1)}%"></i></div><span class="tiny dim nowrap">${esc(d.j.rank.name)}</span></div>` : ''}</div></header>`;
     body = V.clientHome();
   } else {
-    const left = r === 'rank' || r === 'me' ? `<a class="iconbtn" href="#home" aria-label="Back">${I.back}</a>` : r === 'guide' ? guideBack('home') : '';
-    const book = r === 'food' ? `<a class="iconbtn" href="#guide" aria-label="Food guide: what to eat">${I.book}</a>` : '';
-    top = V.topbar({ title: titles[r] || '', left, right: r === 'me' || r === 'rank' || r === 'guide' ? '' : book + me });
+    const left = r === 'rank' ? backBtn(S.ui.rankFrom, 'me') : r === 'guide' ? guideBack('food') : '';
+    const book = r === 'food' ? `<a class="txtbtn" href="#guide" aria-label="Food guide: what to eat">${I.book}Guide</a>` : '';
+    // Chat and Notes share the Coach tab; the switch sits in the header so it's always in reach (chat opens scrolled to the bottom)
+    top = V.topbar({ title: titles[r] || '', left, right: r === 'chat' || r === 'notes' ? V.coachSubnav(r) : book });
     body = r === 'guide' ? guideView(S.route.parts[1], S.ui.guideQ) : r === 'food' ? V.foodView(ch) : r === 'progress' ? V.progressView(ch) : r === 'chat' ? V.chatView(ch) : r === 'notes' ? V.notesView(ch) : r === 'rank' ? V.rankView(ch) : r === 'me' ? V.meView(ch) : '';
   }
   const comp = r === 'chat' ? V.composer(ch) : '';
   if (comp) document.body.classList.add('has-composer');
-  return `${V.demoBar()}<div class="shell">${top}<main class="view" id="view">${body}</main></div>${comp}${V.clientNav(r === 'rank' || r === 'me' ? 'home' : r === 'guide' ? 'food' : r)}`;
+  return `${V.demoBar()}<div class="shell">${top}<main class="view" id="view">${body}</main></div>${comp}${V.clientNav(r)}`;
+}
+/** Back button: to the screen this one was opened from. */
+function backBtn(from, fallback) {
+  const to = from && from !== 'rank' && !from.startsWith('guide') ? from : fallback;
+  return `<a class="iconbtn" href="#${esc(to)}" aria-label="Back">${I.back}</a>`;
 }
 /** Back button for the Food guide: to the screen it was opened from. */
 function guideBack(fallback) {

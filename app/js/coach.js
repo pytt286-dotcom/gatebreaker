@@ -213,10 +213,10 @@ ACTIONS['coach-setup'] = async () => {
 // ---------------------------------------------------------------------------
 // One client (coach view)
 // ---------------------------------------------------------------------------
-const TABS = [['overview', 'Overview'], ['food', 'Food'], ['progress', 'Progress'], ['chat', 'Chat'], ['notes', 'Notes'], ['plan', 'Plan']];
+const TABS = [['overview', 'Overview', 'user'], ['food', 'Food', 'food'], ['progress', 'Progress', 'chart'], ['chat', 'Chat', 'chat'], ['notes', 'Notes', 'notes'], ['plan', 'Plan', 'gear']];
 export function clientTabs(uid, tab, ch) {
   const unread = ch ? unreadFor(ch) : 0;
-  return `<nav class="tabs" aria-label="Client sections">${TABS.map(([id, l]) => `<a href="#c/${esc(uid)}/${id}" class="${tab === id ? 'on' : ''}">${l}${id === 'chat' && unread ? ` <span class="badge">${unread}</span>` : ''}</a>`).join('')}</nav>`;
+  return `<nav class="tabs" aria-label="Client sections">${TABS.map(([id, l, ic]) => `<a href="#c/${esc(uid)}/${id}" class="${tab === id ? 'on' : ''}" ${tab === id ? 'aria-current="page"' : ''}>${I[ic]}<span>${l}</span>${id === 'chat' && unread ? `<span class="badge">${unread}</span>` : ''}</a>`).join('')}</nav>`;
 }
 export function clientHeader(ch) {
   const p = ch.profile;
@@ -328,7 +328,7 @@ function planView(ch) {
     <label class="toggle"><span>Archive this client<br><span class="hint">Hides them from your roster. Their data is kept.</span></span><input type="checkbox" data-ch="plan-top" data-f="archived" ${pl.archived ? 'checked' : ''}></label>
     <button class="btn danger block" data-act="delete-client" style="margin-top:12px">${I.trash} Delete all of this client's data</button>
     <p class="hint" style="margin:6px 0 0">For when a client asks you to erase their data. This can't be undone.</p></section>
-  <div style="position:sticky;bottom:calc(var(--nav) + var(--safe-b) + 10px);z-index:5" class="grid2">
+  <div class="savebar">
     <button class="btn ghost" data-act="plan-reset" ${dirty ? '' : 'disabled'}>Discard</button><button class="btn primary" data-act="plan-save" ${dirty || pl._new ? '' : 'disabled'}>Save plan</button></div>`;
 }
 function macroHint(d, pl) {
