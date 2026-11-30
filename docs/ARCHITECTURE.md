@@ -72,6 +72,7 @@ Year-chunked docs keep reads cheap (free tier: 50k reads/day). Coach roster uses
 - Client can only read and write `clients/{their uid}/…` and read `plans/{their uid}`. No client can list clients, run collection-group queries, read another channel, read the invite code or change their plan.
 - Joining needs the invite code (checked by the server, case-insensitive). Writing below `clients/{uid}` needs an existing profile.
 - Chat: each side can only post as itself and delete only its own messages; text ≤ 4000 chars; only known fields; the author can edit their own text; each side can only set its own reaction.
+- Profile `look` (1.6): only `{eq, got}`, eq ≤ 12 parts, got ≤ 150 ids (`lookOk()`); the app shows the default for anything it doesn't recognise.
 - Push markers (`pushq`): anyone in the system may create one about their OWN channel (coach: any); nobody can read, change or delete them except the notifier's server key. The notifier builds notification text from the real documents, never from the marker.
 
 ## 4b. Security & privacy layers (v1.1)
