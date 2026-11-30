@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.3 — 2026-11-30
+- **iPhone top blur (third fix, works around it instead of fighting it):** Pytt's iOS 27.0.1 screenshots showed the blur reaches about 31pt below the clock, so the 1.3.1 solid strip, which only covered the clock area, couldn't help. Apple's blur can't be switched off from a web page. On the Home Screen app only, every header now starts below that band: the blur lands on plain bar colour, where it is invisible. The normal Safari tab keeps the compact header.
+- The strip under the clock can now be "seen" by iOS (it ignored taps before, which may have hidden it from iOS's check).
+- Same spacing for toasts, the photo viewer, sign-in and pop-up sheets (sheets can no longer reach under the clock).
+- Coach tabs stay pinned exactly under the header when scrolling.
+- Tests: new section L, a simulated iPhone Home Screen app that fails if any readable text sits in the blur band on 13 screens (scrolled and not, client and coach, sheets, toasts, photo viewer).
+
 ## 1.3.2 — 2026-11-29
 - **Closed-app notifications switched on** (Web Push key added). Phones register when alerts are on.
 - A notification problem can never block saving: markers are written after the message/note/food is saved, on their own, and failures are ignored (tested against the old v2 rules: everything except cross-person reactions still works).

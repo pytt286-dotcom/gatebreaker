@@ -447,6 +447,54 @@ for (const r of ['clients', 'inbox', 'settings', 'c/mint/overview', 'c/mint/food
 }
 await shot(sp, 'I-coach-plan-360');
 
+// ---------- L. v1.3.3: iPhone Home Screen app — nothing readable inside the iOS top blur ----------
+console.log('L. iPhone app: text stays clear of the iOS status-bar blur');
+const ip = await browser.newContext({ ...devices['iPhone 13'] });
+await ip.addInitScript(() => { Object.defineProperty(window.navigator, 'standalone', { get: () => true }); });
+const ipp = await ip.newPage();
+ipp.on('pageerror', (e) => errs.push('iphone: ' + e.message));
+const SAFE = 47, BLUR = 31; // iPhone 12–14 status bar; blur band measured on Pytt's iOS 27.0.1 screenshot
+const inBlur = () => ipp.evaluate(([safe, blur]) => {
+  document.documentElement.style.setProperty('--safe-t', safe + 'px');
+  const d = document.querySelector('.demo-bar'); if (d) d.style.display = 'none';
+  const lim = safe + blur, bad = [];
+  for (const el of document.querySelectorAll('body *')) {
+    const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) || ['svg', 'img'].includes(el.tagName.toLowerCase());
+    if (!own) continue;
+    const b = el.getBoundingClientRect();
+    if (!(b.width && b.height && b.top < lim && b.bottom > 0 && getComputedStyle(el).visibility !== 'hidden')) continue;
+    let seen = false;
+    for (const y of [Math.max(b.top + 1, 0), Math.min(b.bottom - 1, lim - 1)]) for (const x of [b.left + b.width / 2, b.left + 2, b.right - 2]) {
+      const t = document.elementFromPoint(x, y); if (t && (t === el || el.contains(t))) seen = true;
+    }
+    if (seen) bad.push(el.tagName.toLowerCase() + ':' + (el.textContent || '').trim().slice(0, 20));
+  }
+  return bad;
+}, [SAFE, BLUR]);
+const checkBlur = async (label) => { await wait(ipp, 250); const bad = await inBlur(); ok(!bad.length, `iPhone app ${label}: nothing readable under the clock blur${bad.length ? ' — ' + bad.slice(0, 3).join(', ') : ''}`); };
+await ipp.goto(B); await ipp.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }); await ipp.reload(); await wait(ipp, 600);
+ok(await ipp.evaluate(() => document.documentElement.classList.contains('ios-app')), 'iPhone Home Screen app is detected before first paint');
+await checkBlur('sign-in');
+await ipp.click('[data-act=demo-login][data-id=mint]'); await wait(ipp, 900);
+await checkBlur('status');
+await ipp.mouse.wheel(0, 600); await checkBlur('status scrolled');
+for (const r of ['food', 'progress', 'chat', 'me']) { await ipp.goto(B + '#' + r); await wait(ipp, 600); await checkBlur(r); }
+await ipp.goto(B + '#food'); await wait(ipp, 600); await ipp.click('.fab'); await checkBlur('add-food sheet'); await ipp.keyboard.press('Escape');
+await ipp.evaluate(async () => (await import('/js/ui.js')).toast('Saved')); await checkBlur('toast');
+await ipp.evaluate(async () => (await import('/js/ui.js')).lightbox('data:image/gif;base64,R0lGODlhAQABAAAAACw=', { title: 'Lunch' })); await checkBlur('photo viewer'); await ipp.keyboard.press('Escape');
+await ipp.evaluate(() => sessionStorage.clear()); await ipp.goto(B); await wait(ipp, 400);
+await ipp.click('[data-act=demo-login][data-id=coach]'); await wait(ipp, 900);
+await checkBlur('coach roster');
+await ipp.goto(B + '#c/mint/overview'); await wait(ipp, 800); await checkBlur('coach client');
+await ipp.mouse.wheel(0, 700); await checkBlur('coach client scrolled (tabs pinned)');
+const tabsTop = await ipp.evaluate(() => { const t = document.querySelector('.tabs').getBoundingClientRect(), h = document.querySelector('.topbar').getBoundingClientRect(); return Math.round(t.top - h.bottom); });
+ok(Math.abs(tabsTop) <= 2, `coach tabs stay pinned right under the header (gap ${tabsTop}px)`);
+await shot(ipp, 'L-iphone-coach');
+const plain = await browser.newContext({ ...devices['iPhone 13'] }); const pp = await plain.newPage();
+await pp.goto(B); await wait(pp, 400);
+ok(!(await pp.evaluate(() => document.documentElement.classList.contains('ios-app'))), 'ordinary Safari tab keeps the normal compact header');
+await plain.close(); await ip.close();
+
 console.log(`\n${pass} passed, ${fail} failed`);
 console.log(errs.length ? 'CONSOLE ERRORS:\n' + errs.join('\n') : 'no console errors');
 await browser.close();

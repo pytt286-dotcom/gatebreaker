@@ -31,6 +31,10 @@ THEMES: every colour comes from the variables below. A theme only overrides vari
   --r: 8px;
   --nav: 64px;
   --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
+  /* space between the clock area and the first text. On the iPhone Home Screen app iOS 26/27
+     blur a band ~31pt below the clock that no web code can switch off (measured on Pytt's
+     iPhone, iOS 27.0.1), so there text starts below it (class set in theme-boot.js). */
+  --top-pad: 12px;
   --f-d: 'Chakra Petch', 'Segoe UI', system-ui, sans-serif;
   --f-b: 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
@@ -72,12 +76,13 @@ THEMES: every colour comes from the variables below. A theme only overrides vari
 }
 * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; }
+html.ios-app { --top-pad: 40px; }
 /* iPhone (iOS 26): Safari tints the area under the clock from the page background and,
    when content scrolls under it, draws a frosted blur ("fog") over the top of the screen.
    A solid fixed strip touching the top edge makes iOS use a solid colour instead, and the
    page background matches the top bar, so the whole top reads as one clean bar. */
 html { background: var(--bar-bg); }
-.statusbar { position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top, 0px); background: var(--bar-bg); z-index: 45; pointer-events: none; }
+.statusbar { position: fixed; top: 0; left: 0; right: 0; height: var(--safe-t); background: var(--bar-bg); z-index: 45; }
 body {
   background-color: var(--bar-bg); color: var(--ink); font: 16px/1.5 var(--f-b); overflow-x: clip;
   background-image:
@@ -110,7 +115,7 @@ h1 { font-size: 28px; } h2 { font-size: 20px; } h3 { font-size: 16px; }
    a dark fog over the top of the screen on iPhone — v1.3 fix.) */
 .topbar {
   position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px;
-  padding: calc(12px + var(--safe-t)) 16px 10px; background: var(--bar-bg);
+  padding: calc(var(--top-pad) + var(--safe-t)) 16px 10px; background: var(--bar-bg);
   border-bottom: 1px solid var(--line2); margin-bottom: 10px;
 }
 .topbar h1 { font-size: 20px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -443,7 +448,7 @@ button.ph::after { content: ''; position: absolute; right: 2px; bottom: 2px; wid
 .flag { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid; white-space: nowrap; }
 .flag.red { color: #ffb3c0; border-color: rgba(255, 77, 109, .6); } .flag.amber { color: #ffd59a; border-color: rgba(255, 181, 71, .6); }
 .flag.blue { color: var(--sys-ink); border-color: var(--line); } .flag.green { color: #b5ffe3; border-color: rgba(67, 230, 168, .6); }
-.tabs { display: flex; gap: 6px; overflow-x: auto; padding: 0 16px 10px; margin-top: -10px; scrollbar-width: none; position: sticky; top: calc(67px + var(--safe-t)); z-index: 19; background: var(--bar-bg); border-bottom: 1px solid var(--line2); margin-bottom: 10px; }
+.tabs { display: flex; gap: 6px; overflow-x: auto; padding: 0 16px 10px; margin-top: -10px; scrollbar-width: none; position: sticky; top: calc(55px + var(--top-pad) + var(--safe-t)); z-index: 19; background: var(--bar-bg); border-bottom: 1px solid var(--line2); margin-bottom: 10px; }
 .tabs::-webkit-scrollbar, .qr::-webkit-scrollbar { display: none; }
 .tabs a { flex: none; min-height: 38px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: 999px; border: 1px solid var(--line2); color: var(--dim); text-decoration: none; font: 500 14px var(--f-d); gap: 6px; }
 .tabs a.on { color: #fff; border-color: var(--acc); background: rgba(var(--acc-rgb), .16); }
@@ -489,7 +494,7 @@ button.ph::after { content: ''; position: absolute; right: 2px; bottom: 2px; wid
 /* ---------- sheet / modal ---------- */
 .ov { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, .72); display: flex; align-items: flex-end; justify-content: center; animation: fade .18s; }
 .sheet {
-  width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; overscroll-behavior: contain;
+  width: 100%; max-width: 560px; max-height: min(92vh, calc(100vh - var(--safe-t) - var(--top-pad) - 8px)); overflow-y: auto; overscroll-behavior: contain;
   background: linear-gradient(180deg, var(--sheet-a), var(--sheet-b)); border: 1px solid var(--line); border-bottom: 0;
   border-radius: 16px 16px 0 0; padding: 8px 16px calc(18px + var(--safe-b)); box-shadow: 0 -6px 30px rgba(var(--btn-glow), .35);
   animation: up .24s cubic-bezier(.2, .8, .2, 1);
@@ -504,7 +509,7 @@ button.ph::after { content: ''; position: absolute; right: 2px; bottom: 2px; wid
 
 /* ---------- full-screen photo viewer ---------- */
 .lightbox { position: fixed; inset: 0; z-index: 90; background: #000; display: flex; flex-direction: column; animation: fade .15s; touch-action: none; }
-.lightbox .lb-top { display: flex; align-items: center; gap: 10px; padding: calc(10px + var(--safe-t)) 12px 10px; color: #fff; z-index: 2; background: linear-gradient(rgba(0, 0, 0, .7), transparent); position: absolute; left: 0; right: 0; top: 0; }
+.lightbox .lb-top { display: flex; align-items: center; gap: 10px; padding: calc(var(--top-pad) + var(--safe-t)) 12px 10px; color: #fff; z-index: 2; background: linear-gradient(rgba(0, 0, 0, .7), transparent); position: absolute; left: 0; right: 0; top: 0; }
 .lightbox .lb-cap { flex: 1; font: 600 15px var(--f-d); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lightbox .lb-cap small { display: block; font: 400 12px var(--f-b); color: #bbb; }
 .lightbox .iconbtn { background: rgba(30, 30, 30, .85); border-color: rgba(255, 255, 255, .25); color: #fff; }
@@ -523,12 +528,12 @@ button.ph::after { content: ''; position: absolute; right: 2px; bottom: 2px; wid
 @keyframes spin { from { transform: rotateY(180deg) scale(.6); opacity: 0; } }
 
 /* ---------- toasts ---------- */
-#toasts { position: fixed; left: 0; right: 0; top: calc(10px + var(--safe-t)); z-index: 95; display: grid; justify-items: center; gap: 8px; pointer-events: none; padding: 0 12px; }
+#toasts { position: fixed; left: 0; right: 0; top: calc(var(--top-pad) + var(--safe-t)); z-index: 95; display: grid; justify-items: center; gap: 8px; pointer-events: none; padding: 0 12px; }
 .toast { pointer-events: auto; max-width: 480px; padding: 10px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--sheet-b); box-shadow: var(--glow); font-size: 15px; animation: up .22s; }
 .toast.bad { border-color: rgba(255, 77, 109, .8); }
 
 /* ---------- auth / onboarding ---------- */
-.auth { max-width: 440px; margin: 0 auto; min-height: 100vh; padding: calc(28px + var(--safe-t)) 18px 28px; display: grid; align-content: center; gap: 16px; }
+.auth { max-width: 440px; margin: 0 auto; min-height: 100vh; padding: calc(16px + var(--top-pad) + var(--safe-t)) 18px 28px; display: grid; align-content: center; gap: 16px; }
 .brand { text-align: center; display: grid; gap: 6px; justify-items: center; }
 .brand .mark { font: 700 clamp(24px, 7.5vw, 32px) var(--f-d); letter-spacing: .16em; color: var(--acc); text-shadow: 0 0 18px rgba(var(--acc-rgb), .8); }
 .steps { display: flex; gap: 6px; justify-content: center; }
