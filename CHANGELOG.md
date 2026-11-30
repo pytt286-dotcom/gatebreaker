@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.4 — 2026-11-30
+- Pytt confirmed 1.3.3 fixed the blur on his iPhone 13 (iOS 27.0.1).
+- The extra top space now only appears where the blur exists: iPhone/iPad Home Screen apps on iOS 26 or newer. Older iPhones keep the compact header. iOS 26+ reports a frozen "18.x" version, so the app checks for features that arrived with Safari 26 (anchor positioning, scroll-driven animations, contrast-color()) instead of reading the version.
+- Gap trimmed from 40px to 34px: the header now starts just below the blur.
+- Tests: 2 more (old iPhone keeps the compact header; iOS 26+ gets the 34px gap); the blur band check now uses the measured 33pt.
+
 ## 1.3.3 — 2026-11-30
 - **iPhone top blur (third fix, works around it instead of fighting it):** Pytt's iOS 27.0.1 screenshots showed the blur reaches about 31pt below the clock, so the 1.3.1 solid strip, which only covered the clock area, couldn't help. Apple's blur can't be switched off from a web page. On the Home Screen app only, every header now starts below that band: the blur lands on plain bar colour, where it is invisible. The normal Safari tab keeps the compact header.
 - The strip under the clock can now be "seen" by iOS (it ignored taps before, which may have hidden it from iOS's check).

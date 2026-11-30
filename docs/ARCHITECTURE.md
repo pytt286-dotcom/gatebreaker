@@ -95,7 +95,7 @@ Year-chunked docs keep reads cheap (free tier: 50k reads/day). Coach roster uses
 4. Run the full regression set (section 7). Nothing ships with a failing test.
 5. Colours: never hard-code the accent colour. Use the CSS variables (`--acc`, `--acc-rgb`, `--alt` …) so all four themes keep working; charts read them with `cssVar()`. Status colours (`--st-cleared/over/under/limit`) and macro colours (`--m-p` protein orange, `--m-c` carbs teal, `--m-f` fat purple) are fixed across themes; legends must use the same variables as the chart they explain.
    Charts: every period goes through `chartWindow()` (views.js), which trims it to dates that can have data and writes the note shown under the chips. Never draw days before the plan started or real data after today.
-   iPhone top: iOS 26/27 blur a band about 31pt below the clock in the Home Screen app, and no web code turns it off. Keep the fixed `.statusbar` strip (hit-testable, no `pointer-events:none`) and `html`/`body` background = `--bar-bg`, and start every top element with `var(--top-pad) + var(--safe-t)` (`--top-pad` is 40px when `theme-boot.js` sets `html.ios-app`, 12px otherwise). e2e section L fails if readable text enters that band.
+   iPhone top: iOS 26/27 blur a band about 31pt below the clock in the Home Screen app, and no web code turns it off. Keep the fixed `.statusbar` strip (hit-testable, no `pointer-events:none`) and `html`/`body` background = `--bar-bg`, and start every top element with `var(--top-pad) + var(--safe-t)` (`--top-pad` is 34px when `theme-boot.js` sets `html.ios-app` = Home Screen app on iOS 26+, detected by Safari 26 features because the user agent's iOS version is frozen at 18.x; 12px otherwise). e2e section L fails if readable text enters that band.
 6. Bump `version` in `config.js`, add a CHANGELOG entry, push to `main` (auto-deploys; the service worker cache name changes per deploy, so phones update on next open).
 
 ## 7. Regression checklist (all automated)
@@ -104,7 +104,7 @@ node --test tests/calc.test.mjs tests/notifier.test.mjs   # formulas (13 groups 
 npx firebase emulators:start --only firestore,auth   # then:
 node tests/rules.test.mjs                            # 91 security rules
 cd app && python3 -m http.server 5173                # then:
-node tests/e2e-demo.mjs                              # 166 phone-size UI scenarios + 360px overflow checks + iPhone-app top-blur checks (demo: ?demo)
+node tests/e2e-demo.mjs                              # 168 phone-size UI scenarios + 360px overflow checks + iPhone-app top-blur checks (demo: ?demo)
 node tests/e2e-firebase.mjs                          # 40 real-backend scenarios incl. privacy probes, deletion, chat edits/reactions, estimates
 ```
 

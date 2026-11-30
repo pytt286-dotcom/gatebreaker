@@ -453,7 +453,7 @@ const ip = await browser.newContext({ ...devices['iPhone 13'] });
 await ip.addInitScript(() => { Object.defineProperty(window.navigator, 'standalone', { get: () => true }); });
 const ipp = await ip.newPage();
 ipp.on('pageerror', (e) => errs.push('iphone: ' + e.message));
-const SAFE = 47, BLUR = 31; // iPhone 12–14 status bar; blur band measured on Pytt's iOS 27.0.1 screenshot
+const SAFE = 47, BLUR = 33; // iPhone 12–14 status bar; blur fades out ~31–33pt below it (Pytt's iPhone 13, iOS 27.0.1)
 const inBlur = () => ipp.evaluate(([safe, blur]) => {
   document.documentElement.style.setProperty('--safe-t', safe + 'px');
   const d = document.querySelector('.demo-bar'); if (d) d.style.display = 'none';
@@ -493,6 +493,21 @@ await shot(ipp, 'L-iphone-coach');
 const plain = await browser.newContext({ ...devices['iPhone 13'] }); const pp = await plain.newPage();
 await pp.goto(B); await wait(pp, 400);
 ok(!(await pp.evaluate(() => document.documentElement.classList.contains('ios-app'))), 'ordinary Safari tab keeps the normal compact header');
+const hdrTop = async (c) => { const pg = await c.newPage(); await pg.goto(B); await wait(pg, 400); await pg.evaluate(() => sessionStorage.clear()); await pg.reload(); await wait(pg, 400);
+  await pg.click('[data-act=demo-login][data-id=mint]'); await wait(pg, 700);
+  return pg.evaluate(() => ({ app: document.documentElement.classList.contains('ios-app'), pad: parseFloat(getComputedStyle(document.querySelector('.topbar')).paddingTop) })); };
+// an iPhone on iOS 18 or older (no Safari 26 features) has no blur: keep the compact header
+const old18 = await browser.newContext({ ...devices['iPhone 13'] });
+await old18.addInitScript(() => {
+  Object.defineProperty(window.navigator, 'standalone', { get: () => true });
+  const real = CSS.supports.bind(CSS); const NEW = /anchor-name|animation-timeline|contrast-color/;
+  CSS.supports = (...a) => (NEW.test(a.join(' ')) ? false : real(...a));
+});
+const o = await hdrTop(old18);
+ok(!o.app && o.pad === 12, `iPhone app on iOS 18 or older keeps the compact header (gap ${o.pad}px)`);
+await old18.close();
+const n = await hdrTop(ip);
+ok(n.app && n.pad === 34, `iPhone app on iOS 26+ gets the trimmed blur gap (${n.pad}px)`);
 await plain.close(); await ip.close();
 
 console.log(`\n${pass} passed, ${fail} failed`);
