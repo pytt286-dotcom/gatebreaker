@@ -14,7 +14,7 @@ Four requests from Pytt.
   - Updates: a new version downloads in the background and the app reloads itself once (right away if just opened, otherwise next time it's put away, so nobody loses what they're typing).
 - **"Whole journey" chart fixed:** it used to stop at the goal date even when the goal weight is reached later, hid weigh-ins after a passed goal date, and the axis labels (month names) didn't show where it started or ended. Now it runs from the start (or the first weigh-in, if the forecast was restarted) until the goal weight is reached or the goal date, whichever is later (and at least to today). The goal date is a green dashed line, the goal weight a green dashed line across, both in the legend; the line under the chips says exactly what is shown. "Until goal weight" merged into "Whole journey"; "Start to goal date" appears only when it's different. The dashed "If 100% on track" line is drawn on top so it no longer hides under "current pace", and the legend shows it dashed.
 - Security: CSP tightened (no Google Fonts, no apis.google.com, `frame-src 'none'`). No rules change needed (fibre lives in day/summary/"My foods" docs, which already accept new fields).
-- Tests: 228 demo UI (new sections M fibre, N guide, O forecast periods, P offline/updates/service-worker file list), 42 real-backend (fibre through the real rules), 91 rules, 18 unit groups (fibre target, food list fibre ≤ carbs, guide).
+- Tests: 229 demo UI (new sections M fibre, N guide, O forecast periods, P offline/updates/service-worker file list), 42 real-backend (fibre through the real rules), 91 rules, 18 unit groups (fibre target, food list fibre ≤ carbs, guide).
 
 ## 1.3.4 — 2026-11-30
 - Pytt confirmed 1.3.3 fixed the blur on his iPhone 13 (iOS 27.0.1).

@@ -74,7 +74,7 @@ Year-chunked docs keep reads cheap (free tier: 50k reads/day). Coach roster uses
 
 ## 4b. Security & privacy layers (v1.1)
 - **Server rules** (`firestore.rules` v2): per-client isolation, verified coach email, invite code, privacy consent required to join, allow-list of collections, photos must be real JPEG/PNG/WebP data under 1 MB, note/message size caps, each side can only write its own read receipt.
-- **Browser**: Content-Security-Policy in `index.html` (scripts only from this site, gstatic, apis.google.com; no inline scripts or handlers; `object-src 'none'`), strict referrer policy. All user text is escaped (`esc()`/`textContent`); photos are only shown if they are real image data; ids are checked before building paths.
+- **Browser**: Content-Security-Policy in `index.html` (scripts only from this site and gstatic (Firebase SDK); fonts only from this site; `frame-src 'none'`; no inline scripts or handlers; `object-src 'none'`), strict referrer policy. All user text is escaped (`esc()`/`textContent`); photos are only shown if they are real image data; ids are checked before building paths.
 - **Privacy (Thailand PDPA)**: onboarding consent (stored as `consentAt`, `consentVersion`), "Download my data" (JSON) for clients, "Delete all of this client's data" for the coach (typed-name confirmation).
 - **No secrets in the repo**: the Firebase web config is a public identifier by design; access is controlled by the rules. GitHub may flag the API key as a "secret". That is expected; restrict the key to the app's domains in Google Cloud.
 - **Account hygiene (Pytt)**: 2-step verification on the Google account (Firebase console) and GitHub; API key restricted to `pytt286-dotcom.github.io` + `pytt-pt-system.firebaseapp.com`.
@@ -96,7 +96,7 @@ Year-chunked docs keep reads cheap (free tier: 50k reads/day). Coach roster uses
 2. Formulas change only in `calc.js`, with a test in `tests/calc.test.mjs`.
 3. Rules change only in `firestore.rules`, with a test in `tests/rules.test.mjs`. Pytt pastes the new rules into Firebase → Firestore → Rules.
 4. Run the full regression set (section 7). Nothing ships with a failing test.
-5. Colours: never hard-code the accent colour. Use the CSS variables (`--acc`, `--acc-rgb`, `--alt` …) so all four themes keep working; charts read them with `cssVar()`. Status colours (`--st-cleared/over/under/limit`) and macro colours (`--m-p` protein orange, `--m-c` carbs teal, `--m-f` fat purple) are fixed across themes; legends must use the same variables as the chart they explain.
+5. Colours: never hard-code the accent colour. Use the CSS variables (`--acc`, `--acc-rgb`, `--alt` …) so all four themes keep working; charts read them with `cssVar()`. Status colours (`--st-cleared/over/under/limit`) and macro colours (`--m-p` protein orange, `--m-c` carbs teal, `--m-f` fat purple, `--m-fb` fibre green) are fixed across themes; legends must use the same variables as the chart they explain.
    Charts: every period goes through `chartWindow()` (views.js), which trims it to dates that can have data and writes the note shown under the chips. Never draw days before the plan started or real data after today.
    Forecast "Whole journey" (1.4) = from the start (or the first weigh-in, if the forecast was restarted) to the latest of: goal date, the two "reach goal weight" dates, today, last weigh-in. The goal date is a green dashed vertical line, the goal weight a green dashed horizontal line (`--goal`), both in the legend. "Start to goal date" chip only shows when it differs from the whole journey. Lines in legends are drawn as lines (dashed for "If 100% on track").
    Fibre colour `--m-fb` (#9bd94a, leafy green) is fixed across themes like the other macro colours; it is deliberately not the mint "cleared" green or the carbs teal.
@@ -116,7 +116,7 @@ node --test tests/calc.test.mjs tests/notifier.test.mjs   # formulas (14 groups 
 npx firebase emulators:start --only firestore,auth   # then:
 node tests/rules.test.mjs                            # 91 security rules
 cd app && python3 -m http.server 5173                # then:
-node tests/e2e-demo.mjs                              # 228 phone-size UI scenarios + 360px overflow + iPhone-app top-blur (L), fibre (M), Food guide (N), forecast periods (O), offline/updates/SHELL completeness (P)
+node tests/e2e-demo.mjs                              # 229 phone-size UI scenarios + 360px overflow + iPhone-app top-blur (L), fibre (M), Food guide (N), forecast periods (O), offline/updates/SHELL completeness (P)
 node tests/e2e-firebase.mjs                          # 42 real-backend scenarios incl. privacy probes, deletion, chat edits/reactions, estimates, fibre
 ```
 
