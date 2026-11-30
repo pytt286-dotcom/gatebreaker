@@ -156,7 +156,7 @@ export function settingsView() {
     <textarea class="in" id="cs-qr" data-keep style="min-height:140px">${esc((st.quickReplies || []).join('\n'))}</textarea>
     <button class="btn primary block" data-act="save-qr" style="margin-top:10px">Save quick replies</button></section>
   <section class="win" aria-label="Food guide"><div class="win-h"><span class="tag">Food guide</span></div>
-    <p class="dim small" style="margin:0 0 10px">The guide your clients see: what to eat for protein, carbs, fat and fibre, food groups, bloating (FODMAP), blood sugar (GI) and salt. Clients open it from their Food log (book icon), Profile, or by tapping a nutrient.</p>
+    <p class="dim small" style="margin:0 0 10px">The guide your clients see: what to eat for protein, carbs, fat and fibre, food groups, bloating (FODMAP), blood sugar (GI) and salt. Clients open it from the Guide button in their Food log, from Profile, or by tapping a nutrient.</p>
     <a class="btn block" href="#guide">${I.book} Open the food guide</a></section>
   ${themeCard(coachTheme())}
   <section class="win"><div class="win-h"><span class="tag">Alerts</span></div>
