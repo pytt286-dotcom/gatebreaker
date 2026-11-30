@@ -104,8 +104,8 @@ node --test tests/calc.test.mjs tests/notifier.test.mjs   # formulas (13 groups 
 npx firebase emulators:start --only firestore,auth   # then:
 node tests/rules.test.mjs                            # 91 security rules
 cd app && python3 -m http.server 5173                # then:
-node tests/e2e-demo.mjs                              # 150 phone-size UI scenarios + 360px overflow checks (demo: ?demo)
-node tests/e2e-firebase.mjs                          # 38 real-backend scenarios incl. privacy probes, deletion, chat edits/reactions, estimates
+node tests/e2e-demo.mjs                              # 166 phone-size UI scenarios + 360px overflow checks + iPhone-app top-blur checks (demo: ?demo)
+node tests/e2e-firebase.mjs                          # 40 real-backend scenarios incl. privacy probes, deletion, chat edits/reactions, estimates
 ```
 
 ### Wording rules (keep the app clear for beginners)
