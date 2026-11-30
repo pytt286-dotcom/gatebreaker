@@ -155,6 +155,9 @@ export function settingsView() {
     <p class="dim small" style="margin:0 0 10px">One tap in chat. One per line.</p>
     <textarea class="in" id="cs-qr" data-keep style="min-height:140px">${esc((st.quickReplies || []).join('\n'))}</textarea>
     <button class="btn primary block" data-act="save-qr" style="margin-top:10px">Save quick replies</button></section>
+  <section class="win" aria-label="Food guide"><div class="win-h"><span class="tag">Food guide</span></div>
+    <p class="dim small" style="margin:0 0 10px">The guide your clients see: what to eat for protein, carbs, fat and fibre, food groups, bloating (FODMAP), blood sugar (GI) and salt. Clients open it from their Food log (book icon), Profile, or by tapping a nutrient.</p>
+    <a class="btn block" href="#guide">${I.book} Open the food guide</a></section>
   ${themeCard(coachTheme())}
   <section class="win"><div class="win-h"><span class="tag">Alerts</span></div>
     <p style="margin:0 0 10px">${notifState() === 'granted' ? 'Phone alerts are on for this device.' : notifState() === 'install' ? 'On iPhone, add the app to your Home Screen first to get alerts.' : notifState() === 'denied' ? 'Alerts are blocked for this app in your phone settings.' : 'Get a phone alert when clients message you.'}</p>
@@ -264,7 +267,7 @@ function overviewView(ch) {
     <dt>Start → now</dt><dd>${fmtKg(Number(p.startWeight))} → ${fmtKg(d.weight)}</dd>${p.mode !== 'maintain' ? `<dt>Goal</dt><dd>${fmtKg(Number(p.goalWeight))}</dd>` : '<dt>Goal</dt><dd>Maintain</dd>'}
     <dt>Activity</dt><dd>${esc((C.ACTIVITY.find((a) => a.id === p.activity) || {}).label || '–')}</dd>${p.bodyFat ? `<dt>Body fat</dt><dd>${fmtN(p.bodyFat, 1)}%</dd>` : ''}
     <dt>Resting · daily burn</dt><dd>${fmtN(ep.bmr)} · ${fmtN(ep.tdee)} kcal</dd><dt>${ep.deficit >= 0 ? 'Deficit' : 'Surplus'}</dt><dd>${fmtN(Math.abs(ep.deficit))} kcal${ep.capped ? ' (held by minimum)' : ''}</dd>
-    <dt>Daily limit</dt><dd class="c-blue">${fmtN(ep.target)} kcal${ep.source === 'coach' ? ' (set by you)' : ''}</dd>${ep.protein ? `<dt><i class="mdot p"></i>Protein</dt><dd>${ep.protein} g</dd>` : ''}${ep.carbs !== null ? `<dt><i class="mdot c"></i>Carbs</dt><dd>${ep.carbs} g</dd>` : ''}${ep.fat !== null ? `<dt><i class="mdot f"></i>Fat</dt><dd>${ep.fat} g</dd>` : ''}
+    <dt>Daily limit</dt><dd class="c-blue">${fmtN(ep.target)} kcal${ep.source === 'coach' ? ' (set by you)' : ''}</dd>${ep.protein ? `<dt><i class="mdot p"></i>Protein</dt><dd>${ep.protein} g</dd>` : ''}${ep.carbs !== null ? `<dt><i class="mdot c"></i>Carbs</dt><dd>${ep.carbs} g</dd>` : ''}${ep.fat !== null ? `<dt><i class="mdot f"></i>Fat</dt><dd>${ep.fat} g</dd>` : ''}${ep.fibre !== null ? `<dt><i class="mdot fb"></i>Fibre</dt><dd>at least ${ep.fibre} g${ep.fibreSource === 'coach' ? ' (set by you)' : ''}</dd>` : ''}
     <dt>Joined</dt><dd>${esc(fmtDate(p.startDate, { year: true }))}</dd></dl>
     <div class="grid2" style="margin-top:12px"><a class="btn" href="#c/${esc(ch.uid)}/chat">${I.chat} Message</a><a class="btn" href="#c/${esc(ch.uid)}/plan">${I.gear} Plan</a></div></section>`;
 }
@@ -316,6 +319,8 @@ function planView(ch) {
     <label class="f"><span>Protein target per kg of body weight (blank = no target)</span><span class="unit" data-u="g/kg"><input class="in" type="number" inputmode="decimal" min="0.8" max="3.5" step="0.1" data-ch="plan-top" data-f="proteinPerKg" value="${esc(pl.proteinPerKg ?? '')}" placeholder="e.g. 1.8"></span></label>
     <label class="f"><span>Fat target, % of the daily limit (blank = no target; 25–30% is typical)</span><span class="unit" data-u="%"><input class="in" type="number" inputmode="numeric" min="15" max="45" data-ch="plan-top" data-f="fatPct" data-pct="1" value="${pl.fatPct ? Math.round(pl.fatPct * 100) : ''}" placeholder="e.g. 25"></span></label>
     <p class="hint" style="margin:-4px 0 0">${macroHint(d, pl)}</p>
+    <label class="f"><span>Fibre target per day (blank = automatic${d ? `, ${C.fibreTarget(C.energyPlan(d.p, { ...pl, fibreG: null }, d.weight, S.today).target, {})} g` : ''}; 0 = no fibre target)</span><span class="unit" data-u="g"><input class="in" type="number" inputmode="numeric" min="0" max="80" data-ch="plan-top" data-f="fibreG" value="${esc(pl.fibreG ?? '')}" placeholder="Auto"></span></label>
+    <p class="hint" style="margin:-4px 0 0">Automatic = 14 g per 1,000 kcal of their daily limit, at least 25 g and at most 38 g (dietary guidelines). Raise fibre slowly with plenty of water; a sudden jump causes bloating.</p>
     <div class="grid2"><label class="f"><span>Day counts as cleared from</span><span class="unit" data-u="%"><input class="in" type="number" min="50" max="100" data-ch="plan-top" data-f="clearLow" data-pct="1" value="${Math.round((pl.clearLow ?? C.DEFAULT_CLEAR.low) * 100)}"></span></label>
     <label class="f"><span>…to (% of daily limit)</span><span class="unit" data-u="%"><input class="in" type="number" min="100" max="130" data-ch="plan-top" data-f="clearHigh" data-pct="1" value="${Math.round((pl.clearHigh ?? C.DEFAULT_CLEAR.high) * 100)}"></span></label></div>
     <p class="hint" style="margin:-4px 0 0">A day is "cleared" (earns XP and streak) when intake is inside this % of the daily limit.</p></div></section>
@@ -332,7 +337,7 @@ function macroHint(d, pl) {
   if (ep.protein && ep.fat !== null) return `Their targets: protein ${ep.protein} g · fat ${ep.fat} g · carbs ${ep.carbs} g (carbs = the calories left after protein and fat). Updated as their weight changes.`;
   if (ep.fat !== null) return `Fat target: ${ep.fat} g. Set a protein target too and carbs are worked out from the calories left.`;
   if (ep.protein) return `Protein target: ${ep.protein} g. Add a fat % and carbs are worked out from the calories left.`;
-  return 'Clients always see how much protein, carbs and fat they ate. Targets add progress bars.';
+  return 'Clients always see how much protein, carbs, fat and fibre they ate. Targets add progress bars.';
 }
 const stripMeta = (p) => { const o = { ...p }; delete o._new; delete o.updatedAt; for (const k of Object.keys(o)) if (o[k] === null || o[k] === undefined || o[k] === '') delete o[k]; return o; };
 INPUTS['plan-f'] = (el) => {
@@ -382,6 +387,7 @@ ACTIONS['plan-save'] = async () => {
   if (out.floor !== undefined && !(out.floor >= 800 && out.floor <= 4000)) return toast('Minimum must be 800–4000 kcal.', true);
   if (out.proteinPerKg !== undefined && !(out.proteinPerKg >= 0.8 && out.proteinPerKg <= 3.5)) return toast('Protein must be 0.8–3.5 g/kg.', true);
   if (out.fatPct !== undefined && !(out.fatPct >= 0.15 && out.fatPct <= 0.45)) return toast('Fat must be 15–45% of the daily limit.', true);
+  if (out.fibreG !== undefined && !(out.fibreG === 0 || (out.fibreG >= 10 && out.fibreG <= 80))) return toast('Fibre must be 10–80 g, 0 for no target, or blank for automatic.', true);
   for (const m of out.metrics || []) { if (m.freq === 'everyN' && !(m.n >= 1 && m.n <= 60)) return toast(`${m.label}: every 1–60 days.`, true); if (m.freq === 'monthly' && !(m.dom >= 1 && m.dom <= 28)) return toast(`${m.label}: day 1–28.`, true); }
   if (!C.isValidKey(out.anchor)) out.anchor = (ch.profile && ch.profile.startDate) || S.today;
   out.updatedAt = Date.now();

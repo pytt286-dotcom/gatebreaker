@@ -9,6 +9,7 @@ import * as D from './data.js';
 import * as V from './views.js';
 import * as K from './coach.js';
 import { applyTheme, themeFor, coachTheme, currentTheme } from './theme.js';
+import { guideView } from './guide.js';
 
 const { ACTIONS, INPUTS } = V;
 
@@ -61,13 +62,13 @@ function onAuth(user) {
 // ---------------------------------------------------------------------------
 // routing (#home, #food … for clients; #clients, #inbox, #settings, #c/uid/tab for the coach)
 // ---------------------------------------------------------------------------
-const CLIENT_ROUTES = ['home', 'food', 'progress', 'chat', 'notes', 'rank', 'me'];
+const CLIENT_ROUTES = ['home', 'food', 'progress', 'chat', 'notes', 'rank', 'me', 'guide'];
 function onRoute() {
   const parts = location.hash.replace(/^#/, '').split('/').filter(Boolean);
   let name = parts[0] || '';
   const u = S.user;
   if (u && u.isCoach) {
-    if (!['clients', 'inbox', 'settings', 'c'].includes(name)) name = 'clients';
+    if (!['clients', 'inbox', 'settings', 'c', 'guide'].includes(name)) name = 'clients';
     if (name === 'c' && parts[1]) {
       if (!S.ch || S.ch.uid !== parts[1]) { S.ui.foodDate = null; S.ui.chatLimit = 60; S.ui.noteSt = ''; S.ui.noteQ = ''; D.openChannel(parts[1], 'coach'); }
     } else if (name === 'c') name = 'clients';
@@ -78,6 +79,9 @@ function onRoute() {
   const onChat = name === 'chat' || (name === 'c' && parts[2] === 'chat');
   if (!onChat) { S.ui.replyTo = null; S.ui.chatSearch = false; S.ui.chatQ = ''; if (S.ch) S.ch._sepAt = undefined; }
   const changed = S.route.name !== name || S.route.parts.join('/') !== parts.join('/');
+  // the Food guide's back button returns to wherever it was opened from
+  if (name === 'guide' && S.route.name !== 'guide') S.ui.guideFrom = S.route.parts.length ? S.route.parts.join('/') : '';
+  if (name === 'guide' && changed) S.ui.guideQ = '';
   S.route = { name, parts };
   if (changed) { closeAllSheets(); window.scrollTo(0, 0); }
   render();
@@ -110,6 +114,7 @@ function render() {
   app.oninput = null; // onboarding steps attach their own handler
   restoreInputs(app, keep);
   V.afterOnboardingRender();
+  const gc = $('.gchips .chip.on'); if (gc) gc.parentElement.scrollLeft = gc.offsetLeft - gc.parentElement.offsetLeft - (gc.parentElement.clientWidth - gc.offsetWidth) / 2;
   const ch = S.ch;
   if (ch) { V.hydratePhotos(app, ch); V.drawCharts(app, ch); }
   if ($('#chatlist')) {
@@ -151,20 +156,26 @@ function clientScreen() {
   const d = ch.loaded.summary && ch.loaded.plan && ch.loaded.progress ? derive(ch) : null;
   const me = `<a class="iconbtn" href="#me" aria-label="Profile and settings">${I.user}</a>`;
   let top, body;
-  const titles = { food: 'Food log', progress: 'Progress', chat: (S.coachCard && S.coachCard.name) || 'Coach', notes: 'Notes', rank: 'Hunter rank', me: 'Profile' };
+  const titles = { food: 'Food log', progress: 'Progress', chat: (S.coachCard && S.coachCard.name) || 'Coach', notes: 'Notes', rank: 'Hunter rank', me: 'Profile', guide: 'Food guide' };
   if (r === 'home') {
     top = `<header class="topbar">${d ? `<button data-act="go-rank" aria-label="Open rank" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${rankBadge(d.j.rank.id)}</button>` : ''}
       <div style="flex:1;display:grid;gap:4px"><h1 style="font-size:19px">${esc(ch.profile.name)}</h1>
       ${d ? `<div class="row" style="gap:8px;flex-wrap:nowrap"><span class="small num c-blue nowrap">Lv ${d.j.level}</span><div class="meter xp grow" style="height:6px;flex:1"><i style="width:${(d.j.frac * 100).toFixed(1)}%"></i></div><span class="tiny dim nowrap">${esc(d.j.rank.name)}</span></div>` : ''}</div>${me}</header>`;
     body = V.clientHome();
   } else {
-    const left = r === 'rank' || r === 'me' ? `<a class="iconbtn" href="#home" aria-label="Back">${I.back}</a>` : '';
-    top = V.topbar({ title: titles[r] || '', left, right: r === 'me' || r === 'rank' ? '' : me });
-    body = r === 'food' ? V.foodView(ch) : r === 'progress' ? V.progressView(ch) : r === 'chat' ? V.chatView(ch) : r === 'notes' ? V.notesView(ch) : r === 'rank' ? V.rankView(ch) : r === 'me' ? V.meView(ch) : '';
+    const left = r === 'rank' || r === 'me' ? `<a class="iconbtn" href="#home" aria-label="Back">${I.back}</a>` : r === 'guide' ? guideBack('home') : '';
+    const book = r === 'food' ? `<a class="iconbtn" href="#guide" aria-label="Food guide: what to eat">${I.book}</a>` : '';
+    top = V.topbar({ title: titles[r] || '', left, right: r === 'me' || r === 'rank' || r === 'guide' ? '' : book + me });
+    body = r === 'guide' ? guideView(S.route.parts[1], S.ui.guideQ) : r === 'food' ? V.foodView(ch) : r === 'progress' ? V.progressView(ch) : r === 'chat' ? V.chatView(ch) : r === 'notes' ? V.notesView(ch) : r === 'rank' ? V.rankView(ch) : r === 'me' ? V.meView(ch) : '';
   }
   const comp = r === 'chat' ? V.composer(ch) : '';
   if (comp) document.body.classList.add('has-composer');
-  return `${V.demoBar()}<div class="shell">${top}<main class="view" id="view">${body}</main></div>${comp}${V.clientNav(r === 'rank' || r === 'me' ? 'home' : r)}`;
+  return `${V.demoBar()}<div class="shell">${top}<main class="view" id="view">${body}</main></div>${comp}${V.clientNav(r === 'rank' || r === 'me' ? 'home' : r === 'guide' ? 'food' : r)}`;
+}
+/** Back button for the Food guide: to the screen it was opened from. */
+function guideBack(fallback) {
+  const from = S.ui.guideFrom && !S.ui.guideFrom.startsWith('guide') ? S.ui.guideFrom : fallback;
+  return `<a class="iconbtn" href="#${esc(from)}" aria-label="Back">${I.back}</a>`;
 }
 
 /** Rank-up, level-up and new-title celebrations (client only, once per device). */
@@ -200,6 +211,7 @@ function coachScreen() {
     if (comp) { document.body.classList.add('has-composer'); if ((S.coach.settings.quickReplies || []).length) document.body.classList.add('has-qr'); }
     return `${V.demoBar()}<div class="shell">${K.clientHeader(ch)}${K.clientTabs(ch.uid, tab, ch)}<main class="view" id="view">${K.clientTabView(ch, tab)}</main></div>${comp}${K.coachNav('clients')}`;
   }
+  if (r === 'guide') return `${V.demoBar()}<div class="shell">${V.topbar({ title: 'Food guide', sub: 'What your clients see', left: guideBack('settings') })}<main class="view" id="view">${guideView(S.route.parts[1], S.ui.guideQ)}</main></div>${K.coachNav('settings')}`;
   const body = r === 'inbox' ? K.inboxView() : r === 'settings' ? K.settingsView() : K.rosterView();
   const title = { clients: 'Clients', inbox: 'Inbox', settings: 'Settings' }[r];
   const sub = r === 'clients' && S.coachCard ? esc(S.coachCard.name) + (S.coachCard.gym ? ' · ' + esc(S.coachCard.gym) : '') : '';
@@ -342,6 +354,7 @@ async function unregisterPush() {
   if (last && last.id && D.pushReady()) { try { await S.store.merge(D.pushDoc(), { tokens: { [last.id]: S.store.DEL } }); } catch (e) { /* offline: the notifier drops dead tokens itself */ } }
 }
 ACTIONS['notif-test'] = () => notify('Test alert', 'Alerts work. You will be warned as your calories run low.', 'test');
+INPUTS.guideQ = (el) => { S.ui.guideQ = el.value.slice(0, 40); rerender(); };
 ACTIONS['notif-later'] = () => { try { localStorage.setItem('pt-notif-dismiss', '1'); } catch (e) { /* ignore */ } rerender(); };
 ACTIONS['install-guide'] = () => installGuide();
 function installGuide() {
@@ -385,7 +398,27 @@ document.addEventListener('submit', (e) => { if (e.target.id === 'authForm') { e
 // ---------------------------------------------------------------------------
 function registerSW() {
   if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
-  navigator.serviceWorker.register('sw.js').catch((e) => console.warn('sw', e));
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    // A Home Screen app brought back from the background doesn't reload, so look for updates then too.
+    let lastCheck = Date.now();
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && Date.now() - lastCheck > 10 * 60e3) { lastCheck = Date.now(); reg.update().catch(() => {}); }
+    });
+  }).catch((e) => console.warn('sw', e));
+  // The app opens from the copy stored on the phone. When a new version has been downloaded,
+  // switch to it: right away if the app was only just opened and nothing is being typed,
+  // otherwise the next time the app goes to the background (so nobody loses what they typed).
+  navigator.serviceWorker.addEventListener('controllerchange', async () => {
+    if (!hadController) return; // first install: this page is already the newest version
+    let build = null;
+    try { const t = await (await fetch('js/config.js', { cache: 'no-store' })).text(); build = (t.match(/build:\s*'([^']*)'/) || [])[1] || null; } catch (e) { /* offline */ }
+    if (!build || build === CONFIG.build) return;
+    const busy = () => anySheetOpen() || (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
+    if (performance.now() < 15000 && !busy() && !document.hidden) { location.reload(); return; }
+    const later = () => { if (document.hidden) { document.removeEventListener('visibilitychange', later); location.reload(); } };
+    document.addEventListener('visibilitychange', later);
+  });
 }
 
 boot();

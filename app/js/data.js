@@ -115,7 +115,7 @@ function healSummary(ch, date) {
   if (!cur && t.n === 0) return;
   const d = derive(ch);
   const today = date === S.today;
-  if (cur && cur.k === t.k && cur.n === t.n && cur.p === t.p && (cur.c || 0) === t.c && (cur.f || 0) === t.f && (cur.w || 0) === t.w && (!today || (cur.t === d.ep.target && cur.e === d.ep.tdee))) return;
+  if (cur && cur.k === t.k && cur.n === t.n && cur.p === t.p && (cur.c || 0) === t.c && (cur.f || 0) === t.f && (cur.fb || 0) === t.fb && (cur.w || 0) === t.w && (!today || (cur.t === d.ep.target && cur.e === d.ep.tdee))) return;
   const rec = { ...t, t: (!today && cur && cur.t) || d.ep.target, e: (!today && cur && cur.e) || d.ep.tdee };
   fire(st().merge(`${ch.base}/summary/${date.slice(0, 4)}`, { days: { [date]: rec } }));
 }
@@ -218,8 +218,8 @@ export async function saveFood(ch, date, id, entry, { photo, removePhoto } = {})
 /** What "My foods" remembers about a logged entry: per 100 g when weighed, else per serving. */
 export function foodMemory(e) {
   const per100 = (v, k100) => (k100 !== undefined && k100 !== null ? k100 : (e.g && v !== undefined && v !== null ? C.round((v / e.g) * 100, 1) : null));
-  if (e.g) return { name: e.name, kcal100: per100(e.kcal, e.k100), p100: per100(e.p, e.p100), c100: per100(e.c, e.c100), f100: per100(e.f, e.f100), g: e.g, kcalServ: s0().DEL, pServ: s0().DEL, cServ: s0().DEL, fServ: s0().DEL };
-  return { name: e.name, kcalServ: e.kcal, pServ: e.p ?? null, cServ: e.c ?? null, fServ: e.f ?? null, g: null, kcal100: s0().DEL, p100: s0().DEL, c100: s0().DEL, f100: s0().DEL };
+  if (e.g) return { name: e.name, kcal100: per100(e.kcal, e.k100), p100: per100(e.p, e.p100), c100: per100(e.c, e.c100), f100: per100(e.f, e.f100), fb100: per100(e.fb, e.fb100), g: e.g, kcalServ: s0().DEL, pServ: s0().DEL, cServ: s0().DEL, fServ: s0().DEL, fbServ: s0().DEL };
+  return { name: e.name, kcalServ: e.kcal, pServ: e.p ?? null, cServ: e.c ?? null, fServ: e.f ?? null, fbServ: e.fb ?? null, g: null, kcal100: s0().DEL, p100: s0().DEL, c100: s0().DEL, f100: s0().DEL, fb100: s0().DEL };
 }
 const s0 = () => st();
 

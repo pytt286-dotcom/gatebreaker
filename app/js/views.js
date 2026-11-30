@@ -9,6 +9,7 @@ import { I, esc, fmtN, fmtKg, signed, fmtDate, dowShort, fmtTime, ago, toast, sh
 import { THEMES, themeFor, applyTheme } from './theme.js';
 import * as D from './data.js';
 import { searchFoods } from './foods.js';
+import { foodTags } from './guide.js';
 
 export const ACTIONS = {};
 export const INPUTS = {};
@@ -104,6 +105,7 @@ export function clientHome() {
     ${d.today.w ? `<p class="small c-amber" style="margin:10px 0 0">${d.today.w} food${d.today.w > 1 ? 's are' : ' is'} waiting for ${esc(coachName())}'s calorie estimate. Your total goes up when ${d.today.w > 1 ? 'they are' : 'it is'} added.</p>` : ''}
   </section>
   ${notif}
+  ${guideCard()}
   <section class="win" aria-label="Daily quest">
     <div class="win-h"><span class="tag">Daily quest</span><span class="grow"></span><span class="dim small">Clear the day: +100 XP</span></div>
     ${quests}
@@ -117,24 +119,39 @@ export function clientHome() {
     ${forecastCards(d)}</section>` : ''}
   <button class="fab" data-act="add-food" aria-label="Log food">${I.plus}</button>`;
 }
-/** Protein / carbs / fat eaten vs target (targets come from the coach's plan). */
+const GUIDE_ID = { 'm-p': 'protein', 'm-c': 'carbs', 'm-f': 'fat', 'm-fb': 'fibre' };
+/** Protein / carbs / fat / fibre eaten vs target (protein, carbs, fat targets come from the coach's plan; fibre is automatic unless the coach changes it). */
 export function macroRow(rec, ep) {
   rec = rec || {};
-  const one = (cls, label, have, tgt) => {
+  const one = (cls, label, have, tgt, aria) => {
     const h = Number(have) || 0;
     const pct = tgt ? Math.min(100, (h / tgt) * 100) : 0;
-    const over = cls !== 'm-p' && tgt && h > tgt * 1.1;
-    return `<div class="${cls}"><span class="mk"><i></i>${label}</span><span class="mv">${fmtN(h)}${tgt ? `<small> / ${fmtN(tgt)} g</small>` : '<small> g</small>'}</span>${tgt ? `<span class="meter ${over ? 'over' : ''}"><i style="width:${pct.toFixed(1)}%"></i></span>` : ''}</div>`;
+    const atLeast = cls === 'm-p' || cls === 'm-fb'; // targets to reach, not limits: never shown as "over"
+    const over = !atLeast && tgt && h > tgt * 1.1;
+    const dp = cls === 'm-fb' && h < 10 && h % 1 ? 1 : 0;
+    return `<div class="${cls}"><a class="mk" href="#guide/${GUIDE_ID[cls]}" aria-label="${aria}: what to eat"><i></i>${label}</a><span class="mv" aria-label="${aria}: ${fmtN(h, dp)} grams${tgt ? ` of ${fmtN(tgt)}` : ''}">${fmtN(h, dp)}${tgt ? `<small> / ${fmtN(tgt)} g</small>` : '<small> g</small>'}</span>${tgt ? `<span class="meter ${over ? 'over' : ''}"><i style="width:${pct.toFixed(1)}%"></i></span>` : ''}</div>`;
   };
-  return `<div class="macros" aria-label="Protein, carbs and fat today">${one('m-p', 'Protein', rec.p, ep.protein)}${one('m-c', 'Carbs', rec.c, ep.carbs)}${one('m-f', 'Fat', rec.f, ep.fat)}</div>`;
+  return `<div class="macros" aria-label="Protein, carbs, fat and fibre">${one('m-p', 'Protein', rec.p, ep.protein, 'Protein')}${one('m-c', 'Carbs', rec.c, ep.carbs, 'Carbs')}${one('m-f', 'Fat', rec.f, ep.fat, 'Fat')}${one('m-fb', 'Fibre', rec.fb, ep.fibre, 'Fibre')}</div>`;
 }
-/** Coloured protein / carbs / fat pills (same colours as the macro bars). */
+/** Coloured protein / carbs / fat / fibre pills (same colours as the macro bars). */
 export const macroPills = (e) => {
   const one = (v, cls, word) => (v !== undefined && v !== null ? `<span class="mp mp-${cls}"><b>${fmtN(v, v < 10 && v % 1 ? 1 : 0)} g</b>${word}</span>` : '');
-  const h = one(e.p, 'p', 'protein') + one(e.c, 'c', 'carbs') + one(e.f, 'f', 'fat');
+  const h = one(e.p, 'p', 'protein') + one(e.c, 'c', 'carbs') + one(e.f, 'f', 'fat') + (Number(e.fb) > 0 ? one(e.fb, 'fb', 'fibre') : ''); // 0 g fibre is left out: most foods have none
   return h ? `<span class="mps">${h}</span>` : '';
 };
-const hasMacros = (e) => [e.p, e.c, e.f].some((v) => v !== undefined && v !== null);
+const hasMacros = (e) => [e.p, e.c, e.f, e.fb].some((v) => v !== undefined && v !== null);
+const hasFibre = (e) => e.fb !== undefined && e.fb !== null;
+
+/** One-time "new" card that introduces the Food guide (gone once opened or closed). */
+function guideCard() {
+  let seen = false; try { seen = localStorage.getItem('pt-guide-seen') === '1'; } catch (e) { /* ignore */ }
+  if (seen) return '';
+  return `<section class="win guide-new" aria-label="Food guide"><div class="win-h"><span class="tag">New</span><span class="grow"></span><button class="iconbtn" data-act="guide-dismiss" aria-label="Hide this card" style="width:36px;height:36px">${I.x}</button></div>
+    <p style="margin:0 0 12px"><b>Food guide:</b> what to eat for protein, carbs, fat and fibre, foods that cause bloating (FODMAP), blood sugar and salt. Tap Protein, Carbs, Fat or Fibre above to jump in.</p>
+    <a class="btn block" href="#guide" data-act="guide-open">${I.book} Open the food guide</a></section>`;
+}
+ACTIONS['guide-dismiss'] = () => { try { localStorage.setItem('pt-guide-seen', '1'); } catch (e) { /* ignore */ } rerender(); };
+ACTIONS['guide-open'] = () => { try { localStorage.setItem('pt-guide-seen', '1'); } catch (e) { /* ignore */ } location.hash = 'guide'; };
 
 function notifCard() {
   let dismissed = false; try { dismissed = localStorage.getItem('pt-notif-dismiss') === '1'; } catch (e) { /* ignore */ }
@@ -203,6 +220,7 @@ export function foodView(ch, opts = {}) {
     }).join('');
   }
   const noMacro = entries ? Object.values(entries).filter((e) => e && !e.est && !hasMacros(e)).length : 0;
+  const noFibre = entries ? Object.values(entries).filter((e) => e && !e.est && hasMacros(e) && !hasFibre(e)).length : 0;
   return `
   <div class="datenav"><button class="iconbtn" data-act="food-day" data-d="-1" aria-label="Previous day">${I.left}</button>
     <div class="grow">${esc(fmtDate(date, { rel: true, dow: date !== S.today }))}<small>${esc(stLabel)}</small></div>
@@ -213,7 +231,8 @@ export function foodView(ch, opts = {}) {
     <div class="meter ${b.level === 'over' ? 'red' : b.level === 'p5' || b.level === 'p10' || b.level === 'p20' ? 'amber' : ''}" style="margin-top:8px"><i style="width:${Math.min(100, b.pctUsed).toFixed(1)}%"></i></div>
     ${macroRow(rec, d.ep)}
     ${rec.w ? `<p class="small c-amber" style="margin:10px 0 0">${rec.w} food${rec.w > 1 ? 's' : ''} waiting for ${coachSide ? 'your' : esc(who) + "'s"} estimate (counted as 0 kcal until then).</p>` : ''}
-    ${noMacro ? `<p class="hint" style="margin:8px 0 0">Protein, carbs and fat only count foods that have them (${noMacro} food${noMacro > 1 ? 's' : ''} without).</p>` : ''}
+    ${noMacro ? `<p class="hint" style="margin:8px 0 0">Protein, carbs, fat and fibre only count foods that have them (${noMacro} food${noMacro > 1 ? 's' : ''} without).</p>` : ''}
+    ${noFibre ? `<p class="hint" style="margin:${noMacro ? 4 : 8}px 0 0">Fibre is missing on ${noFibre} food${noFibre > 1 ? 's' : ''}, so the real total is probably higher. Tap a food to add it.</p>` : ''}
   </section>
   ${body}
   ${opts.coach ? '' : `<button class="fab" data-act="add-food" aria-label="Log food">${I.plus}</button>`}`;
@@ -258,7 +277,7 @@ export function foodSheet(ch, date, id, meal) {
   const coachSide = ch.role === 'coach';
   const v = (x) => (x === undefined || x === null ? '' : x);
   const f = {
-    k100: old ? old.k100 ?? null : null, p100: old ? old.p100 ?? null : null, c100: old ? old.c100 ?? null : null, f100: old ? old.f100 ?? null : null,
+    k100: old ? old.k100 ?? null : null, p100: old ? old.p100 ?? null : null, c100: old ? old.c100 ?? null : null, f100: old ? old.f100 ?? null : null, fb100: old ? old.fb100 ?? null : null,
     meal: old ? old.meal : (meal || C.mealFor()), manual: !!old && (old.k100 === null || old.k100 === undefined),
     photo: null, removePhoto: false, ph: old && old.ph, ask: !!(old && old.est && !coachSide), serving: null,
   };
@@ -276,10 +295,12 @@ export function foodSheet(ch, date, id, meal) {
           <span class="unit" data-u="kcal"><input class="in" id="fs-k" type="number" inputmode="decimal" min="0" max="10000" step="1" aria-label="Calories" value="${esc(old && !old.est ? v(old.kcal) : '')}"></span></div>
       </div>
       <p class="hint" id="fs-per" style="margin:-4px 0 0"></p>
-      <div class="f"><span style="font-weight:500">Protein, carbs and fat <span class="mute">(optional)</span></span>
+      <div class="f"><span style="font-weight:500">Protein, carbs, fat and fibre <span class="mute">(optional)</span></span>
         <div class="mgrid"><label><span class="mlab p"><i></i>Protein</span><span class="unit" data-u="g"><input class="in mp-in-p" id="fs-p" type="number" inputmode="decimal" min="0" max="500" step="0.1" aria-label="Protein in grams" value="${esc(v(old && old.p))}"></span></label>
         <label><span class="mlab c"><i></i>Carbs</span><span class="unit" data-u="g"><input class="in mp-in-c" id="fs-c" type="number" inputmode="decimal" min="0" max="1000" step="0.1" aria-label="Carbs in grams" value="${esc(v(old && old.c))}"></span></label>
-        <label><span class="mlab f"><i></i>Fat</span><span class="unit" data-u="g"><input class="in mp-in-f" id="fs-f" type="number" inputmode="decimal" min="0" max="500" step="0.1" aria-label="Fat in grams" value="${esc(v(old && old.f))}"></span></label></div></div>
+        <label><span class="mlab f"><i></i>Fat</span><span class="unit" data-u="g"><input class="in mp-in-f" id="fs-f" type="number" inputmode="decimal" min="0" max="500" step="0.1" aria-label="Fat in grams" value="${esc(v(old && old.f))}"></span></label>
+        <label><span class="mlab fb"><i></i>Fibre</span><span class="unit" data-u="g"><input class="in mp-in-fb" id="fs-fb" type="number" inputmode="decimal" min="0" max="200" step="0.1" aria-label="Fibre in grams" value="${esc(v(old && old.fb))}"></span></label></div>
+        <p class="hint" style="margin:6px 0 0">Fibre on a label: "dietary fibre" (ใยอาหาร).</p></div>
       <div class="seg" role="group" aria-label="Meal">${MEALS.map(([m, l]) => `<button type="button" data-meal="${m}" class="${f.meal === m ? 'on' : ''}">${l}</button>`).join('')}</div>
       <div class="photo-pick"><button type="button" class="thumb" id="fs-thumb" aria-label="Photo" ${f.ph ? `data-ph="${esc(f.ph)}"` : ''}>${f.ph ? '' : I.camera}</button>
         <div class="grow"><b>Photo</b> <span class="dim small">(optional)</span><br><span class="dim small" id="fs-phl">${f.ph ? 'Tap the photo to see it full-screen' : 'Tap to take or choose a photo'}</span>
@@ -290,14 +311,15 @@ export function foodSheet(ch, date, id, meal) {
       ${old ? `<button class="btn danger block" id="fs-del">${I.trash} Delete</button>` : ''}
     </div>`,
     onMount(el, api) {
-      const name = $('#fs-name', el), g = $('#fs-g', el), k = $('#fs-k', el), p = $('#fs-p', el), c = $('#fs-c', el), fat = $('#fs-f', el), sugg = $('#fs-sugg', el), ask = $('#fs-ask', el);
+      const name = $('#fs-name', el), g = $('#fs-g', el), k = $('#fs-k', el), p = $('#fs-p', el), c = $('#fs-c', el), fat = $('#fs-f', el), fib = $('#fs-fb', el), sugg = $('#fs-sugg', el), ask = $('#fs-ask', el);
       hydratePhotos(el, ch);
       const per = () => {
         const t = $('#fs-per', el);
         if (f.ask) { t.textContent = `${coachName()} will fill in the calories. A photo helps them estimate.`; return; }
         if (f.k100 !== null && !f.manual) {
-          const m = [f.p100 !== null ? `${fmtN(f.p100, 1)} g protein` : '', f.c100 !== null ? `${fmtN(f.c100, 1)} g carbs` : '', f.f100 !== null ? `${fmtN(f.f100, 1)} g fat` : ''].filter(Boolean).join(' · ');
-          t.textContent = g.value === '' ? `Amount unknown: the numbers are for a typical serving (${fmtN(f.serving || 100)} g). Change them if your portion was bigger or smaller.` : `${fmtN(f.k100, 0)} kcal${m ? ' · ' + m : ''} per 100 g · the numbers follow the amount`;
+          const m = [f.p100 !== null ? `${fmtN(f.p100, 1)} g protein` : '', f.c100 !== null ? `${fmtN(f.c100, 1)} g carbs` : '', f.f100 !== null ? `${fmtN(f.f100, 1)} g fat` : '', f.fb100 !== null ? `${fmtN(f.fb100, 1)} g fibre` : ''].filter(Boolean).join(' · ');
+          const tags = foodTags({ kcal100: f.k100, p100: f.p100, fb100: f.fb100 });
+          t.textContent = (g.value === '' ? `Amount unknown: the numbers are for a typical serving (${fmtN(f.serving || 100)} g). Change them if your portion was bigger or smaller.` : `${fmtN(f.k100, 0)} kcal${m ? ' · ' + m : ''} per 100 g · the numbers follow the amount`) + (tags.length ? ` · ${tags.join(', ')}` : '');
         } else if (f.serving === 0) t.textContent = 'Your usual serving. Change the numbers if this one was different.';
         else t.textContent = g.value === '' ? 'No weight? That\'s fine: type your best guess of the calories, or tick "Ask coach".' : 'Type calories from the label, or pick a food to auto-calculate.';
       };
@@ -314,14 +336,14 @@ export function foodSheet(ch, date, id, meal) {
       };
       const setAsk = (on) => {
         f.ask = on;
-        for (const i of [k, p, c, fat]) { i.disabled = on; if (on) i.value = ''; }
+        for (const i of [k, p, c, fat, fib]) { i.disabled = on; if (on) i.value = ''; }
         k.placeholder = on ? 'Coach fills in' : '';
         per(); preview();
       };
       const recalc = () => {
         if (f.k100 !== null && !f.manual && g.value !== '') {
-          const r = C.scaleFood({ kcal100: f.k100, p100: f.p100, c100: f.c100, f100: f.f100 }, Number(g.value) || 0);
-          k.value = r.kcal; p.value = r.p ?? ''; c.value = r.c ?? ''; fat.value = r.f ?? '';
+          const r = C.scaleFood({ kcal100: f.k100, p100: f.p100, c100: f.c100, f100: f.f100, fb100: f.fb100 }, Number(g.value) || 0);
+          k.value = r.kcal; p.value = r.p ?? ''; c.value = r.c ?? ''; fat.value = r.f ?? ''; fib.value = r.fb ?? '';
         }
         per(); preview();
       };
@@ -336,23 +358,23 @@ export function foodSheet(ch, date, id, meal) {
           name.value = x.name;
           if (ask && ask.checked) { ask.checked = false; setAsk(false); }
           if (x.kcal100 !== undefined) {
-            Object.assign(f, { k100: x.kcal100, p100: x.p100 ?? null, c100: x.c100 ?? null, f100: x.f100 ?? null, manual: false, serving: x.serving || 100 });
+            Object.assign(f, { k100: x.kcal100, p100: x.p100 ?? null, c100: x.c100 ?? null, f100: x.f100 ?? null, fb100: x.fb100 ?? null, manual: false, serving: x.serving || 100 });
             if (!g.value) g.value = x.serving || 100;
             recalc();
           } else { // per-serving food (amount was unknown when it was logged)
-            Object.assign(f, { k100: null, p100: null, c100: null, f100: null, manual: true, serving: 0 });
-            g.value = ''; k.value = x.kcalServ ?? ''; p.value = x.pServ ?? ''; c.value = x.cServ ?? ''; fat.value = x.fServ ?? '';
+            Object.assign(f, { k100: null, p100: null, c100: null, f100: null, fb100: null, manual: true, serving: 0 });
+            g.value = ''; k.value = x.kcalServ ?? ''; p.value = x.pServ ?? ''; c.value = x.cServ ?? ''; fat.value = x.fServ ?? ''; fib.value = x.fbServ ?? '';
             per(); preview();
           }
           sugg.innerHTML = ''; sugg.classList.add('hide');
           if (x.kcal100 !== undefined) { g.focus(); g.select(); } else k.focus();
         };
       };
-      name.oninput = () => { if ((f.k100 !== null || f.serving === 0) && !old) { Object.assign(f, { k100: null, p100: null, c100: null, f100: null, manual: true, serving: null }); } showSugg(); per(); };
+      name.oninput = () => { if ((f.k100 !== null || f.serving === 0) && !old) { Object.assign(f, { k100: null, p100: null, c100: null, f100: null, fb100: null, manual: true, serving: null }); } showSugg(); per(); };
       name.onfocus = showSugg;
       g.oninput = recalc;
       const typed = () => { if (f.k100 !== null) { f.manual = true; per(); } preview(); };
-      k.oninput = typed; p.oninput = typed; c.oninput = typed; fat.oninput = typed;
+      k.oninput = typed; p.oninput = typed; c.oninput = typed; fat.oninput = typed; fib.oninput = typed;
       if (ask) ask.onchange = () => setAsk(ask.checked);
       el.querySelector('.seg').onclick = (e) => { const b = e.target.closest('button[data-meal]'); if (!b) return; f.meal = b.dataset.meal; $$('.seg button', el).forEach((x) => x.classList.toggle('on', x === b)); };
       const thumb = $('#fs-thumb', el), fileIn = $('#fs-file', el);
@@ -375,14 +397,14 @@ export function foodSheet(ch, date, id, meal) {
       $('#fs-save', el).onclick = async () => {
         const err = $('#fs-err', el);
         const num = (i) => (i.value === '' ? null : Number(i.value));
-        const nm = name.value.trim(), gv = num(g), kv = num(k), pv = num(p), cv = num(c), fv = num(fat);
+        const nm = name.value.trim(), gv = num(g), kv = num(k), pv = num(p), cv = num(c), fv = num(fat), fbv = num(fib);
         const bad = (m, inp) => { err.textContent = m; err.classList.remove('hide'); inp && inp.classList.add('bad'); inp && inp.focus(); };
         $$('.in', el).forEach((x) => x.classList.remove('bad'));
         if (!nm) return bad('Name the food.', name);
         if (g.validity && g.validity.badInput) g.value = ''; // e.g. "." typed = I don't know
         if (gv !== null && g.value !== '' && (!(gv > 0) || gv > 5000)) return bad('Amount must be 1–5000 g, or leave it empty if you don\'t know.', g);
         if (!f.ask && (kv === null || !(kv >= 0) || kv > 10000)) return bad(g.value === '' && !coachSide ? 'Enter your best guess of the calories, or tick "Ask coach".' : 'Enter calories (0–10000).', k);
-        for (const [val, inp, lbl, max] of [[pv, p, 'Protein', 500], [cv, c, 'Carbs', 1000], [fv, fat, 'Fat', 500]]) if (val !== null && (!(val >= 0) || val > max)) return bad(`${lbl} must be 0–${max} g.`, inp);
+        for (const [val, inp, lbl, max] of [[pv, p, 'Protein', 500], [cv, c, 'Carbs', 1000], [fv, fat, 'Fat', 500], [fbv, fib, 'Fibre', 200]]) if (val !== null && (!(val >= 0) || val > max)) return bad(`${lbl} must be 0–${max} g.`, inp);
         const entry = { name: nm.slice(0, 80), meal: f.meal };
         const grams = g.value === '' ? null : Math.round(gv);
         if (grams) entry.g = grams;
@@ -392,7 +414,8 @@ export function foodSheet(ch, date, id, meal) {
           if (pv !== null) entry.p = C.round(pv, 1);
           if (cv !== null) entry.c = C.round(cv, 1);
           if (fv !== null) entry.f = C.round(fv, 1);
-          if (f.k100 !== null && !f.manual && grams) { entry.k100 = f.k100; for (const key of ['p100', 'c100', 'f100']) if (f[key] !== null) entry[key] = f[key]; }
+          if (fbv !== null) entry.fb = C.round(fbv, 1);
+          if (f.k100 !== null && !f.manual && grams) { entry.k100 = f.k100; for (const key of ['p100', 'c100', 'f100', 'fb100']) if (f[key] !== null) entry[key] = f[key]; }
           if (old && old.est && coachSide) entry.estBy = 'coach';
           else if (old && old.estBy && Number(old.kcal) === entry.kcal) entry.estBy = old.estBy;
         }
@@ -491,7 +514,7 @@ function forecastSection(d) {
     <div style="margin-top:14px">${rangeBar('forecast', 'forecast', d)}</div>
     <div class="chart" data-chart="forecast" style="height:220px"></div>
     <p class="chart-hint">Tap or drag on the chart to see the expected weight on any date.</p>
-    <div class="legend" style="margin-top:6px"><span><i style="border-color:var(--acc);background:var(--acc)"></i>If 100% on track</span><span><i style="border-color:var(--alt);background:var(--alt)"></i>At your current pace</span><span><i style="border-color:#fff;background:#fff;border-radius:50%"></i>Weigh-ins</span></div>
+    <div class="legend" style="margin-top:6px"><span><i class="ln dash" style="border-color:var(--acc)"></i>If 100% on track</span><span><i class="ln" style="border-color:var(--alt)"></i>At your current pace</span><span><i style="border-color:#fff;background:#fff;border-radius:50%"></i>Weigh-ins</span><span><i class="sw-goal"></i>${hasGoal(p) ? 'Goal weight and goal date' : 'Goal date'}</span></div>
     <div style="margin-top:10px">
       ${etaLine('Goal-date weight if 100% on track from today', `<b class="num">${fmtKg(pr.fromToday.weight)}</b>`)}
       ${p.mode !== 'maintain' && isFinite(gw) && p.goalWeight !== null && p.goalWeight !== '' ? etaLine(`Reach ${fmtKg(gw)} by (if 100% on track)`, esc(pr.etaPerfect ? fmtDate(pr.etaPerfect, { year: true }) : '–'))
@@ -511,11 +534,11 @@ function forecastSection(d) {
 // ---------------------------------------------------------------------------
 const RANGES = {
   metric: [['1m', '1 month', 30], ['3m', '3 months', 91], ['6m', '6 months', 182], ['1y', '1 year', 365], ['all', 'All']],
-  forecast: [['journey', 'Whole journey'], ['sofar', 'So far'], ['last30', 'Last 30 days', 30], ['next90', 'Next 3 months', 90], ['goal', 'Until goal weight']],
+  forecast: [['journey', 'Whole journey'], ['plan', 'Start to goal date'], ['sofar', 'So far'], ['last30', 'Last 30 days', 30], ['next90', 'Next 3 months', 90]],
   kcal: [['7', '7 days', 7], ['14', '14 days', 14], ['30', '30 days', 30], ['90', '90 days', 90]],
 };
 const DEFAULT_RANGE = { metric: 'all', forecast: 'journey', kcal: '14' };
-const rangeOf = (id, kind) => ((S.ui.ranges || {})[id]) || DEFAULT_RANGE[kind];
+const rangeOf = (id, kind) => { const r = ((S.ui.ranges || {})[id]) || DEFAULT_RANGE[kind]; return kind === 'forecast' && r === 'goal' ? 'journey' : r; };
 const maxKey = (...ks) => ks.filter(Boolean).reduce((m, k) => (k > m ? k : m));
 const minKey = (...ks) => ks.filter(Boolean).reduce((m, k) => (k < m ? k : m));
 /** Latest value per date for one metric (several check-ins on one day → the last one counts). */
@@ -529,16 +552,35 @@ function metricPoints(d, id) {
   return pts.sort((a, b) => (a.x < b.x ? -1 : 1));
 }
 const hasGoal = (p) => p.mode !== 'maintain' && p.goalWeight !== null && p.goalWeight !== '' && p.goalWeight !== undefined && isFinite(Number(p.goalWeight));
-/** Last date a forecast can show: the goal date, or later if the goal weight is reached later (max 10 years). */
+/**
+ * The whole journey, as a client thinks of it: from the first day (or the first weigh-in, if the
+ * forecast was restarted later) until the goal is reached. That is the latest of the goal date,
+ * the two "reach the goal weight" dates and today (so weigh-ins after a passed goal date still
+ * show). Max 10 years.
+ */
+function journeyStart(d) {
+  const w = metricPoints(d, 'weight');
+  return minKey(d.p.startDate, w.length ? w[0].x : null);
+}
 function forecastEnd(d) {
   const p = d.p, pr = d.pr;
   const cap = C.addDays(p.startDate, 3650);
-  return minKey(maxKey(p.goalDate, hasGoal(p) ? pr.etaPerfect : null, hasGoal(p) ? pr.etaCurrent : null), cap);
+  const w = metricPoints(d, 'weight');
+  return minKey(maxKey(p.goalDate, hasGoal(p) ? pr.etaPerfect : null, hasGoal(p) ? pr.etaCurrent : null, S.today, w.length ? w[w.length - 1].x : null), cap);
+}
+/** Why the whole journey ends on that date, in plain words. */
+function journeyEndWhy(d, end) {
+  const p = d.p, pr = d.pr, g = hasGoal(p) ? fmtKg(Number(p.goalWeight)) : '';
+  if (hasGoal(p) && end === pr.etaCurrent && end !== S.today) return `the day you reach ${g} at your current pace`;
+  if (hasGoal(p) && end === pr.etaPerfect && end !== S.today) return `the day you reach ${g} if 100% on track`;
+  if (end === p.goalDate) return 'your goal date';
+  if (end === S.today) return 'today';
+  return 'your last weigh-in';
 }
 /** Dates a chart can cover: {min, max}. */
 function chartBounds(id, kind, d) {
   const start = C.isValidKey(d.p.startDate) ? d.p.startDate : null;
-  if (kind === 'forecast') return { min: d.p.startDate, max: forecastEnd(d) };
+  if (kind === 'forecast') return { min: journeyStart(d), max: forecastEnd(d) };
   if (kind === 'kcal') {
     const logged = Object.keys(d.days).filter((k) => d.days[k] && d.days[k].n).sort()[0];
     const min = minKey(start, logged) || S.today;
@@ -555,8 +597,8 @@ export function chartWindow(id, kind, d) {
   if (typeof cur === 'object') ({ from, to } = cur);
   else if (kind === 'forecast') {
     const F = {
-      journey: [d.p.startDate, d.p.goalDate], sofar: [d.p.startDate, S.today], last30: [C.addDays(S.today, -29), S.today],
-      next90: [S.today, C.addDays(S.today, 90)], goal: [d.p.startDate, b.max],
+      journey: [b.min, b.max], plan: [d.p.startDate, d.p.goalDate], sofar: [b.min, S.today], last30: [C.addDays(S.today, -29), S.today],
+      next90: [S.today, C.addDays(S.today, 90)],
     };
     [from, to] = F[cur] || F.journey;
   } else if (cur === 'all') { from = b.min; to = b.max; }
@@ -566,8 +608,13 @@ export function chartWindow(id, kind, d) {
   if (to > b.max) to = b.max;
   if (from > to) { from = b.min; to = b.max; }
   const notes = [];
-  if (asked.from < from) notes.push(kind === 'forecast' || kind === 'kcal' ? `Starts ${fmtDate(from, { year: true })}, the first day of the plan` : `Starts ${fmtDate(from, { year: true })}, the first check-in`);
-  if (asked.to > to) notes.push(kind === 'forecast' ? `ends ${fmtDate(to, { year: true })}, when the goal weight is reached` : `ends today`);
+  if (kind === 'forecast' && cur === 'journey') {
+    notes.push(`From ${from < d.p.startDate ? 'your first weigh-in' : 'your start'} to ${journeyEndWhy(d, to)}`);
+    if (d.p.goalDate > from && d.p.goalDate < to) notes.push(`your goal date (${fmtDate(d.p.goalDate, { year: true })}) is the green line`);
+  } else {
+    if (asked.from < from) notes.push(kind === 'forecast' || kind === 'kcal' ? `Starts ${fmtDate(from, { year: true })}, the first day of the plan` : `Starts ${fmtDate(from, { year: true })}, the first check-in`);
+    if (asked.to > to) notes.push(kind === 'forecast' ? `ends ${fmtDate(to, { year: true })}, ${journeyEndWhy(d, to)}` : `ends today`);
+  }
   const note = notes.length ? notes.join('; ') + '.' : '';
   return { from, to, note: note.charAt(0).toUpperCase() + note.slice(1), b };
 }
@@ -575,10 +622,14 @@ export function rangeBar(id, kind, d) {
   const cur = rangeOf(id, kind);
   const custom = typeof cur === 'object';
   let opts = RANGES[kind];
-  if (kind === 'forecast' && d && !(hasGoal(d.p) && forecastEnd(d) > d.p.goalDate)) opts = opts.filter((o) => o[0] !== 'goal');
-  if (kind === 'forecast' && d && d.p.goalDate <= S.today) opts = opts.filter((o) => o[0] !== 'next90' && o[0] !== 'sofar');
+  if (kind === 'forecast' && d) {
+    // "Start to goal date" only when it differs from the whole journey
+    const b = chartBounds(id, kind, d);
+    if (b.min === d.p.startDate && b.max === d.p.goalDate) opts = opts.filter((o) => o[0] !== 'plan');
+    if (d.p.goalDate <= S.today) opts = opts.filter((o) => o[0] !== 'next90');
+  }
   const w = d ? chartWindow(id, kind, d) : null;
-  const label = (o) => (o[0] === 'goal' && d ? `Until ${fmtKg(Number(d.p.goalWeight))}` : o[1]);
+  const label = (o) => o[1];
   return `<div class="ranges" role="group" aria-label="Time range">${opts.map((o) => `<button type="button" class="chip ${cur === o[0] ? 'on' : ''}" aria-pressed="${cur === o[0]}" data-act="chart-range" data-c="${esc(id)}" data-k="${kind}" data-r="${o[0]}">${esc(label(o))}</button>`).join('')}<button type="button" class="chip ${custom ? 'on' : ''}" aria-pressed="${custom}" data-act="chart-range" data-c="${esc(id)}" data-k="${kind}" data-r="custom">Pick dates</button></div>
     ${custom && w ? `<div class="range-custom"><label class="f"><span class="tiny">From</span><input class="in" type="date" data-ch="chart-date" data-c="${esc(id)}" data-k="${kind}" data-end="from" value="${esc(w.from)}" min="${esc(w.b.min)}" max="${esc(w.to)}"></label><label class="f"><span class="tiny">To</span><input class="in" type="date" data-ch="chart-date" data-c="${esc(id)}" data-k="${kind}" data-end="to" value="${esc(w.to)}" min="${esc(w.from)}" max="${esc(w.b.max)}"></label></div>` : ''}
     ${w ? `<p class="range-note">${esc(fmtDate(w.from, { year: true }))} – ${esc(w.to === S.today ? 'today' : fmtDate(w.to, { year: true }))}${w.note ? ` · ${esc(w.note)}` : ''}${custom && S.ui.rangeMsg && S.ui.rangeMsg[id] ? `<br><span class="c-amber">${esc(S.ui.rangeMsg[id])}</span>` : ''}</p>` : ''}`;
@@ -649,11 +700,13 @@ export function drawCharts(root, ch) {
         if (pr.etaCurrent && pr.etaCurrent > p.goalDate) current.push({ x: pr.etaCurrent, y: gw });
       }
       const weighs = metricPoints(d, 'weight').map((q) => ({ ...q }));
+      const marks = [{ k: p.goalDate, label: 'goal date', color: 'var(--goal)' }];
+      if (w.from < p.startDate) marks.push({ k: p.startDate, label: 'new start', color: 'rgba(255,255,255,.55)' });
       lineChart(el, [
-        { pts: perfect, color: 'var(--acc)', dash: true, label: 'If 100% on track' },
+        { pts: perfect, color: 'var(--acc)', dash: true, above: true, label: 'If 100% on track' }, // dashed on top, so both show where they overlap
         { pts: current, color: 'var(--alt)', label: 'At current pace' },
         { pts: weighs, color: '#ffffff', dots: true, line: false, label: 'Weigh-in' },
-      ], { goal: hasGoal(p) ? gw : null, goalFit: rangeOf('forecast', 'forecast') === 'journey' || rangeOf('forecast', 'forecast') === 'goal', from: w.from, to: w.to, dp: 1, unit: 'kg' });
+      ], { goal: hasGoal(p) ? gw : null, goalFit: ['journey', 'plan'].includes(rangeOf('forecast', 'forecast')), from: w.from, to: w.to, dp: 1, unit: 'kg', marks });
     } else if (id === 'kcal') {
       const w = chartWindow('kcal', 'kcal', d);
       const days = [];
@@ -980,7 +1033,7 @@ export function meView(ch) {
   <section class="win"><div class="win-h"><span class="tag">Calories</span></div>
     <dl class="kv"><dt>Resting burn (BMR)</dt><dd>${fmtN(ep.bmr)} kcal</dd><dt>Daily burn (TDEE)</dt><dd>${fmtN(ep.tdee)} kcal</dd>
     <dt>${ep.deficit >= 0 ? 'Deficit' : 'Surplus'}</dt><dd>${fmtN(Math.abs(ep.deficit))} kcal</dd><dt>Daily limit</dt><dd class="c-blue">${fmtN(ep.target)} kcal</dd>
-    <dt>Expected change per week</dt><dd>${signed(-ep.weeklyKg, 2)} kg</dd>${ep.protein ? `<dt><i class="mdot p"></i>Protein target</dt><dd>${ep.protein} g</dd>` : ''}${ep.carbs !== null ? `<dt><i class="mdot c"></i>Carbs target</dt><dd>${ep.carbs} g</dd>` : ''}${ep.fat !== null ? `<dt><i class="mdot f"></i>Fat target</dt><dd>${ep.fat} g</dd>` : ''}</dl>
+    <dt>Expected change per week</dt><dd>${signed(-ep.weeklyKg, 2)} kg</dd>${ep.protein ? `<dt><i class="mdot p"></i>Protein target</dt><dd>${ep.protein} g</dd>` : ''}${ep.carbs !== null ? `<dt><i class="mdot c"></i>Carbs target</dt><dd>${ep.carbs} g</dd>` : ''}${ep.fat !== null ? `<dt><i class="mdot f"></i>Fat target</dt><dd>${ep.fat} g</dd>` : ''}${ep.fibre !== null ? `<dt><i class="mdot fb"></i>Fibre target</dt><dd>at least ${ep.fibre} g</dd>` : ''}</dl>
     ${ep.source === 'coach' ? `<p class="hint" style="margin:10px 0 0">${esc(coachName())} has set your daily limit.</p>` : ep.capped ? `<p class="hint c-amber" style="margin:10px 0 0">Your limit is held at the safe minimum of ${fmtN(ep.floor)} kcal.</p>` : ''}
     <p class="hint" style="margin:8px 0 0">Resting burn uses the ${esc(ep.formula)} formula. All numbers update each time you log your weight.</p></section>
   <section class="win"><div class="win-h"><span class="tag">Goal</span><span class="grow"></span><button class="link" data-act="edit-goal">Edit</button></div>
@@ -990,6 +1043,9 @@ export function meView(ch) {
     <dl class="kv"><dt>Name</dt><dd>${esc(p.name)}</dd><dt>Sex</dt><dd>${p.sex === 'female' ? 'Female' : 'Male'}</dd><dt>Age</dt><dd>${ep.age ?? '–'}</dd>
     <dt>Height</dt><dd>${fmtN(p.heightCm)} cm</dd><dt>Current weight</dt><dd>${fmtKg(d.weight)}</dd>${p.bodyFat ? `<dt>Body fat</dt><dd>${fmtN(p.bodyFat, 1)}%</dd>` : ''}
     <dt>Activity</dt><dd>${esc(act ? act.label : '–')}</dd></dl></section>
+  <section class="win" aria-label="Food guide"><div class="win-h"><span class="tag">Food guide</span></div>
+    <p class="dim small" style="margin:0 0 10px">What to eat for each nutrient and food group, bloating (FODMAP), blood sugar and salt.</p>
+    <a class="btn block" href="#guide">${I.book} Open the food guide</a></section>
   ${themeCard(themeFor(p))}
   <section class="win"><div class="win-h"><span class="tag">Alerts</span></div>
     <p style="margin:0 0 10px">${ns === 'granted' ? 'Phone alerts are on. You will be warned at 30%, 20%, 10% and 5% calories left, and when you go over.' : ns === 'denied' ? 'Alerts are blocked for this app. Turn them on in your phone\'s settings for this site, then reopen the app.' : ns === 'install' ? 'On iPhone, add the app to your Home Screen to receive alerts.' : ns === 'unsupported' ? 'This browser can\'t show phone alerts. You will still see alerts inside the app.' : 'Turn on phone alerts for 30%, 20%, 10% and 5% calories left.'}</p>

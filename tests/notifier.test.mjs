@@ -58,8 +58,9 @@ test('reminder slots and check-in reminders', () => {
 });
 
 test('food list: upper-bound calories, macros consistent, "My foods" repairs', () => {
-  for (const [name, k, p, c, f, g] of FOODS) {
+  for (const [name, k, p, c, f, g, fb] of FOODS) {
     assert.ok(k >= 0 && p >= 0 && c >= 0 && f >= 0 && g > 0, name);
+    assert.ok(typeof fb === 'number' && fb >= 0 && fb <= c, `${name}: fibre ${fb} g must be 0…carbs (${c} g)`);
     const est = 4 * p + 4 * c + 9 * f;
     if (k > 20 && !/beer|wine/i.test(name)) assert.ok(Math.abs(est - k) / k < 0.15, `${name}: ${k} kcal vs macros ${Math.round(est)}`);
   }
@@ -69,5 +70,26 @@ test('food list: upper-bound calories, macros consistent, "My foods" repairs', (
   // a remembered built-in food uses today's (higher) built-in values, keeping the usual amount
   const ap = mineItem({ name: 'Apple', kcal100: 52, p100: 0.3, g: 50 });
   assert.equal(ap.kcal100, 60); assert.equal(ap.serving, 50);
+  assert.equal(ap.fb100, 2.2); // built-in fibre is added to foods remembered before fibre existed
+  const own = mineItem({ name: 'Chia pudding', kcalServ: 210, fbServ: 10, g: null });
+  assert.equal(own.fbServ, 10);
+  assert.equal(mineItem({ name: 'Old custom', kcal100: 100, p100: 5, g: 100 }).fb100, null); // no fibre known: stays empty, not 0
   assert.equal(searchFoods('protein shake', [{ name: 'Protein shake', kcalServ: 300, pServ: 22, g: null }])[0].kcalServ, 300);
+});
+
+test('food guide: every topic has content, search works, tags follow label rules', async () => {
+  const { GUIDE, searchGuide, foodTags, SOURCES } = await import('../app/js/guide.js');
+  const ids = GUIDE.map((s) => s.id);
+  assert.deepEqual(ids, ['basics', 'protein', 'carbs', 'fat', 'fibre', 'groups', 'fodmap', 'gi', 'salt']);
+  for (const s of GUIDE) {
+    assert.ok(s.intro.length > 60 && s.blocks.length >= 3, s.id);
+    for (const b of s.blocks) assert.ok(['good', 'limit', 'swap', 'tip', 'info'].includes(b.kind) && b.items.length >= 2, `${s.id}: ${b.h}`);
+  }
+  assert.ok(searchGuide('mango').length >= 2);
+  assert.ok(searchGuide('garlic onion').some((h) => h.s.id === 'fodmap'));
+  assert.equal(searchGuide('').length, 0);
+  assert.deepEqual(foodTags({ kcal100: 170, p100: 30, fb100: 0 }), ['high in protein']);
+  assert.deepEqual(foodTags({ kcal100: 389, p100: 13, fb100: 10 }), ['high in fibre']); // oats: 13 g protein is only 13% of kcal
+  assert.deepEqual(foodTags({ kcal100: 40, p100: 2.3, fb100: 3 }), ['source of fibre']);
+  assert.ok(SOURCES.every(([t, u]) => t && /^https:\/\//.test(u)));
 });

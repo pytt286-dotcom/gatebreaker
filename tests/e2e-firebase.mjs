@@ -78,8 +78,16 @@ await coach.click('.tabs a[href$="/food"]'); await wait(coach, 2000);
 ok((await coach.locator('.fi').innerText()).includes('Khao man gai'), 'coach sees the entry');
 const bg = await coach.locator('.fi .ph').evaluate((e) => e.style.backgroundImage);
 ok(bg.includes('data:image/jpeg'), 'coach sees the food photo');
+// v1.4 fibre through the real backend: saved on the entry and the summary, visible to the coach
+await A.click('.fab'); await wait(A, 500);
+await A.fill('#fs-name', 'Guava'); await wait(A, 200); await A.locator('#fs-sugg button').first().click(); await wait(A, 200);
+await A.click('#fs-save'); await wait(A, 2500);
+ok(/7\.5 g\s*fibre/.test(await A.locator('.fi', { hasText: 'Guava' }).innerText()), 'fibre saved through the real rules (150 g guava → 7.5 g)');
+await wait(coach, 1500);
+{ const mt = await coach.locator('.macros').first().innerText().catch(() => 'none'); ok(/FIBRE[\s\S]*8\.6/i.test(mt), `coach sees the client's fibre total live: 1.1 g from khao man gai + 7.5 g guava (${mt.replace(/\s+/g, ' ')})`); }
 
 console.log('Plan + check-in');
+await coach.click('.tabs a[href$="/overview"]').catch(() => {}); await wait(coach, 300);
 await coach.click('.tabs a[href$="/plan"]'); await wait(coach, 1200);
 await coach.selectOption('select[data-f=freq]', 'daily'); await wait(coach, 300);
 await coach.click('[data-act=plan-save]'); await wait(coach, 2000);

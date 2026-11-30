@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#060a16">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://www.gstatic.com http://127.0.0.1:8080 http://127.0.0.1:9099; frame-src https://pytt-pt-system.firebaseapp.com http://127.0.0.1:9099; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://www.gstatic.com http://127.0.0.1:8080 http://127.0.0.1:9099; frame-src 'none'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -14,11 +14,21 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-<script src="js/theme-boot.js?v=6"></script>
-<link rel="stylesheet" href="styles.css?v=6">
+<link rel="preload" href="fonts/barlow-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/chakrapetch-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+<script src="js/theme-boot.js?v=7"></script>
+<link rel="stylesheet" href="styles.css?v=7">
+<!-- fetch every app module at once instead of one import level at a time -->
+<link rel="modulepreload" href="js/calc.js">
+<link rel="modulepreload" href="js/config.js">
+<link rel="modulepreload" href="js/state.js">
+<link rel="modulepreload" href="js/theme.js">
+<link rel="modulepreload" href="js/chartmath.js">
+<link rel="modulepreload" href="js/ui.js">
+<link rel="modulepreload" href="js/data.js">
+<link rel="modulepreload" href="js/foods.js">
+<link rel="modulepreload" href="js/views.js">
+<link rel="modulepreload" href="js/coach.js">
 </head>
 <body>
 <div class="statusbar" aria-hidden="true"></div>
@@ -28,6 +38,6 @@
 <div id="layer"></div>
 <div id="toasts" aria-live="assertive"></div>
 <noscript><p style="color:#fff;padding:24px">This app needs JavaScript turned on.</p></noscript>
-<script type="module" src="js/app.js?v=5"></script>
+<script type="module" src="js/app.js?v=6"></script>
 </body>
 </html>

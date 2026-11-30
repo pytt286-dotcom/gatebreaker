@@ -1,3 +1,125 @@
+/* Self-hosted fonts: Barlow and Chakra Petch, SIL Open Font License 1.1 (see fonts/OFL-*.txt).
+   Served from this site so the app opens without waiting for Google Fonts, works offline and sends nothing to Google. */
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(fonts/barlow-400-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(fonts/barlow-400-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(fonts/barlow-500-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(fonts/barlow-500-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(fonts/barlow-600-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(fonts/barlow-600-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Chakra Petch';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(fonts/chakrapetch-500-thai.woff2) format('woff2');
+  unicode-range: U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC;
+}
+@font-face {
+  font-family: 'Chakra Petch';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(fonts/chakrapetch-500-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Chakra Petch';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(fonts/chakrapetch-500-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Chakra Petch';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(fonts/chakrapetch-600-thai.woff2) format('woff2');
+  unicode-range: U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC;
+}
+@font-face {
+  font-family: 'Chakra Petch';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(fonts/chakrapetch-600-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Chakra Petch';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(fonts/chakrapetch-600-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Chakra Petch';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(fonts/chakrapetch-700-thai.woff2) format('woff2');
+  unicode-range: U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC;
+}
+@font-face {
+  font-family: 'Chakra Petch';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(fonts/chakrapetch-700-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Chakra Petch';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(fonts/chakrapetch-700-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 /*
 VOICE: a game "System" that talks to the player — calm, precise, a little dramatic.
 IDEA: the floating status windows of a hunter's System (glowing frames on a night-dark world).
@@ -25,8 +147,10 @@ THEMES: every colour comes from the variables below. A theme only overrides vari
   --amber: #ffb547; --red: #ff4d6d; --green: #43e6a8; --violet: var(--alt);
   /* day status colours: chart bars, calendar dots and their legends all use these */
   --st-cleared: #43e6a8; --st-over: #ff4d6d; --st-under: #ffb547; --st-limit: #ffd36b;
+  --goal: #43e6a8; /* goal weight line + goal date marker on the forecast chart */
   /* macro colours, the same everywhere and in every theme: protein orange, carbs teal, fat purple */
   --m-p: #ffa24c; --m-p-rgb: 255, 162, 76; --m-c: #2fd4c7; --m-c-rgb: 47, 212, 199; --m-f: #c08cff; --m-f-rgb: 192, 140, 255;
+  --m-fb: #9bd94a; --m-fb-rgb: 155, 217, 74; /* fibre: leafy green, kept apart from the mint "cleared" green and the carbs teal */
   --glow: 0 0 14px rgba(var(--btn-glow), .35);
   --r: 8px;
   --nav: 64px;
@@ -225,28 +349,29 @@ input[type=range] { width: 100%; accent-color: var(--acc); height: 32px; }
 .meter.green i { background: var(--green); box-shadow: 0 0 10px rgba(67, 230, 168, .5); }
 
 /* ---------- macros (protein / carbs / fat) ---------- */
-.macros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
-.macros > div { display: grid; gap: 4px; }
+.macros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; margin-top: 12px; }
+@media (min-width: 480px) { .macros { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.macros > div { display: grid; gap: 4px; align-content: start; }
 .macros .mk { font: 600 12px var(--f-d); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); display: flex; align-items: center; gap: 6px; }
 .macros .mk i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
 .macros .mv { font: 600 15px var(--f-d); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .macros .mv small { font: 400 12px var(--f-b); color: var(--dim); }
 .macros .meter { height: 6px; }
-.macros .m-p .meter i { background: var(--m-p); box-shadow: none; } .macros .m-c .meter i { background: var(--m-c); box-shadow: none; } .macros .m-f .meter i { background: var(--m-f); box-shadow: none; }
-.macros .m-p .mk i { background: var(--m-p); } .macros .m-c .mk i { background: var(--m-c); } .macros .m-f .mk i { background: var(--m-f); }
-.macros .m-p .mk { color: var(--m-p); } .macros .m-c .mk { color: var(--m-c); } .macros .m-f .mk { color: var(--m-f); }
+.macros .m-p .meter i { background: var(--m-p); box-shadow: none; } .macros .m-c .meter i { background: var(--m-c); box-shadow: none; } .macros .m-f .meter i { background: var(--m-f); box-shadow: none; } .macros .m-fb .meter i { background: var(--m-fb); box-shadow: none; }
+.macros .m-p .mk i { background: var(--m-p); } .macros .m-c .mk i { background: var(--m-c); } .macros .m-f .mk i { background: var(--m-f); } .macros .m-fb .mk i { background: var(--m-fb); }
+.macros .m-p .mk { color: var(--m-p); } .macros .m-c .mk { color: var(--m-c); } .macros .m-f .mk { color: var(--m-f); } .macros .m-fb .mk { color: var(--m-fb); }
 .macros .meter { background: rgba(255, 255, 255, .08); }
 /* macro pills on food rows */
 .mps { display: flex; flex-wrap: wrap; gap: 4px 5px; margin-top: 4px; }
 .mp { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 999px; font-size: 12px; line-height: 18px; white-space: nowrap; font-weight: 500; }
 .mp b { font: 600 12px var(--f-d); }
-.mp-p { background: rgba(var(--m-p-rgb), .16); color: #ffc999; } .mp-c { background: rgba(var(--m-c-rgb), .16); color: #9ff0e6; } .mp-f { background: rgba(var(--m-f-rgb), .18); color: #dcc4ff; }
+.mp-p { background: rgba(var(--m-p-rgb), .16); color: #ffc999; } .mp-c { background: rgba(var(--m-c-rgb), .16); color: #9ff0e6; } .mp-f { background: rgba(var(--m-f-rgb), .18); color: #dcc4ff; } .mp-fb { background: rgba(var(--m-fb-rgb), .16); color: #d2f2a8; }
 .mlab { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
 .mlab i { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
-.mlab.p { color: var(--m-p); } .mlab.p i { background: var(--m-p); } .mlab.c { color: var(--m-c); } .mlab.c i { background: var(--m-c); } .mlab.f { color: var(--m-f); } .mlab.f i { background: var(--m-f); }
-.mgrid .in.mp-in-p { border-color: rgba(var(--m-p-rgb), .6); } .mgrid .in.mp-in-c { border-color: rgba(var(--m-c-rgb), .6); } .mgrid .in.mp-in-f { border-color: rgba(var(--m-f-rgb), .6); }
+.mlab.p { color: var(--m-p); } .mlab.p i { background: var(--m-p); } .mlab.c { color: var(--m-c); } .mlab.c i { background: var(--m-c); } .mlab.f { color: var(--m-f); } .mlab.f i { background: var(--m-f); } .mlab.fb { color: var(--m-fb); } .mlab.fb i { background: var(--m-fb); }
+.mgrid .in.mp-in-p { border-color: rgba(var(--m-p-rgb), .6); } .mgrid .in.mp-in-c { border-color: rgba(var(--m-c-rgb), .6); } .mgrid .in.mp-in-f { border-color: rgba(var(--m-f-rgb), .6); } .mgrid .in.mp-in-fb { border-color: rgba(var(--m-fb-rgb), .6); }
 .mdot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; vertical-align: 0; }
-.mdot.p { background: var(--m-p); } .mdot.c { background: var(--m-c); } .mdot.f { background: var(--m-f); }
+.mdot.p { background: var(--m-p); } .mdot.c { background: var(--m-c); } .mdot.f { background: var(--m-f); } .mdot.fb { background: var(--m-fb); }
 .range-note { margin: -4px 0 8px; font-size: 12px; color: var(--dim); }
 .macros .meter.over i { background: var(--red) !important; }
 
@@ -281,6 +406,8 @@ input[type=range] { width: 100%; accent-color: var(--acc); height: 32px; }
 .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -2px; border: 1.5px solid; }
 .legend i.sw { border: 0; }
 .sw-cleared { background: var(--st-cleared); } .sw-over { background: var(--st-over); } .sw-under { background: var(--st-under); } .sw-today { background: var(--acc); } .legend i.sw-none { background: var(--mute); height: 4px; vertical-align: 2px; }
+.legend i.ln { height: 0; width: 16px; border: 0; border-top: 3px solid; border-radius: 0; vertical-align: 3px; background: none; } .legend i.ln.dash { border-top-style: dashed; }
+.legend i.sw-goal { height: 0; width: 16px; border: 0; border-top: 2px dashed var(--goal); border-radius: 0; vertical-align: 3px; background: none; }
 .legend i.sw-limit { height: 0; width: 16px; border-top: 2px dashed var(--st-limit); border-radius: 0; vertical-align: 3px; }
 
 /* ---------- food ---------- */
@@ -338,7 +465,8 @@ button.ph::after { content: ''; position: absolute; right: 2px; bottom: 2px; wid
 .lab-row > span:first-child { font-weight: 500; }
 .mini-tog { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--dim); cursor: pointer; min-height: 28px; }
 .mini-tog input { width: 18px; height: 18px; accent-color: var(--acc); margin: 0; }
-.mgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 480px) { .mgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .mgrid .unit .in { padding-right: 26px; }
 .mgrid .unit::after { right: 9px; }
 .unknown-box { display: grid; place-items: center; min-height: 48px; border-radius: 10px; border: 1px dashed var(--field-line); color: var(--dim); font-size: 14px; text-align: center; padding: 6px; }
@@ -546,3 +674,35 @@ button.ph::after { content: ''; position: absolute; right: 2px; bottom: 2px; wid
 @media (min-width: 700px) { .view { padding-left: 20px; padding-right: 20px; } }
 @media (max-width: 360px) { .grid3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .kpis b { font-size: 17px; } .macros .mv { font-size: 14px; } .themes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .gauge .mid > .dim { max-width: 74%; margin: 0 auto; line-height: 1.3; }
+
+/* ---------- Food guide ---------- */
+.macros a.mk { text-decoration: none; min-height: 24px; }
+.macros a.mk::after { content: '›'; font-size: 15px; line-height: 1; opacity: .7; margin-left: -2px; }
+.gsearch { margin-bottom: 10px; }
+.gsearch .in { min-height: 44px; }
+.gchips { margin: 0 -16px 12px; padding: 2px 16px 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; scroll-padding: 0 16px; }
+.gchips::-webkit-scrollbar { display: none; }
+.gchips .chip { flex: none; white-space: nowrap; }
+.gchips .chip { text-decoration: none; }
+.gchips .chip.on { border-color: var(--acc); background: rgba(var(--acc-rgb), .18); }
+.gdot { width: 8px; height: 8px; border-radius: 2px; display: inline-block; flex: none; }
+.gsec .win-h .tag { border-color: var(--gc); color: var(--gc); }
+.gintro { margin: 0 0 12px; color: var(--body-ink); line-height: 1.5; }
+.gblock { border: 1px solid var(--line2); border-left-width: 3px; border-radius: 10px; padding: 10px 12px; margin-top: 10px; background: rgba(255, 255, 255, .02); }
+.gblock h3 { margin: 0 0 6px; font: 600 15px var(--f-b); display: flex; align-items: flex-start; gap: 8px; letter-spacing: 0; text-transform: none; line-height: 1.35; }
+.gblock h3 .gt { flex: 1; min-width: 0; padding-top: 1px; }
+.gblock ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.gblock li { line-height: 1.45; }
+.gmark { width: 20px; height: 20px; border-radius: 6px; display: inline-grid; place-items: center; font: 700 12px var(--f-d); flex: none; }
+.gfrom { font: 500 11px var(--f-b); color: var(--dim); border: 1px solid var(--line2); border-radius: 999px; padding: 0 7px; flex: none; margin-top: 2px; }
+.g-good { border-left-color: var(--green); } .g-good .gmark { background: rgba(67, 230, 168, .16); color: var(--green); }
+.g-limit { border-left-color: var(--amber); } .g-limit .gmark { background: rgba(255, 181, 71, .16); color: var(--amber); }
+.g-swap { border-left-color: var(--acc); } .g-swap .gmark { background: rgba(var(--acc-rgb), .16); color: var(--acc); }
+.g-tip { border-left-color: var(--alt); } .g-tip .gmark { background: rgba(var(--alt-rgb), .16); color: var(--alt); }
+.g-info { border-left-color: var(--line2); } .g-info .gmark { background: rgba(255, 255, 255, .08); color: var(--ink); }
+.gsrc { margin-top: 12px; }
+.gsrc summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; }
+.gsrc ul { padding-left: 18px; display: grid; gap: 6px; margin: 6px 0 0; }
+.gsrc a { word-break: break-word; }
+.guide-new { border-color: rgba(var(--m-fb-rgb), .55); }
+.guide-new .tag { color: var(--m-fb); border-color: var(--m-fb); }

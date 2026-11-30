@@ -12,7 +12,15 @@ export async function createFirebaseStore(cfg) {
     import(`${base}/firebase-firestore.js`),
   ]);
   const app = initializeApp(cfg.firebase);
-  const auth = A.getAuth(app);
+  // Email + password only, so no popup/redirect helper: getAuth() would load Google's sign-in
+  // iframe (apis.google.com + firebaseapp.com) on every iPhone/Android start for nothing.
+  // Same storage as getAuth(), so people stay signed in across this change.
+  let auth;
+  try {
+    auth = A.initializeAuth(app, { persistence: [A.indexedDBLocalPersistence, A.browserLocalPersistence, A.browserSessionPersistence] });
+  } catch (e) {
+    auth = A.getAuth(app); // already initialised (hot reload) or storage blocked
+  }
   let db;
   try {
     db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) });

@@ -11,6 +11,7 @@ export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
 const P = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
 export const I = {
+  book: P('<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 7h6M9 10.5h4"/>'),
   home: P('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>'),
   food: P('<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M8 7c0-2 2-2 2-4M12 7c0-2 2-2 2-4M16 7c0-2 2-2 2-4"/>'),
   chart: P('<path d="M4 20V4"/><path d="M4 20h16"/><path d="M7 15l4-4 3 3 5-6"/>'),
@@ -269,7 +270,7 @@ document.addEventListener('pointerdown', (e) => {
  * The goal line only stretches the axis when it is near the visible values (or `goalFit`);
  * otherwise a small "Goal 70 kg ↓" note says where it is, so zoomed-in views stay readable.
  */
-export function lineChart(el, series, { goal = null, goalFit = false, from = null, to = null, dp = null, unit = '', empty = 'Nothing to show in this period.' } = {}) {
+export function lineChart(el, series, { goal = null, goalFit = false, from = null, to = null, dp = null, unit = '', empty = 'Nothing to show in this period.', marks = [] } = {}) {
   const draw = () => {
     const W = el.clientWidth || 320, H = el.clientHeight || 200;
     const S = series.map((s) => ({ ...s, c: col(s.color), pts: [...s.pts].filter((p) => isFinite(p.y) && p.x).sort((a, b) => (a.x > b.x ? 1 : a.x < b.x ? -1 : 0)) }));
@@ -306,8 +307,9 @@ export function lineChart(el, series, { goal = null, goalFit = false, from = nul
       const y = Y(v);
       g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="${grid}" stroke-opacity=".5"/><text x="${L - 6}" y="${y + 4}" text-anchor="end">${fmtN(v, step < 1 ? 1 : 0)}</text>`;
     }
-    if (goal !== null && goalShown) g += `<line x1="${L}" x2="${W - R}" y1="${Y(goal)}" y2="${Y(goal)}" stroke="#43e6a8" stroke-dasharray="2 4"/><text x="${L + 4}" y="${Y(goal) - 5}" style="fill:#43e6a8">goal ${fmtN(goal, 1)}${unit ? ' ' + esc(unit) : ''}</text>`;
-    else if (goal !== null) g += `<text x="${W - R}" y="${goal < y0 ? H - B - 6 : T + 10}" text-anchor="end" style="fill:#43e6a8">goal ${fmtN(goal, 1)}${unit ? ' ' + esc(unit) : ''} ${goal < y0 ? '↓' : '↑'}</text>`;
+    const gc = cssVar('--goal') || '#43e6a8';
+    if (goal !== null && goalShown) g += `<line x1="${L}" x2="${W - R}" y1="${Y(goal)}" y2="${Y(goal)}" stroke="${gc}" stroke-dasharray="4 3"/><text x="${L + 4}" y="${Y(goal) - 5}" style="fill:${gc}">goal ${fmtN(goal, 1)}${unit ? ' ' + esc(unit) : ''}</text>`;
+    else if (goal !== null) g += `<text x="${W - R}" y="${goal < y0 ? H - B - 6 : T + 10}" text-anchor="end" style="fill:${gc}">goal ${fmtN(goal, 1)}${unit ? ' ' + esc(unit) : ''} ${goal < y0 ? '↓' : '↑'}</text>`;
     const ticks = timeTicks(k0, k1, W - L - R);
     for (const { k, t } of ticks) {
       const x = X(k); const w = t.length * 6.4;
@@ -315,9 +317,20 @@ export function lineChart(el, series, { goal = null, goalFit = false, from = nul
       g += `<line x1="${x}" x2="${x}" y1="${T}" y2="${H - B}" stroke="${grid}" stroke-opacity=".25"/><text x="${x}" y="${H - 7}" text-anchor="${anchor}">${esc(t)}</text>`;
     }
     const today = dateKey();
-    if (today >= k0 && today <= k1) g += `<line x1="${X(today)}" x2="${X(today)}" y1="${T}" y2="${H - B}" stroke="rgba(255,255,255,.35)" stroke-dasharray="3 3"/><text x="${Math.min(W - R - 14, Math.max(L + 14, X(today)))}" y="${T - 4}" text-anchor="middle">today</text>`;
+    // vertical date markers (today first; others step down a line if their labels would touch)
+    const vm = [{ k: today, label: 'today', color: 'rgba(255,255,255,.35)', text: null }, ...marks.map((m) => ({ ...m, color: col(m.color), text: col(m.color) }))]
+      .filter((m) => m.k && m.k >= k0 && m.k <= k1);
+    const placed = [];
+    for (const m of vm) {
+      const x = X(m.k), w = m.label.length * 6.2 + 6;
+      const cx = Math.min(W - R - w / 2, Math.max(L + w / 2, x));
+      let y = T - 4;
+      while (placed.some((q) => q.y === y && Math.abs(q.cx - cx) < (q.w + w) / 2 + 4) && y < T + 40) y += 13;
+      placed.push({ cx, w, y });
+      g += `<line x1="${x}" x2="${x}" y1="${T}" y2="${H - B}" stroke="${m.color}" stroke-dasharray="${m.text ? '4 3' : '3 3'}"/><text x="${cx}" y="${y}" text-anchor="middle"${m.text ? ` style="fill:${m.text}"` : ''}>${esc(m.label)}</text>`;
+    }
     g += `<g clip-path="url(#${cid})">`;
-    for (const s of S) {
+    for (const s of [...S.filter((q) => !q.above), ...S.filter((q) => q.above)]) {
       if (!s.pts.length) continue;
       if (s.line !== false && s.pts.length > 1) g += `<polyline fill="none" stroke="${s.c}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" ${s.dash ? 'stroke-dasharray="7 5"' : ''} points="${s.pts.map((p) => `${X(p.x).toFixed(1)},${Y(p.y).toFixed(1)}`).join(' ')}"/>`;
       if (s.dots) for (const p of s.pts) if (p.x >= k0 && p.x <= k1) g += `<circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="4" fill="${s.c}" stroke="#000" stroke-opacity=".7" stroke-width="1.5"/>`;

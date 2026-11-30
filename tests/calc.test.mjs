@@ -129,9 +129,9 @@ test('journey: streaks, xp, rank promotion, titles', () => {
 });
 
 test('day totals and weight lookup', () => {
-  assert.deepEqual(C.dayTotals({ a: { kcal: 100.4, p: 10 }, b: { kcal: 200, p: 5.55 } }), { k: 300, p: 15.6, c: 0, f: 0, n: 2, w: 0 });
+  assert.deepEqual(C.dayTotals({ a: { kcal: 100.4, p: 10 }, b: { kcal: 200, p: 5.55 } }), { k: 300, p: 15.6, c: 0, f: 0, fb: 0, n: 2, w: 0 });
   // macros add up; a food waiting for the coach's estimate counts 0 kcal and is counted in w
-  assert.deepEqual(C.dayTotals({ a: { kcal: 300, p: 22, c: 10.05, f: 3 }, b: { kcal: 0, est: true }, c: { kcal: 120, c: 30 } }), { k: 420, p: 22, c: 40.1, f: 3, n: 3, w: 1 });
+  assert.deepEqual(C.dayTotals({ a: { kcal: 300, p: 22, c: 10.05, f: 3, fb: 2.25 }, b: { kcal: 0, est: true }, c: { kcal: 120, c: 30, fb: 4 } }), { k: 420, p: 22, c: 40.1, f: 3, fb: 6.3, n: 3, w: 1 });
   const items = [{ m: 'weight', d: '2026-11-01', v: 85 }, { m: 'weight', d: '2026-11-08', v: 84 }, { m: 'waist', d: '2026-11-09', v: 90 }];
   assert.equal(C.weightOn({ startWeight: 86 }, items, '2026-11-24'), 84);
   assert.equal(C.weightOn({ startWeight: 86 }, items, '2026-11-05'), 85);
@@ -149,9 +149,23 @@ test('macro targets: fat = % of limit, carbs = calories left after protein and f
   assert.equal(ep.carbs, Math.round((ep.target - 160 * 4 - ep.fat * 9) / 4));
 });
 
+test('fibre target: 14 g per 1,000 kcal, 25–38 g, coach can set or turn off', () => {
+  assert.equal(C.fibreTarget(1200, {}), 25); // 16.8 → at least 25
+  assert.equal(C.fibreTarget(2000, {}), 28);
+  assert.equal(C.fibreTarget(1918, null), 27);
+  assert.equal(C.fibreTarget(3500, {}), 38); // 49 → at most 38
+  assert.equal(C.fibreTarget(2000, { fibreG: 30 }), 30);
+  assert.equal(C.fibreTarget(2000, { fibreG: 0 }), null); // 0 = no target
+  assert.equal(C.fibreTarget(2000, { fibreG: null }), 28); // blank = automatic
+  const ep = C.energyPlan({ sex: 'male', dob: '1996-01-01', heightCm: 180, activity: 'moderate', deficit: 500, startWeight: 80 }, {}, 80, '2026-11-24');
+  assert.equal(ep.fibre, Math.max(25, Math.min(38, Math.round(14 * ep.target / 1000)))); assert.equal(ep.fibreSource, 'auto');
+  assert.equal(C.energyPlan({ sex: 'male', dob: '1996-01-01', heightCm: 180, activity: 'moderate', deficit: 500, startWeight: 80 }, { fibreG: 0 }, 80, '2026-11-24').fibreSource, 'off');
+});
+
 test('scaleFood: calories and macros follow the amount', () => {
-  assert.deepEqual(C.scaleFood({ kcal100: 190, p100: 7.5, c100: 22, f100: 8 }, 450), { kcal: 855, p: 33.8, c: 99, f: 36 });
-  assert.deepEqual(C.scaleFood({ kcal100: 60, p100: null }, 50), { kcal: 30, p: null, c: null, f: null });
+  assert.deepEqual(C.scaleFood({ kcal100: 190, p100: 7.5, c100: 22, f100: 8 }, 450), { kcal: 855, p: 33.8, c: 99, f: 36, fb: null });
+  assert.deepEqual(C.scaleFood({ kcal100: 40, p100: 2.3, c100: 7, f100: 0.4, fb100: 3 }, 150), { kcal: 60, p: 3.5, c: 10.5, f: 0.6, fb: 4.5 });
+  assert.deepEqual(C.scaleFood({ kcal100: 60, p100: null }, 50), { kcal: 30, p: null, c: null, f: null, fb: null });
 });
 
 test('chart date labels: calendar-aware, never crowded, year shown when needed', async () => {

@@ -4,7 +4,8 @@
 // ============================================================================
 export const CONFIG = {
   appName: 'Gatebreaker Fitness',
-  version: '1.3.4',
+  version: '1.4.0',
+  build: 'dev', // replaced with the commit id by the deploy workflow (tells the app a new version has arrived)
   // Paste the firebaseConfig object from the Firebase console here:
   firebase: {
     apiKey: 'AIzaSyBQ8V3enPwZqbpbixnPW_8KqaJwUu6_FBs', // public identifier, not a password; access is controlled by firestore.rules

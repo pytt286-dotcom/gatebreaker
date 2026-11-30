@@ -269,7 +269,7 @@ ok(await coach.locator('#dc-go').isDisabled(), 'delete needs the name typed');
 await coach.fill('#dc-n', 'ton'); await wait(coach, 100);
 await coach.click('#dc-go'); await wait(coach, 1200);
 ok(!(await txt(coach)).includes('Show archived'), 'deleted client is gone from roster');
-const left = await coach.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('pt-demo-db-v3'))).filter((k) => k.includes('/ton') || k.endsWith('/ton')).length);
+const left = await coach.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('pt-demo-db-v4'))).filter((k) => k.includes('/ton') || k.endsWith('/ton')).length);
 ok(left === 0, `no data left for deleted client (${left} docs)`);
 
 
@@ -478,7 +478,7 @@ await checkBlur('sign-in');
 await ipp.click('[data-act=demo-login][data-id=mint]'); await wait(ipp, 900);
 await checkBlur('status');
 await ipp.mouse.wheel(0, 600); await checkBlur('status scrolled');
-for (const r of ['food', 'progress', 'chat', 'me']) { await ipp.goto(B + '#' + r); await wait(ipp, 600); await checkBlur(r); }
+for (const r of ['food', 'progress', 'chat', 'me', 'guide/fodmap']) { await ipp.goto(B + '#' + r); await wait(ipp, 600); await checkBlur(r); }
 await ipp.goto(B + '#food'); await wait(ipp, 600); await ipp.click('.fab'); await checkBlur('add-food sheet'); await ipp.keyboard.press('Escape');
 await ipp.evaluate(async () => (await import('/js/ui.js')).toast('Saved')); await checkBlur('toast');
 await ipp.evaluate(async () => (await import('/js/ui.js')).lightbox('data:image/gif;base64,R0lGODlhAQABAAAAACw=', { title: 'Lunch' })); await checkBlur('photo viewer'); await ipp.keyboard.press('Escape');
@@ -509,6 +509,226 @@ await old18.close();
 const n = await hdrTop(ip);
 ok(n.app && n.pad === 34, `iPhone app on iOS 26+ gets the trimmed blur gap (${n.pad}px)`);
 await plain.close(); await ip.close();
+
+
+// ---------- M. v1.4: fibre tracked like the other macros ----------
+console.log('M. Fibre');
+const fx = await browser.newContext({ ...devices['Pixel 5'], isMobile: true, hasTouch: true });
+const fp = await fx.newPage(); watch(fp, '[fibre]');
+await fp.goto(B); await fp.evaluate(() => localStorage.clear()); await fp.reload(); await wait(fp, 600);
+await fp.click('[data-act=demo-login][data-id=ton]'); await wait(fp, 800);
+{ const a = fp.locator('.sysalert button'); if (await a.count()) await a.first().click(); }
+const limitT = Number((await fp.locator('.kpis div:nth-child(2) b').innerText()).replace(/,/g, ''));
+const wantFb = Math.max(25, Math.min(38, Math.round(14 * limitT / 1000)));
+const fbTxt = await fp.locator('.macros .m-fb').innerText();
+ok(new RegExp(`/\\s*${wantFb} g`).test(fbTxt), `automatic fibre target = 14 g per 1,000 kcal, 25–38 g (${limitT} kcal → ${wantFb} g; shows "${fbTxt.replace(/\s+/g, ' ')}")`);
+const fbCol = await fp.locator('.macros .m-fb .mk i').evaluate((e) => getComputedStyle(e).backgroundColor);
+const cCol = await fp.locator('.macros .m-c .mk i').evaluate((e) => getComputedStyle(e).backgroundColor);
+ok(fbCol === 'rgb(155, 217, 74)' && fbCol !== cCol, `fibre has its own green (${fbCol}), different from carbs (${cCol})`);
+const clearedCol = await fp.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--st-cleared').trim());
+ok(clearedCol.toLowerCase() !== '#9bd94a', 'fibre green is not the "cleared" green');
+await fp.goto(B + '#food'); await wait(fp, 500);
+const fibreOf = async () => Number((await fp.locator('.macros .m-fb .mv').innerText()).split('/')[0].replace(/[^\d.]/g, ''));
+const fb0 = await fibreOf();
+await fp.click('[data-act=add-food][data-meal=dinner]'); await wait(fp, 400);
+await fp.fill('#fs-name', 'broccoli'); await wait(fp, 200); await fp.click('#fs-sugg button[data-i="0"]'); await wait(fp, 200);
+await fp.fill('#fs-g', '150'); await fp.locator('#fs-g').dispatchEvent('input'); await wait(fp, 150);
+ok((await fp.inputValue('#fs-fb')) === '4.5', 'picking a food fills fibre from the amount (150 g broccoli → 4.5 g)');
+ok(/3\.0 g fibre per 100 g/.test(await fp.locator('#fs-per').innerText()) && /source of fibre/.test(await fp.locator('#fs-per').innerText()), 'per-100 g line shows fibre and a "source of fibre" tag');
+await fp.click('#fs-save'); await wait(fp, 600);
+ok(Math.abs((await fibreOf()) - fb0 - 4.5) < 0.51, 'day fibre total goes up by 4.5 g (shown rounded)');
+ok(await fp.locator('.fi', { hasText: 'Broccoli' }).locator('.mp-fb').count() === 1, 'food row shows a fibre pill');
+const fbPill = await fp.locator('.mp-fb').first().evaluate((e) => getComputedStyle(e).backgroundColor);
+ok(/155, 217, 74/.test(fbPill), 'fibre pill uses the fibre colour');
+// typed by hand, then validation
+await fp.click('[data-act=add-food][data-meal=snack]'); await wait(fp, 400);
+await fp.fill('#fs-name', 'Chia pudding homemade'); await fp.fill('#fs-k', '210'); await fp.fill('#fs-fb', '300');
+await fp.click('#fs-save'); await wait(fp, 200);
+ok((await fp.locator('#fs-err').innerText()).includes('Fibre must be 0–200 g'), 'fibre over 200 g is refused with a clear message');
+await fp.fill('#fs-fb', '10'); await fp.click('#fs-save'); await wait(fp, 600);
+ok(Math.abs((await fibreOf()) - fb0 - 14.5) < 0.51, `fibre typed by hand counts (${fb0} → ${await fibreOf()})`);
+await fp.click('[data-act=add-food][data-meal=snack]'); await wait(fp, 400);
+await fp.fill('#fs-name', 'chia'); await wait(fp, 250);
+await fp.click('#fs-sugg button[data-i="0"]'); await wait(fp, 200);
+ok((await fp.inputValue('#fs-fb')) === '10', '"My foods" remembers fibre');
+await fp.click('#fs-ask').catch(() => {}); await wait(fp, 100);
+ok(await fp.locator('#fs-fb').isDisabled(), '"Ask coach" also locks the fibre box');
+await fp.click('[data-x]'); await wait(fp, 200);
+await fp.click('[data-act=add-food][data-meal=snack]'); await wait(fp, 400);
+await fp.fill('#fs-name', 'Mystery shake'); await fp.fill('#fs-k', '150'); await fp.fill('#fs-p', '20'); await fp.click('#fs-save'); await wait(fp, 600);
+ok(/Fibre is missing on \d+ food/.test(await txt(fp)), 'day warns when foods have macros but no fibre');
+const sumFb = await fp.evaluate(() => { const db = JSON.parse(localStorage.getItem('pt-demo-db-v4')); const t = new Date(); const k = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; return (db[`clients/ton/summary/${k.slice(0, 4)}`].days[k] || {}).fb; });
+ok(Math.abs(sumFb - (fb0 + 14.5)) < 0.11, `fibre saved in the daily summary (${sumFb} g)`);
+await fp.goto(B + '#me'); await wait(fp, 400);
+ok(new RegExp(`Fibre target\\s*at least ${wantFb} g`).test(await txt(fp)), 'Profile shows the fibre target');
+// coach sets / turns off the fibre target
+const fco = await fx.newPage(); watch(fco, '[fibre-coach]');
+await fco.goto(B); await fco.click('[data-act=demo-switch]').catch(() => {}); await wait(fco, 300);
+await fco.click('[data-act=demo-login][data-id=coach]'); await wait(fco, 800);
+await fco.goto(B + '#c/ton/overview'); await wait(fco, 700);
+ok(new RegExp(`Fibre\\s*at least ${wantFb} g`).test(await txt(fco)), 'coach overview shows the fibre target');
+await fco.goto(B + '#c/ton/plan'); await wait(fco, 600);
+const setFb = async (v) => { await fco.fill('input[data-f=fibreG]', v); await fco.locator('input[data-f=fibreG]').dispatchEvent('change'); await wait(fco, 200); await fco.click('[data-act=plan-save]'); await wait(fco, 600); };
+await setFb('5');
+ok((await fco.locator('#toasts').innerText()).includes('Fibre must be 10–80 g'), 'coach: fibre target 5 g is refused');
+await setFb('30');
+await fp.goto(B + '#home'); await wait(fp, 600);
+ok(/\/\s*30 g/.test(await fp.locator('.macros .m-fb').innerText()), 'client sees the coach\'s fibre target (30 g)');
+await fco.goto(B + '#c/ton/plan'); await wait(fco, 500); await setFb('0');
+await fp.reload(); await wait(fp, 700);
+ok(!(await fp.locator('.macros .m-fb .meter').count()) && /Fibre/i.test(await fp.locator('.macros').innerText()), `fibre target 0 = no target bar, fibre still counted (${(await fp.locator('.macros .m-fb').innerText()).replace(/\s+/g, ' ')})`);
+await fco.goto(B + '#c/ton/plan'); await wait(fco, 500); await setFb('');
+await fp.reload(); await wait(fp, 700);
+ok(new RegExp(`/\\s*${wantFb} g`).test(await fp.locator('.macros .m-fb').innerText()), 'blank = automatic again');
+
+// ---------- N. v1.4: Food guide ----------
+console.log('N. Food guide');
+await fp.goto(B + '#home'); await wait(fp, 500);
+ok(await fp.locator('.guide-new').count() === 1, 'home shows a one-time "New: Food guide" card');
+await fp.click('.macros .m-fb a.mk'); await wait(fp, 400);
+ok((await fp.evaluate(() => location.hash)) === '#guide/fibre' && /FIBRE/i.test(await fp.locator('.gsec .tag').innerText()), 'tapping Fibre opens the guide on fibre');
+ok(await fp.locator('.gchips .chip.on', { hasText: 'Fibre' }).count() === 1, 'the open topic is highlighted');
+await fp.click('header a[aria-label=Back]'); await wait(fp, 400);
+ok((await fp.evaluate(() => location.hash)) === '#home', 'Back returns to where the guide was opened');
+await fp.goto(B + '#food'); await wait(fp, 400);
+await fp.click('header a[aria-label^="Food guide"]'); await wait(fp, 400);
+ok((await fp.evaluate(() => location.hash)) === '#guide' && /START HERE/i.test(await fp.locator('.gsec .tag').innerText()), 'Food log has a guide button');
+ok(await fp.locator('nav a.on', { hasText: 'Food' }).count() === 1, 'guide sits under the Food tab');
+for (const id of ['basics', 'protein', 'carbs', 'fat', 'fibre', 'groups', 'fodmap', 'gi', 'salt']) {
+  await fp.goto(B + '#guide/' + id); await wait(fp, 250);
+  const n = await fp.locator('.gsec .gblock').count();
+  if (n < 3) ok(false, `guide topic ${id} has content (${n} blocks)`);
+}
+ok(true, 'all 9 guide topics have content');
+await fp.goto(B + '#guide/fodmap'); await wait(fp, 300);
+const fod = await txt(fp);
+ok(/Garlic and onion/.test(fod) && /low-FODMAP/i.test(fod) && /See a doctor/i.test(fod), 'FODMAP page lists triggers, gentler swaps and warning signs');
+await fp.fill('#guideQ', 'mango'); await wait(fp, 300);
+ok(/match/.test(await fp.locator('.win-h').first().innerText()) && /mango/i.test(await fp.locator('.gblock').first().innerText()), 'search finds "mango"');
+ok((await fp.evaluate(() => document.activeElement && document.activeElement.id)) === 'guideQ', 'search box keeps focus while typing');
+await fp.fill('#guideQ', 'zzzq'); await wait(fp, 300);
+ok(/Nothing about "zzzq"/.test(await txt(fp)), 'search with no match says so');
+await fp.fill('#guideQ', ''); await wait(fp, 200);
+await fp.goto(B + '#home'); await wait(fp, 300);
+await fp.click('[data-act=guide-dismiss]'); await wait(fp, 200); await fp.reload(); await wait(fp, 600);
+ok(await fp.locator('.guide-new').count() === 0, 'the "New" card stays closed');
+await fp.goto(B + '#food'); await wait(fp, 300);
+await fp.click('[data-act=add-food][data-meal=lunch]'); await wait(fp, 300);
+await fp.fill('#fs-name', 'chicken breast, cooked'); await wait(fp, 200); await fp.click('#fs-sugg button[data-i="0"]'); await wait(fp, 200);
+ok(/high in protein/.test(await fp.locator('#fs-per').innerText()), 'chicken breast is tagged "high in protein"');
+await fp.click('[data-x]'); await wait(fp, 200);
+await fco.goto(B + '#settings'); await wait(fco, 400);
+await fco.click('section[aria-label="Food guide"] a'); await wait(fco, 400);
+ok((await fco.evaluate(() => location.hash)) === '#guide' && /What your clients see/.test(await txt(fco)), 'coach can open the same guide from Settings');
+await fco.click('header a[aria-label=Back]'); await wait(fco, 300);
+ok((await fco.evaluate(() => location.hash)) === '#settings', 'coach Back returns to Settings');
+await fco.goto(B + '#c/ton/food'); await wait(fco, 500);
+await fco.click('.macros .m-p a.mk'); await wait(fco, 400);
+ok((await fco.evaluate(() => location.hash)) === '#guide/protein', 'coach tapping Protein on a client opens the guide');
+await fco.click('header a[aria-label=Back]'); await wait(fco, 500);
+ok((await fco.evaluate(() => location.hash)) === '#c/ton/food' && /Food/.test(await txt(fco)), '…and Back returns to that client');
+await sp.goto(B + '#guide/fodmap'); await wait(sp, 300);
+ok((await sp.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 0, 'guide fits 360px');
+await sp.goto(B + '#guide'); await wait(sp, 300);
+ok((await sp.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 0, 'guide (topics row) fits 360px');
+
+// ---------- O. v1.4: "Whole journey" really is the whole journey ----------
+console.log('O. Forecast periods');
+const dbEdit = (pg, fn, arg) => pg.evaluate(fn, arg);
+const todayK = await fp.evaluate(() => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; });
+const addD = (k, n) => { const d = new Date(k + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+await fp.click('[data-act=demo-switch]').catch(() => {}); await fp.goto(B); await wait(fp, 300);
+const openForecast = async (who) => {
+  await fp.goto(B); await wait(fp, 300);
+  if (await fp.locator('[data-act=demo-switch]').count()) { await fp.click('[data-act=demo-switch]'); await wait(fp, 300); }
+  await fp.click(`[data-act=demo-login][data-id=${who}]`); await wait(fp, 700);
+  { const a = fp.locator('.sysalert button'); if (await a.count()) await a.first().click(); }
+  await fp.goto(B + '#progress'); await wait(fp, 700);
+  await fp.locator('[data-chart=forecast]').evaluate((e) => e.scrollIntoView({ block: 'center' })); await wait(fp, 200);
+  return { note: await fp.locator('section[aria-label=Forecast] .range-note').innerText(), svg: await fp.locator('[data-chart=forecast] svg').innerHTML(), chips: await fp.locator('section[aria-label=Forecast] .ranges').innerText() };
+};
+let FC = await openForecast('mint');
+ok(/From your start to/.test(FC.note), `Whole journey says what it covers (${FC.note.replace(/\s+/g, ' ')})`);
+ok(/goal date/.test(FC.svg), 'goal date is marked on the chart');
+ok(/Goal weight and goal date/.test(await fp.locator('section[aria-label=Forecast] .legend').innerText()), 'legend explains the green goal lines');
+const lnDash = await fp.locator('section[aria-label=Forecast] .legend i.ln.dash').evaluate((e) => getComputedStyle(e).borderTopStyle);
+ok(lnDash === 'dashed', 'legend draws "If 100% on track" dashed, like the chart');
+ok(!/Until/.test(FC.chips), 'no separate "Until goal weight" chip any more');
+// goal date already passed: weigh-ins after it must still show
+await dbEdit(fp, ([gd]) => { const db = JSON.parse(localStorage.getItem('pt-demo-db-v4')); db['clients/mint'].goalDate = gd; localStorage.setItem('pt-demo-db-v4', JSON.stringify(db)); }, [addD(todayK, -12)]);
+FC = await openForecast('mint');
+const wDots = await fp.evaluate(() => { const db = JSON.parse(localStorage.getItem('pt-demo-db-v4')); let n = new Set(); for (const [k, v] of Object.entries(db)) if (k.startsWith('clients/mint/progress/')) for (const it of Object.values(v.items)) if (it.m === 'weight') n.add(it.d); return n.size; });
+const drawnDots = await fp.locator('[data-chart=forecast] svg circle[r="4"]').count();
+ok(drawnDots >= wDots, `after the goal date, every weigh-in is still drawn (${drawnDots} dots, ${wDots} weigh-in days)`);
+ok(/today|reach/.test(FC.note), `whole journey runs at least to today (${FC.note.replace(/\s+/g, ' ')})`);
+// forecast restarted: earlier weigh-ins stay in the whole journey, with a "new start" mark
+await dbEdit(fp, ([sd, gd]) => { const db = JSON.parse(localStorage.getItem('pt-demo-db-v4')); const p = db['clients/mint']; p.startDate = sd; p.startWeight = 64; p.goalDate = gd; localStorage.setItem('pt-demo-db-v4', JSON.stringify(db)); }, [addD(todayK, -5), addD(todayK, 60)]);
+FC = await openForecast('mint');
+ok(/From your first weigh-in/.test(FC.note) && /new start/.test(FC.svg), 'after "Restart my forecast", the whole journey still starts at the first weigh-in and marks the new start');
+ok(/Start to goal date/.test(FC.chips), '"Start to goal date" chip appears when it differs from the whole journey');
+await fp.click('[data-act=chart-range][data-c=forecast][data-r=plan]'); await wait(fp, 300);
+const planNote = await fp.locator('section[aria-label=Forecast] .range-note').innerText();
+ok(planNote.startsWith(new Date(addD(todayK, -5) + 'T12:00:00').getDate() + ' '), `"Start to goal date" starts on the (new) start date (${planNote.replace(/\s+/g, ' ')})`);
+FC = await openForecast('ton');
+ok(!/Start to goal date/.test(FC.chips) || /reach/.test(FC.note), 'chip hidden when it would show the same dates');
+
+// ---------- P. v1.4: opens instantly from the phone, works offline, updates itself ----------
+console.log('P. Speed, offline and updates');
+const { spawn } = await import('node:child_process');
+const fs = await import('node:fs'); const os = await import('node:os'); const path = await import('node:path');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gb-sw-'));
+fs.cpSync(new URL('../app', import.meta.url).pathname, tmp, { recursive: true });
+const stamp = (b) => {
+  const swp = path.join(tmp, 'sw.js'), cfp = path.join(tmp, 'js/config.js');
+  fs.writeFileSync(swp, fs.readFileSync(swp, 'utf8').replace(/pt-system-[\w]+'/, `pt-system-${b}'`));
+  fs.writeFileSync(cfp, fs.readFileSync(cfp, 'utf8').replace(/build: '[\w]*'/, `build: '${b}'`));
+};
+stamp('aaa');
+const srv = spawn('python3', ['-m', 'http.server', '5199'], { cwd: tmp, stdio: 'ignore' });
+await new Promise((r) => setTimeout(r, 700));
+const SWB = 'http://localhost:5199/?demo';
+const sx = await browser.newContext({ ...devices['Pixel 5'] });
+const reqs = []; sx.on('request', (r) => reqs.push(r.url()));
+let sw1 = await sx.newPage(); watch(sw1, '[sw]');
+await sw1.goto(SWB); await sw1.evaluate(() => navigator.serviceWorker.ready); await wait(sw1, 500);
+await sw1.reload(); await wait(sw1, 600);
+ok(await sw1.evaluate(() => !!navigator.serviceWorker.controller), 'service worker controls the app after the first open');
+ok(!reqs.some((u) => /fonts\.googleapis|fonts\.gstatic|apis\.google\.com/.test(u)), 'no Google Fonts or Google sign-in iframe requests (fonts are on our site)');
+const font = await sw1.evaluate(async () => { await document.fonts.ready; return document.fonts.check('600 16px "Chakra Petch"') && document.fonts.check('16px Barlow'); });
+ok(font, 'self-hosted fonts load');
+const shellSW = fs.readFileSync(path.join(tmp, 'sw.js'), 'utf8').match(/const SHELL = \[([\s\S]*?)\];/)[1].match(/'[^']+'/g).map((x) => x.slice(1, -1));
+const missing = shellSW.filter((f) => !fs.existsSync(path.join(tmp, f)));
+ok(!missing.length, `every file the service worker stores exists (${missing.join(', ') || 'all ' + shellSW.length})`);
+const appFiles = [...fs.readdirSync(path.join(tmp, 'js')).filter((f) => f.endsWith('.js')).map((f) => 'js/' + f), ...fs.readdirSync(path.join(tmp, 'js/store')).map((f) => 'js/store/' + f), ...fs.readdirSync(path.join(tmp, 'fonts')).filter((f) => f.endsWith('.woff2')).map((f) => 'fonts/' + f)];
+const notStored = appFiles.filter((f) => !shellSW.includes(f));
+ok(!notStored.length, `every app file is stored for offline use (${notStored.join(', ') || 'none missing'})`);
+const versionOk = await sw1.evaluate(async () => (await import('./js/config.js')).CONFIG.build);
+ok(versionOk === 'aaa', 'running build aaa');
+await sx.setOffline(true);
+const off = await sx.newPage(); watch(off, '[offline]');
+await off.goto(SWB).catch(() => {}); await wait(off, 900);
+ok(await off.locator('.demo-users, .gauge').count() > 0, 'app opens with no internet (from the copy on the phone)');
+await off.close(); await sx.setOffline(false);
+// a new version is deployed: the next open picks it up and reloads once by itself
+stamp('bbb');
+await sw1.close();
+const sw2 = await sx.newPage(); watch(sw2, '[sw2]');
+let reloads = 0; sw2.on('framenavigated', (f) => { if (f === sw2.mainFrame()) reloads++; });
+await sw2.goto(SWB); await wait(sw2, 400);
+let got = null;
+for (let i = 0; i < 30 && got !== 'bbb'; i++) { await wait(sw2, 300); got = await sw2.evaluate(async () => (await import('./js/config.js')).CONFIG.build).catch(() => null); }
+ok(got === 'bbb', `a new version is picked up on the next open (build ${got})`);
+await wait(sw2, 1500);
+ok(reloads <= 2, `it reloads once, not in a loop (${reloads} loads)`);
+// typing when the update lands: no reload until the app is put away
+stamp('ccc');
+await sw2.click('[data-act=demo-login][data-id=mint]').catch(() => {}); await wait(sw2, 600);
+await sw2.evaluate(() => { const i = document.createElement('input'); i.id = 'busyTest'; document.body.appendChild(i); i.focus(); });
+await sw2.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()));
+await wait(sw2, 2500);
+ok(await sw2.evaluate(() => !!document.getElementById('busyTest')), 'no reload while someone is typing');
+await sx.close(); srv.kill(); fs.rmSync(tmp, { recursive: true, force: true });
+await fx.close();
 
 console.log(`\n${pass} passed, ${fail} failed`);
 console.log(errs.length ? 'CONSOLE ERRORS:\n' + errs.join('\n') : 'no console errors');

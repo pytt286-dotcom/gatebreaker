@@ -2,7 +2,7 @@
 
 Owner: **Pytt** (gym personal trainer). Always start replies to Pytt with "Pytt".
 Name: **Gatebreaker Fitness**; home-screen short name **Gatebreaker**. Live link: **https://pytt286-dotcom.github.io/gatebreaker/** (GitHub repo `pytt286-dotcom/gatebreaker`, renamed from `pt-system` on 2026-11-24; the old link no longer works). Internal ids (localStorage `pt-*`, SW cache `pt-system-*`) and the Firebase project id `pytt-pt-system` keep the old prefix on purpose. Never rename them, or users lose saved state.
-Purpose: clients log food (name, optional grams, calories, protein/carbs/fat, optional photo; or ask the coach to estimate the calories). The System calculates TDEE and the daily limit, warns at 30/20/10/5% left, forecasts results, ranks clients up, and gives each client a private chat + notes channel with the coach.
+Purpose: clients log food (name, optional grams, calories, protein/carbs/fat/fibre, optional photo; or ask the coach to estimate the calories) and can read a built-in Food guide. The System calculates TDEE and the daily limit, warns at 30/20/10/5% left, forecasts results, ranks clients up, and gives each client a private chat + notes channel with the coach.
 
 ## 1. Stack (and why)
 | Part | Choice | Why |
@@ -18,11 +18,13 @@ A Claude artifact was rejected as the platform: clients would need Claude accoun
 ```
 app/index.html          shell; loads styles.css + js/app.js
 app/styles.css          "System" look (Solo Leveling inspired): night bg, glowing windows; ALL colours via CSS variables, themes = [data-theme=rose|violet|silver] overrides
-app/sw.js               offline shell (network-first) + notifications; cache name stamped per deploy
+app/sw.js               stores the whole app on the phone (cache-first, versioned per deploy: opens instantly and offline) + Firebase SDK + notifications; see 6b
+app/fonts/              self-hosted Barlow + Chakra Petch (OFL licence files included); @font-face rules are at the top of styles.css
 app/manifest.webmanifest, app/icons/
-app/js/config.js        ONLY per-install file: firebase config + coachEmail + version
+app/js/config.js        ONLY per-install file: firebase config + coachEmail + version + build (build is stamped with the commit id on deploy)
 app/js/calc.js          ALL formulas (pure, unit-tested): TDEE, limits, alerts, schedules, forecast, XP/rank
-app/js/foods.js         built-in food list (Thai + common foods): kcal/protein/carbs/fat per 100 g + serving. kcal = UPPER end of the usual range, protein = lower end (Pytt's rule)
+app/js/foods.js         built-in food list (Thai + common foods): kcal/protein/carbs/fat per 100 g, serving, fibre per 100 g. kcal = UPPER end of the usual range, protein and fibre = lower end (Pytt's rule)
+app/js/guide.js         Food guide content (9 topics: basics, protein, carbs, fat, fibre, food groups, bloating/FODMAP, blood sugar/GI, salt) + search + food tags. No imports (unit-tested in Node)
 app/js/theme.js         colour themes (Blue default, Rose default for female clients, Violet, Silver); theme-boot.js applies the saved theme before first paint
 app/js/state.js         shared state S, rerender(), derive(channel) → every number a screen needs
 app/js/data.js          Firestore paths, live subscriptions, every write (batched)
@@ -44,17 +46,17 @@ coachPrivate/settings             {inviteCode, quickReplies[]}    coach only
 coachNotes/{uid}                  {body}                          coach only (private notes per client)
 plans/{uid}                       tracking basis + targets         read: coach + that client · write: coach
   {metrics:[{id,label,unit,kind:'number'|'photo',freq:'off|daily|weekly|biweekly|everyN|monthly',weekday,n,dom}],
-   anchor, targetOverride, floor, proteinPerKg, fatPct (0.15–0.45), clearLow, clearHigh, archived, updatedAt}
+   anchor, targetOverride, floor, proteinPerKg, fatPct (0.15–0.45), fibreG (missing = automatic, 0 = no fibre target, 10–80 g), clearLow, clearHigh, archived, updatedAt}
 clients/{uid}                     profile {name,sex,dob,heightCm,startWeight,startDate,bodyFat,activity,mode,
                                   deficit(+deficit/−surplus),goalWeight,goalDate,invite,createdAt,theme?}
-clients/{uid}/days/{YYYY-MM-DD}   {entries:{id:{name,g?(absent = amount unknown),kcal,p?,c?,f?,meal,k100?,p100?,c100?,f100?,
+clients/{uid}/days/{YYYY-MM-DD}   {entries:{id:{name,g?(absent = amount unknown),kcal,p?,c?,f?,fb?(fibre g),meal,k100?,p100?,c100?,f100?,fb100?,
                                   est?(true = waiting for coach estimate, counts 0 kcal),estBy?('coach'),ph?,at,by(who added it)}}}
-clients/{uid}/summary/{YYYY}      {days:{date:{k,p,c,f,n,w(waiting for estimate),t(limit that day),e(TDEE that day)}}}  self-healing from day docs
+clients/{uid}/summary/{YYYY}      {days:{date:{k,p,c,f,fb,n,w(waiting for estimate),t(limit that day),e(TDEE that day)}}}  self-healing from day docs (fb missing on old days = 0)
 clients/{uid}/progress/{YYYY}     {items:{id:{m(metric id),d,v,ph,at}}}
 clients/{uid}/photos/{id}         {data(JPEG data URL ≤~150 KB),kind,date,at}
 clients/{uid}/messages/{id}       {from:'coach'|'client',text,ph?,at,broadcast?,re?{id,from,text≤200,ph?}(reply quote),rx?{coach,client}(reactions),edited?}
 clients/{uid}/notes/{id}          {title,body,pinned,by,createdAt,updatedAt}   shared coach + client
-clients/{uid}/meta/foods          {items:{hash:{name,kcal100,p100,c100,f100,g | kcalServ,pServ,cServ,fServ (per serving),at,count}}}  "My foods", max 150
+clients/{uid}/meta/foods          {items:{hash:{name,kcal100,p100,c100,f100,fb100,g | kcalServ,pServ,cServ,fServ,fbServ (per serving),at,count}}}  "My foods", max 150
 clients/{uid}/meta/push           {tokens:{id:{t,at,ua}},prefs:{chat,notes,checkins,food,logRemind,plan}}  push devices + choices
 coachPrivate/push                 same, for the coach (prefs: chat, notes, food)
 pushq/{id}                        {uid,kind:'msg'|'note'|'est-req'|'est-done'|'plan',from,at,ref?,date?}  create-only markers for the notifier
@@ -82,6 +84,7 @@ Year-chunked docs keep reads cheap (free tier: 50k reads/day). Coach roster uses
 - Weight used = latest weigh-in (else start weight), so the limit adapts as they lose weight.
 - Daily limit = TDEE − deficit, never below the floor (1200 F / 1500 M, or coach floor). Coach `targetOverride` wins.
 - Macros: protein = proteinPerKg × current weight; fat = fatPct × limit ÷ 9; carbs = (limit − protein×4 − fat×9) ÷ 4, only when protein and fat targets both exist, never negative. Only protein earns XP.
+- Fibre (1.4): target is a minimum like protein. Automatic = 14 g per 1,000 kcal of the daily limit, at least 25 g (WHO/Thai RDI), at most 38 g; coach can set 10–80 g or 0 (off). Fibre is part of total carbs (Thai/US labels). Days without fibre data count 0; the Food log says when foods are missing fibre. No XP for fibre (same decision as carbs/fat).
 - Alerts: fire when an entry crosses 30/20/10/5% left (most severe one if several are crossed at once) or goes over. Shown in the app and as a phone notification if allowed. They fire on the logging device, which is the only moment intake changes.
 - Day status: cleared if intake is within [clearLow, clearHigh] of the limit (default 80–105%); under / over / none otherwise.
 - Forecast (7700 kcal ≈ 1 kg, fat ≈ 80% of loss): **100% on track** = planned deficit × journey days; **Current pace** = Σ(TDEE − intake) on logged days (unlogged = maintenance) + average × remaining days; plus "100% from today".
@@ -95,17 +98,26 @@ Year-chunked docs keep reads cheap (free tier: 50k reads/day). Coach roster uses
 4. Run the full regression set (section 7). Nothing ships with a failing test.
 5. Colours: never hard-code the accent colour. Use the CSS variables (`--acc`, `--acc-rgb`, `--alt` …) so all four themes keep working; charts read them with `cssVar()`. Status colours (`--st-cleared/over/under/limit`) and macro colours (`--m-p` protein orange, `--m-c` carbs teal, `--m-f` fat purple) are fixed across themes; legends must use the same variables as the chart they explain.
    Charts: every period goes through `chartWindow()` (views.js), which trims it to dates that can have data and writes the note shown under the chips. Never draw days before the plan started or real data after today.
+   Forecast "Whole journey" (1.4) = from the start (or the first weigh-in, if the forecast was restarted) to the latest of: goal date, the two "reach goal weight" dates, today, last weigh-in. The goal date is a green dashed vertical line, the goal weight a green dashed horizontal line (`--goal`), both in the legend. "Start to goal date" chip only shows when it differs from the whole journey. Lines in legends are drawn as lines (dashed for "If 100% on track").
+   Fibre colour `--m-fb` (#9bd94a, leafy green) is fixed across themes like the other macro colours; it is deliberately not the mint "cleared" green or the carbs teal.
    iPhone top: iOS 26/27 blur a band about 31pt below the clock in the Home Screen app, and no web code turns it off. Keep the fixed `.statusbar` strip (hit-testable, no `pointer-events:none`) and `html`/`body` background = `--bar-bg`, and start every top element with `var(--top-pad) + var(--safe-t)` (`--top-pad` is 34px when `theme-boot.js` sets `html.ios-app` = Home Screen app on iOS 26+, detected by Safari 26 features because the user agent's iOS version is frozen at 18.x; 12px otherwise). e2e section L fails if readable text enters that band.
-6. Bump `version` in `config.js`, add a CHANGELOG entry, push to `main` (auto-deploys; the service worker cache name changes per deploy, so phones update on next open).
+6. Bump `version` in `config.js`, add a CHANGELOG entry, push to `main` (auto-deploys; the workflow stamps the commit id into the service-worker cache name and `CONFIG.build`, so phones update on next open).
+
+## 6b. Speed and updates (1.4)
+- The app opens from the copy stored by `sw.js` (no network wait). Measured: signed-out cold open with 150 ms latency per request 1.5 s → 0.27 s; with 600 ms (weak gym signal) 4.0 s → 0.3 s. Also works with no internet.
+- **Every new file in `app/` must be added to `SHELL` in `sw.js`.** e2e section P fails if a file is missing from SHELL or SHELL lists a file that doesn't exist (a wrong entry would block every update, because install is all-or-nothing on purpose).
+- Update flow: deploy → new `sw.js` (new cache name) → phone downloads the full new version in the background → `controllerchange` → app compares `CONFIG.build` with the new `js/config.js`; if different it reloads right away when opened <15 s ago and nothing is being typed, otherwise when the app next goes to the background. Home Screen apps resumed from the background also check for updates (at most every 10 min).
+- Firebase Auth is created with `initializeAuth` (same persistence as `getAuth`, so nobody is signed out) without the popup/redirect resolver: `getAuth` loaded Google's sign-in iframe (apis.google.com + firebaseapp.com) on every phone start. CSP: `frame-src 'none'`, no Google Fonts or apis.google.com.
+- Fonts are self-hosted (Google Fonts was render-blocking and sent visitors' IPs to Google).
 
 ## 7. Regression checklist (all automated)
 ```
-node --test tests/calc.test.mjs tests/notifier.test.mjs   # formulas (13 groups incl. chart maths) + notifier + food list
+node --test tests/calc.test.mjs tests/notifier.test.mjs   # formulas (14 groups incl. chart maths, fibre target) + notifier + food list (fibre ≤ carbs) + Food guide
 npx firebase emulators:start --only firestore,auth   # then:
 node tests/rules.test.mjs                            # 91 security rules
 cd app && python3 -m http.server 5173                # then:
-node tests/e2e-demo.mjs                              # 168 phone-size UI scenarios + 360px overflow checks + iPhone-app top-blur checks (demo: ?demo)
-node tests/e2e-firebase.mjs                          # 40 real-backend scenarios incl. privacy probes, deletion, chat edits/reactions, estimates
+node tests/e2e-demo.mjs                              # 228 phone-size UI scenarios + 360px overflow + iPhone-app top-blur (L), fibre (M), Food guide (N), forecast periods (O), offline/updates/SHELL completeness (P)
+node tests/e2e-firebase.mjs                          # 42 real-backend scenarios incl. privacy probes, deletion, chat edits/reactions, estimates, fibre
 ```
 
 ### Wording rules (keep the app clear for beginners)
@@ -127,4 +139,5 @@ node tests/e2e-firebase.mjs                          # 40 real-backend scenarios
 ## 8. Known limits and ideas for later
 - Push while the app is fully closed comes from the free GitHub Actions notifier (every ~5–15 min). Pytt declined Blaze (Cloud Functions), so instant server push is not available. Calorie alerts are instant (they fire on the logging phone).
 - iPhone notifications need iOS 16.4+ and the app added to the Home Screen.
-- Ideas: barcode scan (Open Food Facts), weekly coach report, leaderboard with client opt-in, workout logging, Thai language UI, typing indicator in chat.
+- Food guide content is static (guide.js), the same for every client. Sources are listed at the bottom of the guide. Not medical advice; it tells people with conditions to follow their doctor.
+- Ideas: barcode scan (Open Food Facts), weekly coach report, leaderboard with client opt-in, workout logging, Thai language UI, typing indicator in chat, coach-editable guide notes, macro/fibre history chart.

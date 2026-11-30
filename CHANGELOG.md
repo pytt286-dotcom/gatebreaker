@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.4.0 — 2026-11-30
+Four requests from Pytt.
+- **Fibre is tracked like protein, carbs and fat**, in its own leafy green (not the mint green used for "cleared", not the carbs teal). Every built-in food has fibre per 100 g (lower end of the usual range, like protein); picking a food fills it from the amount; it can be typed from a label ("dietary fibre", ใยอาหาร); "My foods" remembers it; the coach can fill it in when estimating. Status, Food log, Profile and the coach overview show fibre; food rows get a fibre pill when there is any.
+  - Target: a minimum, like protein. Automatic = 14 g per 1,000 kcal of the daily limit, 25–38 g (WHO/Thai RDI 25 g; most guidelines top out at 38 g). The coach can set 10–80 g, or 0 for no fibre target (Plan → Targets).
+  - The Food log says when foods have macros but no fibre ("the real total is probably higher").
+  - Macro boxes are 2 × 2 on phones (4 in a row on wider screens) so the numbers stay readable.
+- **Food guide** (new): 9 topics — Start here (plate and hand portions, eating out in Thailand), Protein, Carbs, Fat, Fibre, Food groups, Bloating (FODMAP), Blood sugar (GI), Salt & water weight — each with "choose more", "keep small", swaps and tips, Thai dishes included, plus search ("mango", "bloating"…) and sources. Open it from the book icon in the Food log, by tapping Protein/Carbs/Fat/Fibre anywhere, from Profile, or from a one-time "New" card on Status. The coach opens the same guide from Settings. Foods picked when logging are tagged "high in protein", "source of fibre" or "high in fibre" (Thai/Codex label rules).
+- **Opens much faster** (Pytt was right, it was slower): the app now opens from the copy stored on the phone instead of waiting for the internet for ~20 files every time.
+  - Measured cold open: 1.5 s → 0.27 s on normal mobile data; 4.0 s → 0.3 s on a weak signal; also opens with no signal.
+  - Firebase no longer loads Google's sign-in iframe on every phone start (the app only uses email + password). People stay signed in.
+  - Fonts are served from our own site (no Google Fonts wait; nothing sent to Google).
+  - Updates: a new version downloads in the background and the app reloads itself once (right away if just opened, otherwise next time it's put away, so nobody loses what they're typing).
+- **"Whole journey" chart fixed:** it used to stop at the goal date even when the goal weight is reached later, hid weigh-ins after a passed goal date, and the axis labels (month names) didn't show where it started or ended. Now it runs from the start (or the first weigh-in, if the forecast was restarted) until the goal weight is reached or the goal date, whichever is later (and at least to today). The goal date is a green dashed line, the goal weight a green dashed line across, both in the legend; the line under the chips says exactly what is shown. "Until goal weight" merged into "Whole journey"; "Start to goal date" appears only when it's different. The dashed "If 100% on track" line is drawn on top so it no longer hides under "current pace", and the legend shows it dashed.
+- Security: CSP tightened (no Google Fonts, no apis.google.com, `frame-src 'none'`). No rules change needed (fibre lives in day/summary/"My foods" docs, which already accept new fields).
+- Tests: 228 demo UI (new sections M fibre, N guide, O forecast periods, P offline/updates/service-worker file list), 42 real-backend (fibre through the real rules), 91 rules, 18 unit groups (fibre target, food list fibre ≤ carbs, guide).
+
 ## 1.3.4 — 2026-11-30
 - Pytt confirmed 1.3.3 fixed the blur on his iPhone 13 (iOS 27.0.1).
 - The extra top space now only appears where the blur exists: iPhone/iPad Home Screen apps on iOS 26 or newer. Older iPhones keep the compact header. iOS 26+ reports a frozen "18.x" version, so the app checks for features that arrived with Safari 26 (anchor positioning, scroll-driven animations, contrast-color()) instead of reading the version.
