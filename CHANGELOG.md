@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.6.0 — 2026-11-30
+Pytt: "make level and rank do something more: cosmetic rewards, many separate parts, equip or unequip any time, or keep the default. Looks only, never how the app works."
+- **Appearance** (Profile → Appearance; coach: Settings → Appearance). 74 looks across 9 parts that mix freely: **Colour** (11 themes), **Background** (8), **Window frame** (7), **Calorie ring** (7), **Progress bars** (5), **Rank emblem** (6), **Name style** (6), **Title** next to your name (18: one per rank plus every achievement title), and **Effect** when you log food or level up (5).
+- **How looks unlock:** levels (something new at 25 different levels, the first at Lv 2), every rank from D to N, and achievement titles (e.g. Iron Will → Pulse ring, Chronicler → Runes background). Every part has free starter looks. Earned looks are **never taken away**, even if XP goes down later.
+- **Try before you earn:** tap a locked look to try it on across the app; it comes off when you leave Appearance and is never saved. A progress bar shows how close you are.
+- **Safe by design:** looks never change numbers, macro colours or warnings. Earned colours stay in the blue/violet/pink family so a healthy ring never looks like a warning, and amber/red warning states always win over ring styles (no pulsing when over). "Back to the default look" restores exactly the original app and keeps everything unlocked. Effects are skipped when the phone has "Reduce motion" on.
+- **Telling people:** existing clients get one "Reward" message the first time; after that a short "New look unlocked" note, a number on the Profile tab until they open Appearance, "New" on the tiles, and a Rewards card on the Hunter rank screen with the next 4 looks.
+- **Coach** can use every look (saved on the coach's device). Client looks are saved on their profile (`look`), so they follow them to a new phone, and also on the device so they show before the network answers.
+- **Security:** rules now accept only a small `look` map ({eq, got}, ≤ 12 parts, ≤ 150 ids). The app also ignores any unknown or locked value it reads.
+- Fixed while testing: "100%" showed for a level reward you hadn't reached yet (Lv 11 at 99.7%); now shows 99% until it's earned. A brand-new client's first unlock is a short note instead of a pop-up in the middle of logging their first meal.
+- Tests: new looks unit tests (catalogue, unlock rules, saved-data cleaning, every look has its CSS, theme accents never warning-coloured), demo UI section R (34 checks: equip each part, survives restart, try-on and auto-remove, reset, badges, Reward message, effects and Reduce motion, coach, 360 px), 5 new rule tests, real-backend look save. Totals: 28 unit, 96 rules, 285 demo UI, 43 real-backend. Default look pixel-compared against 1.5: unchanged.
+
 ## 1.5.0 — 2026-11-30
 Pytt: "the app is confusing to navigate, unrefined and unpolished; fibre and carbs look too similar." A full pass over every client and coach screen.
 - **Macro colours, re-chosen by measurement:** four different colour names — protein **orange**, carbs **yellow** (grain), fat **purple**, fibre **green** (vegetables). Checked for normal vision and red-green colour blindness (the old orange protein and lime fibre were almost identical for colour-blind people). Every food pill now also has a coloured dot. The daily-limit line on the calorie chart is now white-grey so it can't be mistaken for carbs.

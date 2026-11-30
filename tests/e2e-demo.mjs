@@ -9,6 +9,8 @@ const watch = (p, tag) => { p.on('pageerror', (e) => errs.push(`${tag} PAGEERROR
 const shot = (p, n) => p.screenshot({ path: `./tests/shots/${n}.png`, fullPage: true });
 const txt = (p) => p.evaluate(() => document.body.innerText);
 const wait = (p, ms = 350) => p.waitForTimeout(ms);
+// close any welcome / rank / "Reward" pop-ups that appear after signing in (they can queue up)
+const clearAlerts = async (p) => { for (let i = 0; i < 4; i++) { const b = p.locator('.sysalert button').first(); try { await b.waitFor({ state: 'visible', timeout: i ? 500 : 1500 }); await b.click(); await p.waitForTimeout(250); } catch (e) { return; } } };
 const alertText = async (p) => { const a = p.locator('.sysalert'); if (!(await a.count())) return null; const t = (await a.innerText()).toLowerCase(); await a.locator('button').click(); return t; };
 
 const page = await ctx.newPage(); watch(page, '[client]');
@@ -379,14 +381,14 @@ const fc = page.locator('[data-chart=forecast]'); await fc.evaluate((e) => e.scr
 const fb = await fc.boundingBox(); await page.touchscreen.tap(fb.x + fb.width * 0.8, fb.y + fb.height * 0.5); await wait(page, 200);
 ok(/kg/.test(await page.locator('[data-chart=forecast] .tip').innerText()), 'forecast chart reads the expected weight on a date');
 // themes
-await page.goto(B + '#me'); await wait(page, 500);
-await page.click('[data-act=set-theme][data-t=violet]'); await wait(page, 500);
+await page.goto(B + '#look'); await wait(page, 500);
+await page.click('[data-act=look-pick][data-id="theme:violet"]'); await wait(page, 500);
 await page.reload(); await wait(page, 900);
 ok(await page.evaluate(() => document.documentElement.dataset.theme) === 'violet', 'client theme choice is saved');
-await coach.goto(B + '#settings'); await wait(coach, 500);
-await coach.click('[data-act=set-theme][data-t=silver]'); await wait(coach, 300);
+await coach.goto(B + '#look'); await wait(coach, 500);
+await coach.click('[data-act=look-pick][data-id="theme:silver"]'); await wait(coach, 300);
 ok(await coach.evaluate(() => document.documentElement.dataset.theme) === 'silver', 'coach can change theme');
-await coach.click('[data-act=set-theme][data-t=blue]'); await wait(coach, 300);
+await coach.click('[data-act=look-pick][data-id="theme:blue"]'); await wait(coach, 300);
 await shot(page, 'J-profile-theme');
 
 
@@ -433,7 +435,7 @@ ok(/255, 122, 61/.test(bar), 'protein colour is the same orange in the totals');
 console.log('I. No horizontal overflow');
 const small = await browser.newContext({ viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
 const sp = await small.newPage(); watch(sp, '[360]');
-await sp.goto(B); await sp.click('[data-act=demo-login][data-id=mint]'); await wait(sp, 800);
+await sp.goto(B); await sp.click('[data-act=demo-login][data-id=mint]'); await wait(sp, 800); await clearAlerts(sp);
 for (const r of ['home', 'food', 'progress', 'chat', 'notes', 'rank', 'me']) {
   await sp.goto(B + '#' + r); await wait(sp, 400);
   const over = await sp.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -475,7 +477,7 @@ const checkBlur = async (label) => { await wait(ipp, 250); const bad = await inB
 await ipp.goto(B); await ipp.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }); await ipp.reload(); await wait(ipp, 600);
 ok(await ipp.evaluate(() => document.documentElement.classList.contains('ios-app')), 'iPhone Home Screen app is detected before first paint');
 await checkBlur('sign-in');
-await ipp.click('[data-act=demo-login][data-id=mint]'); await wait(ipp, 900);
+await ipp.click('[data-act=demo-login][data-id=mint]'); await wait(ipp, 900); await clearAlerts(ipp);
 await checkBlur('status');
 await ipp.mouse.wheel(0, 600); await checkBlur('status scrolled');
 for (const r of ['food', 'progress', 'chat', 'me', 'guide/fodmap']) { await ipp.goto(B + '#' + r); await wait(ipp, 600); await checkBlur(r); }
@@ -517,7 +519,7 @@ const fx = await browser.newContext({ ...devices['Pixel 5'], isMobile: true, has
 const fp = await fx.newPage(); watch(fp, '[fibre]');
 await fp.goto(B); await fp.evaluate(() => localStorage.clear()); await fp.reload(); await wait(fp, 600);
 await fp.click('[data-act=demo-login][data-id=ton]'); await wait(fp, 800);
-{ const a = fp.locator('.sysalert button'); if (await a.count()) await a.first().click(); }
+await clearAlerts(fp);
 const limitT = Number((await fp.locator('.kpis div:nth-child(2) b').innerText()).replace(/,/g, ''));
 const wantFb = Math.max(25, Math.min(38, Math.round(14 * limitT / 1000)));
 const fbTxt = await fp.locator('.macros .m-fb').innerText();
@@ -642,7 +644,7 @@ const openForecast = async (who) => {
   await fp.goto(B); await wait(fp, 300);
   if (await fp.locator('[data-act=demo-switch]').count()) { await fp.click('[data-act=demo-switch]'); await wait(fp, 300); }
   await fp.click(`[data-act=demo-login][data-id=${who}]`); await wait(fp, 700);
-  { const a = fp.locator('.sysalert button'); if (await a.count()) await a.first().click(); }
+  await clearAlerts(fp);
   await fp.goto(B + '#progress'); await wait(fp, 700);
   await fp.locator('[data-chart=forecast]').evaluate((e) => e.scrollIntoView({ block: 'center' })); await wait(fp, 200);
   return { note: await fp.locator('section[aria-label=Forecast] .range-note').innerText(), svg: await fp.locator('[data-chart=forecast] svg').innerHTML(), chips: await fp.locator('section[aria-label=Forecast] .ranges').innerText() };
@@ -722,7 +724,7 @@ await wait(sw2, 1500);
 ok(reloads <= 2, `it reloads once, not in a loop (${reloads} loads)`);
 // typing when the update lands: no reload until the app is put away
 stamp('ccc');
-await sw2.click('[data-act=demo-login][data-id=mint]').catch(() => {}); await wait(sw2, 600);
+await sw2.click('[data-act=demo-login][data-id=mint]').catch(() => {}); await wait(sw2, 600); await clearAlerts(sw2);
 await sw2.evaluate(() => { const i = document.createElement('input'); i.id = 'busyTest'; document.body.appendChild(i); i.focus(); });
 await sw2.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()));
 await wait(sw2, 2500);
@@ -737,7 +739,7 @@ const qx = await browser.newContext({ ...devices['iPhone 13'] });
 const qp = await qx.newPage(); watch(qp, '[nav]');
 await qp.goto(B); await qp.evaluate(() => localStorage.clear()); await qp.reload(); await wait(qp, 500);
 await qp.click('[data-act=demo-login][data-id=ton]'); await wait(qp, 800);
-{ const a = qp.locator('.sysalert button'); if (await a.count()) await a.first().click(); }
+await clearAlerts(qp);
 const tabsTxt = (await qp.locator('nav.nav a').allInnerTexts()).map((t) => t.replace(/\d+/g, '').trim());
 ok(tabsTxt.join('|') === 'Status|Food|Progress|Coach|Profile', `client has 5 clear tabs (${tabsTxt.join(', ')})`);
 ok(await qp.locator('.topbar a[aria-label="Profile and settings"]').count() === 0, 'no hidden profile icon in headers any more');
@@ -786,6 +788,110 @@ ok(!/rgba\(.*, 0(\.\d+)?\)$/.test(sbBg), `Save plan bar is solid (${sbBg})`);
 ok(await qc.locator('.toggle input[type=checkbox]').first().evaluate((e) => getComputedStyle(e).appearance === 'none'), 'on/off settings are drawn as switches');
 for (const r of ['c/ton/overview', 'c/ton/plan']) { await qc.goto(B + '#' + r); await wait(qc, 500); ok((await qc.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 0, `coach #${r} fits the screen`); }
 await qx.close();
+
+
+// ---------- R. v1.6: Appearance rewards ----------
+console.log('R. Appearance rewards');
+const rx = await browser.newContext({ ...devices['iPhone 13'] });
+const rp = await rx.newPage(); watch(rp, '[look]');
+await rp.goto(B); await rp.evaluate(() => localStorage.clear()); await rp.reload(); await wait(rp, 500);
+await rp.click('[data-act=demo-login][data-id=ton]'); await wait(rp, 1500);
+const alertTxt = await rp.locator('.sysalert').allInnerTexts();
+ok(alertTxt.some((t) => /looks?/.test(t) && /Appearance/.test(t)), 'existing client gets one "Reward" message about the looks already earned');
+await clearAlerts(rp);
+const gotN = await rp.evaluate(() => (JSON.parse(localStorage.getItem('pt-demo-db-v4'))['clients/ton'].look || {}).got.length);
+ok(gotN >= 10, `looks earned so far are saved on the profile (${gotN})`);
+ok(new RegExp(`Profile\\s*${gotN}`).test(await rp.locator('nav.nav').innerText()), 'Profile tab shows how many new looks there are');
+await rp.goto(B + '#me'); await wait(rp, 400);
+await rp.click('a.linkrow[href="#look"]'); await wait(rp, 500);
+ok(!/Profile\s*\d/.test(await rp.locator('nav.nav').innerText()), 'opening Appearance clears the badge');
+ok(await rp.locator('.ltile .lstate:has-text("New")').count() > 0, 'tiles still say "New" during this visit');
+ok(await rp.locator('nav.nav a.on', { hasText: 'Profile' }).count() === 1, 'Appearance sits under Profile');
+ok((await rp.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 0, 'Appearance fits 360–390px');
+const slot = async (s) => { await rp.click(`[data-act=look-slot][data-s=${s}]`); await wait(rp, 200); };
+const pick = async (id) => { await rp.click(`[data-act=look-pick][data-id="${id}"]`); await wait(rp, 350); };
+const html = (a) => rp.evaluate((x) => document.documentElement.getAttribute(x), a);
+// every part, one by one
+await pick('theme:frost');
+ok((await html('data-theme')) === 'frost' && (await rp.evaluate(() => document.querySelector('meta[name=theme-color]').content)) === '#050a10', 'earned colour (Frost, Lv 8) equips, phone top bar follows');
+await slot('bg'); await pick('bg:stars'); ok((await html('data-bg')) === 'stars', 'background equips');
+await slot('frame'); await pick('frame:double'); ok((await html('data-frame')) === 'double', 'window frame equips');
+await slot('bar'); await pick('bar:striped'); ok((await html('data-bar')) === 'striped', 'bar style equips');
+await slot('ring'); await pick('ring:segments');
+await slot('emblem'); await pick('emblem:shield');
+await slot('name'); await pick('name:glow');
+await slot('title'); await pick('title:iron');
+await slot('fx'); await pick('fx:sparks'); ok((await html('data-fx')) === 'sparks', 'effect equips');
+await rp.goto(B + '#home'); await wait(rp, 600);
+ok(await rp.locator('.gauge.rg-segments .seg').count() === 1, 'calorie ring uses the equipped shape');
+ok(await rp.locator('.topbar .rankb.em-shield').count() === 1, 'rank emblem uses the equipped shape');
+ok(await rp.locator('.topbar .nm.nm-glow').count() === 1 && /IRON WILL/i.test(await rp.locator('.topbar .ttl').innerText()), 'name style and title show at the top of Status');
+const stripes = await rp.evaluate(() => getComputedStyle(document.querySelector('.macros .meter i'), '::after').backgroundImage);
+ok(/repeating-linear-gradient/.test(stripes), 'bars get the stripes');
+const pBar = await rp.locator('.macros .m-p .meter i').evaluate((e) => getComputedStyle(e).backgroundColor);
+ok(/255, 122, 61/.test(pBar), 'macro colours never change with a look (protein still orange)');
+const warnStroke = await rp.evaluate(() => {
+  const d = document.createElement('div'); d.innerHTML = '<div class="gauge rg-gradient lv-p20"><svg><circle class="bar" stroke="currentColor"/></svg></div><div class="gauge rg-pulse lv-over"><svg><circle class="bar" stroke="currentColor"/></svg></div>';
+  document.body.appendChild(d); const a = getComputedStyle(d.querySelector('.lv-p20 .bar')).stroke, b = getComputedStyle(d.querySelector('.lv-over .bar')).animationName; d.remove(); return [a, b];
+});
+ok(/255, 181, 71/.test(warnStroke[0]) && warnStroke[1] === 'none', 'warning colours win over ring looks (amber stays amber, no pulse when over)');
+// everything survives a restart (before the network answers too)
+await rp.reload(); await wait(rp, 900);
+ok((await html('data-theme')) === 'frost' && (await html('data-bg')) === 'stars' && (await html('data-frame')) === 'double', 'looks are kept after closing the app');
+// effect when logging food
+await rp.goto(B + '#food'); await wait(rp, 400);
+await rp.click('[data-act=add-food][data-meal=snack]'); await wait(rp, 300);
+await rp.fill('#fs-name', 'Apple'); await wait(rp, 150); await rp.click('#fs-sugg button[data-i="0"]'); await wait(rp, 150);
+await rp.click('#fs-save'); await wait(rp, 150);
+ok(await rp.locator('.fxburst.fx-sparks').count() === 1, 'equipped effect plays when food is logged');
+await wait(rp, 1500);
+ok(await rp.locator('.fxburst').count() === 0, '…and cleans itself up');
+// try on a locked look
+await rp.goto(B + '#look'); await wait(rp, 400);
+await slot('ring'); await pick('ring:gradient');
+ok(/Trying on/.test(await rp.locator('.trybar').innerText()) && await rp.locator('.lookprev .gauge.rg-gradient').count() === 1, 'locked look can be tried on (preview + banner)');
+await slot('bg'); await pick('bg:void'); ok((await html('data-bg')) === 'void', 'trying on a locked background shows it everywhere for now');
+await rp.goto(B + '#home'); await wait(rp, 400);
+ok((await html('data-bg')) === 'stars' && await rp.locator('.gauge.rg-segments').count() === 1, 'leaving Appearance takes the try-on off');
+const savedLook = await rp.evaluate(() => JSON.parse(localStorage.getItem('pt-demo-db-v4'))['clients/ton'].look.eq);
+ok(savedLook.bg === 'stars' && savedLook.ring === 'segments', 'a try-on is never saved');
+// rank screen points to the rewards
+await rp.goto(B + '#rank'); await wait(rp, 400);
+{ const rw = await rp.locator('section', { hasText: 'Open Appearance' }).last().innerText();
+  ok(/REWARDS/i.test(rw) && /Reach Lv \d+/.test(rw) && !/\b100%/.test(rw), 'Rank screen shows the next rewards (never "100%" while still locked)'); }
+// a new unlock later: toast
+await rp.evaluate(() => { const db = JSON.parse(localStorage.getItem('pt-demo-db-v4')); db['clients/ton'].look.got = db['clients/ton'].look.got.filter((id) => id !== 'emblem:shield' && id !== 'ring:thick'); localStorage.setItem('pt-demo-db-v4', JSON.stringify(db)); });
+await rp.goto(B + '#home'); await rp.reload(); await wait(rp, 1500);
+ok(/New look unlocked/.test(await rp.locator('#toasts').innerText()), 'a newly earned look is announced');
+ok(await rp.locator('.topbar .rankb.em-shield').count() === 1, 'equipped look stays on while it is re-earned');
+// reset
+await rp.goto(B + '#look'); await wait(rp, 400);
+await rp.click('[data-act=look-reset]'); await wait(rp, 300); await rp.click('[data-ok]'); await wait(rp, 500);
+ok((await html('data-theme')) === 'blue' && !(await html('data-bg')) && !(await html('data-frame')) && !(await html('data-fx')), 'Back to the default look: exactly the original app');
+const afterReset = await rp.evaluate(() => JSON.parse(localStorage.getItem('pt-demo-db-v4'))['clients/ton'].look.got.length);
+ok(afterReset >= gotN, 'reset keeps everything unlocked');
+// reduced motion: no effect
+const rm = await browser.newContext({ ...devices['iPhone 13'], reducedMotion: 'reduce' });
+const rq = await rm.newPage(); watch(rq, '[look-rm]');
+await rq.goto(B); await rq.evaluate(() => localStorage.clear()); await rq.reload(); await wait(rq, 400);
+await rq.click('[data-act=demo-login][data-id=ton]'); await wait(rq, 1200);
+await clearAlerts(rq);
+await rq.goto(B + '#look'); await wait(rq, 300); await rq.click('[data-act=look-slot][data-s=fx]'); await rq.click('[data-act=look-pick][data-id="fx:sparks"]'); await wait(rq, 300);
+ok(await rq.locator('.fxburst').count() === 0, '"Reduce motion" on the phone: no effects');
+await rm.close();
+// Mint (female) resets to Rose; coach has everything
+const rc = await rx.newPage(); watch(rc, '[look-coach]');
+await rc.goto(B); await rc.click('[data-act=demo-switch]').catch(() => {}); await wait(rc, 300);
+await rc.click('[data-act=demo-login][data-id=coach]'); await wait(rc, 800);
+await rc.goto(B + '#settings'); await wait(rc, 300);
+await rc.click('section[aria-label=Appearance] a'); await wait(rc, 400);
+ok((await rc.evaluate(() => location.hash)) === '#look' && await rc.locator('.ltile.locked').count() === 0, 'coach can use every look');
+await rc.click('[data-act=look-slot][data-s=bg]'); await rc.click('[data-act=look-pick][data-id="bg:void"]'); await wait(rc, 300);
+await rc.reload(); await wait(rc, 800);
+ok((await rc.evaluate(() => document.documentElement.dataset.bg)) === 'void', "coach's look is saved on the coach's device");
+await rc.click('header a[aria-label=Back]'); await wait(rc, 300);
+ok((await rc.evaluate(() => location.hash)) === '#settings', 'Back returns to Settings');
+await rx.close();
 
 console.log(`\n${pass} passed, ${fail} failed`);
 console.log(errs.length ? 'CONSOLE ERRORS:\n' + errs.join('\n') : 'no console errors');

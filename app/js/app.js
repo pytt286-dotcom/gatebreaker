@@ -4,12 +4,13 @@
 import * as C from './calc.js';
 import { CONFIG } from './config.js';
 import { S, setRenderer, rerender, derive } from './state.js';
-import { I, esc, toast, sheet, systemAlert, rankBadge, fmtN, $, $$, closeAllSheets, anySheetOpen } from './ui.js';
+import { I, esc, toast, sheet, systemAlert, rankBadge, fmtN, $, $$, closeAllSheets, anySheetOpen , setEmblem } from './ui.js';
 import * as D from './data.js';
 import * as V from './views.js';
 import * as K from './coach.js';
 import { applyTheme, themeFor, coachTheme, currentTheme } from './theme.js';
 import { guideView } from './guide.js';
+import * as L from './looks.js';
 
 const { ACTIONS, INPUTS } = V;
 
@@ -62,13 +63,13 @@ function onAuth(user) {
 // ---------------------------------------------------------------------------
 // routing (#home, #food … for clients; #clients, #inbox, #settings, #c/uid/tab for the coach)
 // ---------------------------------------------------------------------------
-const CLIENT_ROUTES = ['home', 'food', 'progress', 'chat', 'notes', 'rank', 'me', 'guide'];
+const CLIENT_ROUTES = ['home', 'food', 'progress', 'chat', 'notes', 'rank', 'me', 'guide', 'look'];
 function onRoute() {
   const parts = location.hash.replace(/^#/, '').split('/').filter(Boolean);
   let name = parts[0] || '';
   const u = S.user;
   if (u && u.isCoach) {
-    if (!['clients', 'inbox', 'settings', 'c', 'guide'].includes(name)) name = 'clients';
+    if (!['clients', 'inbox', 'settings', 'c', 'guide', 'look'].includes(name)) name = 'clients';
     if (name === 'c' && parts[1]) {
       if (!S.ch || S.ch.uid !== parts[1]) { S.ui.foodDate = null; S.ui.chatLimit = 60; S.ui.noteSt = ''; S.ui.noteQ = ''; D.openChannel(parts[1], 'coach'); }
     } else if (name === 'c') name = 'clients';
@@ -82,6 +83,13 @@ function onRoute() {
   // the Food guide's back button returns to wherever it was opened from
   if (name === 'guide' && S.route.name !== 'guide') S.ui.guideFrom = S.route.parts.length ? S.route.parts.join('/') : '';
   if (name === 'rank' && S.route.name !== 'rank') S.ui.rankFrom = S.route.parts.length ? S.route.parts.join('/') : '';
+  if (name === 'look' && S.route.name !== 'look') S.ui.lookFrom = S.route.parts.length ? S.route.parts.join('/') : '';
+  if (name !== 'look') S.ui.tryOn = null; // a try-on ends when you leave Appearance
+  if (name === 'look' && S.route.name !== 'look' && S.ch && S.ch.profile && !(S.user && S.user.isCoach)) {
+    // "New" stays on the tiles for this visit; the badge on Profile clears now that they've looked
+    S.ui.lookFresh = L.unseen(S.ch.uid, (S.ch.profile.look || {}).got);
+    L.seenAdd(S.ch.uid, S.ui.lookFresh);
+  }
   if (name === 'guide' && changed) S.ui.guideQ = '';
   S.route = { name, parts };
   if (changed) { closeAllSheets(); window.scrollTo(0, 0); }
@@ -91,16 +99,32 @@ function onRoute() {
 // ---------------------------------------------------------------------------
 // render
 // ---------------------------------------------------------------------------
-/** Colour theme for whoever is signed in (see theme.js). */
+/**
+ * Colour theme + appearance parts for whoever is signed in (see theme.js, looks.js).
+ * S.lookNow = what to draw right now (equipped parts, or a locked part being tried on).
+ */
 function syncTheme() {
-  const u = S.user; let t = null;
-  if (u && u.isCoach) t = coachTheme();
-  else if (u && S.ch) {
+  const u = S.user; let t = null, eq = null;
+  if (u && u.isCoach) {
+    t = coachTheme();
+    eq = L.equipped(L.coachLook(), t, null, true);
+  } else if (u && S.ch) {
     if (S.draft.ob && !S.ch.profile) t = themeFor({ sex: S.draft.ob.sex });
-    else if (S.ch.profile) t = themeFor(S.ch.profile);
+    else if (S.ch.profile) {
+      t = themeFor(S.ch.profile);
+      const ch = S.ch, j = ch.loaded.summary && ch.loaded.plan && ch.loaded.progress ? derive(ch).j : null;
+      eq = L.equipped(ch.profile.look, t, j);
+    }
   }
-  if (t && t !== currentTheme()) applyTheme(t);
+  const tryOn = S.route.name === 'look' && S.ui.tryOn ? L.itemById(S.ui.tryOn) : null;
+  if (eq && tryOn) eq = { ...eq, [tryOn.slot]: tryOn.v };
+  S.lookNow = eq || { ...L.DEFAULTS, theme: t || 'blue' };
+  const showT = eq ? eq.theme : t;
+  if (showT && showT !== currentTheme()) applyTheme(showT, { save: !tryOn || tryOn.slot !== 'theme' });
+  if (eq || !u) L.applyLook(S.lookNow);
+  setEmblem(S.lookNow.emblem);
 }
+
 function render() {
   syncTheme();
   const app = $('#app');
@@ -158,18 +182,18 @@ function clientScreen() {
   const d = ch.loaded.summary && ch.loaded.plan && ch.loaded.progress ? derive(ch) : null;
   let top, body;
   const coachT = (S.coachCard && S.coachCard.name) || 'Coach';
-  const titles = { food: 'Food log', progress: 'Progress', chat: coachT, notes: coachT, rank: 'Hunter rank', me: 'Profile', guide: 'Food guide' };
+  const titles = { food: 'Food log', progress: 'Progress', chat: coachT, notes: coachT, rank: 'Hunter rank', me: 'Profile', guide: 'Food guide', look: 'Appearance' };
   if (r === 'home') {
     top = `<header class="topbar">${d ? `<button data-act="go-rank" aria-label="Open rank" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${rankBadge(d.j.rank.id)}</button>` : ''}
-      <div style="flex:1;display:grid;gap:4px"><h1 style="font-size:19px">${esc(ch.profile.name)}</h1>
+      <div style="flex:1;display:grid;gap:4px"><h1 style="font-size:19px" class="h-name">${V.nameHtml(ch.profile.name)}</h1>
       ${d ? `<div class="row" style="gap:8px;flex-wrap:nowrap"><span class="small num c-blue nowrap">Lv ${d.j.level}</span><div class="meter xp grow" style="height:6px;flex:1"><i style="width:${(d.j.frac * 100).toFixed(1)}%"></i></div><span class="tiny dim nowrap">${esc(d.j.rank.name)}</span></div>` : ''}</div></header>`;
     body = V.clientHome();
   } else {
-    const left = r === 'rank' ? backBtn(S.ui.rankFrom, 'me') : r === 'guide' ? guideBack('food') : '';
+    const left = r === 'rank' ? backBtn(S.ui.rankFrom, 'me') : r === 'look' ? backBtn(S.ui.lookFrom, 'me') : r === 'guide' ? guideBack('food') : '';
     const book = r === 'food' ? `<a class="txtbtn" href="#guide" aria-label="Food guide: what to eat">${I.book}Guide</a>` : '';
     // Chat and Notes share the Coach tab; the switch sits in the header so it's always in reach (chat opens scrolled to the bottom)
     top = V.topbar({ title: titles[r] || '', left, right: r === 'chat' || r === 'notes' ? V.coachSubnav(r) : book });
-    body = r === 'guide' ? guideView(S.route.parts[1], S.ui.guideQ) : r === 'food' ? V.foodView(ch) : r === 'progress' ? V.progressView(ch) : r === 'chat' ? V.chatView(ch) : r === 'notes' ? V.notesView(ch) : r === 'rank' ? V.rankView(ch) : r === 'me' ? V.meView(ch) : '';
+    body = r === 'look' ? V.lookView() : r === 'guide' ? guideView(S.route.parts[1], S.ui.guideQ) : r === 'food' ? V.foodView(ch) : r === 'progress' ? V.progressView(ch) : r === 'chat' ? V.chatView(ch) : r === 'notes' ? V.notesView(ch) : r === 'rank' ? V.rankView(ch) : r === 'me' ? V.meView(ch) : '';
   }
   const comp = r === 'chat' ? V.composer(ch) : '';
   if (comp) document.body.classList.add('has-composer');
@@ -193,10 +217,26 @@ function afterClientRender() {
   const d = derive(ch); const j = d.j;
   const key = 'pt-seen-' + ch.uid;
   let seen = null; try { seen = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { /* ignore */ }
+  // Appearance: save looks earned since last time (they're never taken away again)
+  const look = ch.profile.look || {};
+  const fresh = L.newlyEarned(j, look.got || []);
+  if (fresh.length) {
+    const firstTime = !Array.isArray(look.got);
+    const nl = L.cleanLook({ eq: look.eq || {}, got: [...(look.got || []), ...fresh] });
+    ch.profile = { ...ch.profile, look: nl };
+    D.fire(D.saveLook(ch, nl));
+    // existing clients get one explanation; a brand-new client's first unlock is just a toast (no pop-up mid-log)
+    if (firstTime && fresh.length >= 3) setTimeout(() => systemAlert({ title: 'Reward', big: `${fresh.length} look${fresh.length === 1 ? "" : "s"}`, text: `Your level, rank and titles now unlock new looks for the app: colours, backgrounds, frames, the calorie ring, titles and more. You've already earned ${fresh.length}, on top of the free starter looks. Open Profile → Appearance to mix your own.`, btn: 'Got it' }), 600);
+    else {
+      const names = fresh.map((id) => (L.itemById(id) || {}).name).filter(Boolean);
+      setTimeout(() => toast(`New look unlocked: ${names.slice(0, 2).join(', ')}${names.length > 2 ? ` +${names.length - 2} more` : ''}. Profile → Appearance`), 900);
+    }
+  }
   const now = { r: j.rankIndex, l: j.level, t: j.titles.filter((t) => t.unlocked).map((t) => t.id) };
   if (!seen) { try { localStorage.setItem(key, JSON.stringify(now)); } catch (e) { /* ignore */ } return; }
   if (now.r === seen.r && now.l === seen.l && now.t.length === seen.t.length) return;
   try { localStorage.setItem(key, JSON.stringify(now)); } catch (e) { /* ignore */ }
+  if (now.r > seen.r || now.l > seen.l) L.playFx('big');
   if (now.r > seen.r) {
     systemAlert({ title: 'Rank up', extraClass: 'rankup', bigHtml: `<div style="display:grid;justify-items:center;gap:8px">${rankBadge(j.rank.id, 'lg')}<div class="big c-blue">${esc(j.rank.name)}</div></div>`, text: `You have been promoted. New title: ${j.rank.title}.`, btn: 'Arise' });
     notify('Rank up!', `You are now ${j.rank.name}.`, 'rank');
@@ -219,6 +259,7 @@ function coachScreen() {
     if (comp) { document.body.classList.add('has-composer'); if ((S.coach.settings.quickReplies || []).length) document.body.classList.add('has-qr'); }
     return `${V.demoBar()}<div class="shell">${K.clientHeader(ch)}${K.clientTabs(ch.uid, tab, ch)}<main class="view" id="view">${K.clientTabView(ch, tab)}</main></div>${comp}${K.coachNav('clients')}`;
   }
+  if (r === 'look') return `${V.demoBar()}<div class="shell">${V.topbar({ title: 'Appearance', sub: 'Every look is open to you', left: backBtn(S.ui.lookFrom, 'settings') })}<main class="view" id="view">${V.lookView()}</main></div>${K.coachNav('settings')}`;
   if (r === 'guide') return `${V.demoBar()}<div class="shell">${V.topbar({ title: 'Food guide', sub: 'What your clients see', left: guideBack('settings') })}<main class="view" id="view">${guideView(S.route.parts[1], S.ui.guideQ)}</main></div>${K.coachNav('settings')}`;
   const body = r === 'inbox' ? K.inboxView() : r === 'settings' ? K.settingsView() : K.rosterView();
   const title = { clients: 'Clients', inbox: 'Inbox', settings: 'Settings' }[r];

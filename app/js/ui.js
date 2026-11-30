@@ -11,6 +11,8 @@ export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
 const P = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
 export const I = {
+  lock: P('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+  palette: P('<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.7-.8 1.7-1.6 0-1.3-1-1.5-1-2.6 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4-4-7.2-9-7.2z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/>'),
   book: P('<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 7h6M9 10.5h4"/>'),
   home: P('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>'),
   food: P('<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M8 7c0-2 2-2 2-4M12 7c0-2 2-2 2-4M16 7c0-2 2-2 2-4"/>'),
@@ -210,10 +212,23 @@ export function systemAlert({ tone = 'blue', title = 'Notification', big = '', t
   setTimeout(() => d.querySelector('button')?.focus(), 50);
 }
 
-export function rankBadge(id, size = '') {
-  return `<span class="rankb ${size} rk-${esc(id)}" aria-label="Rank ${esc(id)}"><svg viewBox="0 0 52 52" aria-hidden="true">
-    <polygon points="26,2 48,14 48,38 26,50 4,38 4,14" fill="rgba(4,10,24,.85)" stroke="currentColor" stroke-width="2"/>
-    <polygon points="26,7 43.5,17 43.5,35 26,45 8.5,35 8.5,17" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="1"/></svg>
+// Rank emblem shapes (1.6 Appearance). The rank's colour and letter never change; only the outline.
+const EMBLEMS = {
+  hex: ['<polygon points="26,2 48,14 48,38 26,50 4,38 4,14"', '<polygon points="26,7 43.5,17 43.5,35 26,45 8.5,35 8.5,17"'],
+  shield: ['<path d="M26 2 L47 9 V25 C47 37 38 45.5 26 50 C14 45.5 5 37 5 25 V9 Z"', '<path d="M26 7 L42.5 12.5 V25 C42.5 34.5 35.5 41 26 44.8 C16.5 41 9.5 34.5 9.5 25 V12.5 Z"'],
+  diamond: ['<polygon points="26,1 51,26 26,51 1,26"', '<polygon points="26,7.5 44.5,26 26,44.5 7.5,26"'],
+  star: ['<polygon points="26,1 31.5,12.5 44,8 39.5,20.5 51,26 39.5,31.5 44,44 31.5,39.5 26,51 20.5,39.5 8,44 12.5,31.5 1,26 12.5,20.5 8,8 20.5,12.5"', '<circle cx="26" cy="26" r="13.5"'],
+  crown: ['<polygon points="4,16 15,24 26,6 37,24 48,16 45,47 7,47"', '<polygon points="10,26 16,30 26,15 36,30 42,26 40.5,42 11.5,42"'],
+  seal: ['<circle cx="26" cy="26" r="24"', '<circle cx="26" cy="26" r="19" stroke-dasharray="2 3"'],
+};
+let emblemShape = 'hex';
+/** Set by the app from the equipped appearance before each render. */
+export function setEmblem(shape) { emblemShape = EMBLEMS[shape] ? shape : 'hex'; }
+export function rankBadge(id, size = '', shape = emblemShape) {
+  const [outer, inner] = EMBLEMS[shape] || EMBLEMS.hex;
+  return `<span class="rankb ${size} rk-${esc(id)} em-${shape}" aria-label="Rank ${esc(id)}"><svg viewBox="0 0 52 52" aria-hidden="true">
+    ${outer} fill="rgba(4,10,24,.85)" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+    ${inner} fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="1"/></svg>
     <b>${esc(id === 'N' ? 'N' : id)}</b></span>`;
 }
 

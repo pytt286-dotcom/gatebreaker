@@ -7,7 +7,7 @@ import { CONFIG } from './config.js';
 import { S, rerender, derive } from './state.js';
 import { I, esc, fmtN, fmtKg, signed, fmtDate, ago, toast, sheet, confirmBox, rankBadge, $, $$ } from './ui.js';
 import * as D from './data.js';
-import { ACTIONS, INPUTS, gauge, foodView, progressView, chatView, notesView, topbar, nav, unreadFor, macroRow, kcalSection, themeCard, pushPrefs, notifState } from './views.js';
+import { ACTIONS, INPUTS, gauge, foodView, progressView, chatView, notesView, topbar, nav, unreadFor, macroRow, kcalSection, pushPrefs, notifState } from './views.js';
 import { coachTheme } from './theme.js';
 
 export function coachNav(active) {
@@ -158,7 +158,9 @@ export function settingsView() {
   <section class="win" aria-label="Food guide"><div class="win-h"><span class="tag">Food guide</span></div>
     <p class="dim small" style="margin:0 0 10px">The guide your clients see: what to eat for protein, carbs, fat and fibre, food groups, bloating (FODMAP), blood sugar (GI) and salt. Clients open it from the Guide button in their Food log, from Profile, or by tapping a nutrient.</p>
     <a class="btn block" href="#guide">${I.book} Open the food guide</a></section>
-  ${themeCard(coachTheme())}
+  <section class="win" aria-label="Appearance"><div class="win-h"><span class="tag">Appearance</span></div>
+    <p class="dim small" style="margin:0 0 10px">Colours, backgrounds, frames, the calorie ring and more. Clients unlock these by levelling up, ranking up and earning titles; you can use all of them (saved on this device).</p>
+    <a class="btn block" href="#look">${I.palette} Open Appearance</a></section>
   <section class="win"><div class="win-h"><span class="tag">Alerts</span></div>
     <p style="margin:0 0 10px">${notifState() === 'granted' ? 'Phone alerts are on for this device.' : notifState() === 'install' ? 'On iPhone, add the app to your Home Screen first to get alerts.' : notifState() === 'denied' ? 'Alerts are blocked for this app in your phone settings.' : 'Get a phone alert when clients message you.'}</p>
     ${notifState() === 'default' ? '<button class="btn primary block" data-act="notif-on">Turn on alerts</button>' : notifState() === 'install' ? '<button class="btn block" data-act="install-guide">Show me how</button>' : ''}

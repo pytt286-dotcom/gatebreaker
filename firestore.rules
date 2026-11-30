@@ -31,7 +31,13 @@ service cloud.firestore {
            == get(/databases/$(database)/documents/coachPrivate/settings).data.inviteCode.upper();
     }
     function profileOk() {
-      return data().name is string && data().name.size() > 0 && data().name.size() <= 60;
+      return data().name is string && data().name.size() > 0 && data().name.size() <= 60 && lookOk();
+    }
+    // Appearance (1.6): only looks, and small. The app ignores anything it doesn't know.
+    function lookOk() {
+      return !('look' in data()) || (data().look is map && data().look.keys().hasOnly(['eq', 'got'])
+        && data().look.get('eq', {}) is map && data().look.get('eq', {}).size() <= 12
+        && data().look.get('got', []) is list && data().look.get('got', []).size() <= 150);
     }
     function photoOk() {
       return data().data is string && data().data.size() < 1000000

@@ -15,6 +15,12 @@
   } catch (e) { /* ignore */ }
   try {
     var t = localStorage.getItem('pt-theme');
-    if (t && /^(blue|rose|violet|silver)$/.test(t)) document.documentElement.setAttribute('data-theme', t);
+    if (t && /^(blue|rose|violet|silver|frost|abyss|nebula|sakura|monarch|eclipse|obsidian)$/.test(t)) document.documentElement.setAttribute('data-theme', t);
   } catch (e) { /* storage blocked: default theme */ }
+  // 1.6: equipped appearance parts (background, frame, bars, effect) from the last visit
+  try {
+    var look = JSON.parse(localStorage.getItem('pt-look') || '{}');
+    var attrs = { bg: 'data-bg', frame: 'data-frame', bar: 'data-bar', fx: 'data-fx' };
+    for (var k in attrs) if (look && typeof look[k] === 'string' && /^[a-z]{2,12}$/.test(look[k])) document.documentElement.setAttribute(attrs[k], look[k]);
+  } catch (e) { /* ignore */ }
 })();

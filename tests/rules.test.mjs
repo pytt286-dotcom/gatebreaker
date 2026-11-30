@@ -133,6 +133,11 @@ await t('coach saves his push token', assertSucceeds(setDoc(doc(coach, 'coachPri
 await t('alice CANNOT read coach push token', assertFails(getDoc(doc(A, 'coachPrivate/push'))));
 await t('alice CANNOT write the notifier state', assertFails(setDoc(doc(A, 'pushState/run'), { last: {} })));
 await t('alice saves her colour theme', assertSucceeds(updateDoc(doc(A, 'clients/alice'), { theme: 'rose' })));
+await t('alice saves her appearance', assertSucceeds(updateDoc(doc(A, 'clients/alice'), { look: { eq: { ring: 'thin', bg: 'stars' }, got: ['ring:thin', 'bg:stars'] } })));
+await t('appearance cannot carry other data', assertFails(updateDoc(doc(A, 'clients/alice'), { look: { eq: {}, got: [], junk: 'x' } })));
+await t('appearance list cannot be huge', assertFails(updateDoc(doc(A, 'clients/alice'), { look: { eq: {}, got: Array.from({ length: 500 }, (_, i) => 'x' + i) } })));
+await t('appearance must be a map', assertFails(updateDoc(doc(A, 'clients/alice'), { look: 'x'.repeat(5000) })));
+await t('bob cannot change alice\'s appearance', assertFails(updateDoc(doc(B, 'clients/alice'), { look: { eq: {}, got: [] } })));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 await env.cleanup();

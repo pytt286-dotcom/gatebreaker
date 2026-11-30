@@ -10,6 +10,8 @@ import { THEMES, themeFor, applyTheme } from './theme.js';
 import * as D from './data.js';
 import { searchFoods } from './foods.js';
 import { foodTags } from './guide.js';
+import * as L from './looks.js';
+import { coachTheme, setCoachTheme } from './theme.js';
 
 export const ACTIONS = {};
 export const INPUTS = {};
@@ -37,8 +39,9 @@ export function clientNav(active) {
   const unread = ch ? unreadFor(ch) : 0;
   const d = ch && derive(ch);
   // 1.5: five clear tabs. Chat + Notes live together under "Coach"; profile, rank and settings under "Me".
-  const tab = { notes: 'chat', rank: 'me', guide: 'food' }[active] || active;
-  return nav([['home', 'Status', 'home'], ['food', 'Food', 'food'], ['progress', 'Progress', 'chart', d ? d.due.length : 0], ['chat', 'Coach', 'chat', unread], ['me', 'Profile', 'user']], tab);
+  const tab = { notes: 'chat', rank: 'me', guide: 'food', look: 'me' }[active] || active;
+  const fresh = ch && ch.profile ? L.unseen(ch.uid, (ch.profile.look || {}).got).length : 0; // new looks not opened yet
+  return nav([['home', 'Status', 'home'], ['food', 'Food', 'food'], ['progress', 'Progress', 'chart', d ? d.due.length : 0], ['chat', 'Coach', 'chat', unread], ['me', 'Profile', 'user', fresh]], tab);
 }
 /** Chat | Notes switch at the top of the client's Coach tab. */
 export function coachSubnav(cur) {
@@ -64,13 +67,16 @@ const LV_TEXT = {
   p5: () => '<b>[Critical]</b> 5% of today\'s calories left. You are almost at your limit.',
   over: (b) => `<b>[Limit exceeded]</b> ${fmtN(-b.left)} kcal over. Keep logging honestly, it still earns XP.`,
 };
-export function gauge(bud, { small = false } = {}) {
+export function gauge(bud, { small = false, ring = (S.lookNow && S.lookNow.ring) || 'classic' } = {}) {
   const r = 88, Cc = 2 * Math.PI * r;
   const leftFrac = bud.target > 0 ? Math.max(0, Math.min(1, bud.left / bud.target)) : 0;
   const off = bud.level === 'over' ? 0 : Cc * (1 - leftFrac);
-  return `<div class="gauge lv-${bud.level}" ${small ? 'style="width:min(56vw,200px)"' : ''}>
-    <svg viewBox="0 0 200 200" aria-hidden="true"><circle class="trk" cx="100" cy="100" r="${r}" fill="none" stroke-width="12"/>
-    <circle class="bar" cx="100" cy="100" r="${r}" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-dasharray="${Cc.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/></svg>
+  // ring style (Appearance) changes only the shape; the colour still comes from lv-* (amber/red warnings)
+  return `<div class="gauge lv-${bud.level} rg-${esc(ring)}" ${small ? 'style="width:min(56vw,200px)"' : ''}>
+    <svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="gg-ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--acc)"/><stop offset="1" style="stop-color:var(--alt)"/></linearGradient></defs>
+    ${ring === 'double' ? '<circle class="outer" cx="100" cy="100" r="99" fill="none" stroke-width="1.5"/>' : ''}<circle class="trk" cx="100" cy="100" r="${r}" fill="none" stroke-width="12"/>
+    <circle class="bar" cx="100" cy="100" r="${r}" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-dasharray="${Cc.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/>
+    ${ring === 'segments' ? `<circle class="seg" cx="100" cy="100" r="${r}" fill="none" stroke-width="16" stroke-dasharray="2.2 ${(Cc / 40 - 2.2).toFixed(2)}"/>` : ''}</svg>
     <div class="mid"><span class="lbl">${bud.level === 'over' ? 'Over by' : 'kcal left'}</span>
     <span class="big num">${fmtN(Math.abs(bud.left))}</span>
     <span class="dim small">of ${fmtN(bud.target)} kcal limit · ${Math.max(0, Math.round(bud.pctLeft))}% left</span></div></div>`;
@@ -159,6 +165,141 @@ function guideCard() {
 }
 ACTIONS['guide-dismiss'] = () => { try { localStorage.setItem('pt-guide-seen', '1'); } catch (e) { /* ignore */ } rerender(); };
 ACTIONS['guide-open'] = () => { try { localStorage.setItem('pt-guide-seen', '1'); } catch (e) { /* ignore */ } location.hash = 'guide'; };
+
+// ---------------------------------------------------------------------------
+// Appearance (1.6): levels, ranks and titles unlock looks to mix and match
+// ---------------------------------------------------------------------------
+/** The signed-in person's name in their equipped name style, with their title. */
+export function nameHtml(name) {
+  const eq = S.lookNow || L.DEFAULTS;
+  const t = L.titleText(eq);
+  return `<span class="nm nm-${esc(eq.name || 'plain')}">${esc(name)}</span>${t ? `<span class="ttl">${esc(t)}</span>` : ''}`;
+}
+function lookCounts(j, got, coach) {
+  const n = L.ITEMS.filter((i) => L.isUnlocked(i, j, got, coach)).length;
+  return { n, of: L.ITEMS.length };
+}
+export function appearanceRow(ch, j) {
+  const got = (ch.profile.look || {}).got || [];
+  const fresh = L.unseen(ch.uid, got).length;
+  const { n, of } = lookCounts(j, got, false);
+  return `<a class="linkrow" href="#look">${I.palette}<span class="grow">Appearance${fresh ? ` <span class="badge" style="position:static;margin-left:4px">${fresh} new</span>` : ''}<small>Colours, backgrounds, frames, ring, titles · ${n} of ${of} unlocked</small></span><span class="chev">${I.right}</span></a>`;
+}
+/** What the next rewards are (for the Rank screen). */
+export function rewardsSection(ch, j) {
+  const got = (ch.profile.look || {}).got || [];
+  const next = L.nextRewards(j, got, 4);
+  const { n, of } = lookCounts(j, got, false);
+  return `<section class="win" aria-label="Rewards"><div class="win-h"><span class="tag">Rewards</span><span class="grow"></span><span class="dim small">${n} / ${of} looks</span></div>
+    <p class="dim small" style="margin:0 0 8px">Levels, ranks and titles unlock new looks for the app. They only change how it looks.</p>
+    ${next.length ? next.map((i) => `<div class="quest"><span class="lthumb sm">${thumb(i, j)}</span><div class="t"><b>${esc(i.name)}</b><small>${esc(slotName(i.slot))} · ${esc(L.needText(i.need))}</small></div>${i.need.lv || i.need.rank ? `<span class="v num small">${Math.round(L.needProgress(i.need, j) * 100)}%</span>` : ''}</div>`).join('') : '<p style="margin:0">Every look is unlocked. Legendary.</p>'}
+    <a class="btn block" href="#look" style="margin-top:10px">Open Appearance</a></section>`;
+}
+const slotName = (id) => (L.SLOTS.find((x) => x.id === id) || {}).name || id;
+/** Small picture of a look for its tile. */
+function thumb(i, j) {
+  const v = esc(i.v);
+  switch (i.slot) {
+    case 'theme': case 'bg': return `<span class="sw" style="background:${i.sw}"></span>`;
+    case 'frame': return `<span class="fthumb f-${v}"><i></i></span>`;
+    case 'ring': return `<span class="rthumb rg-${v} lv-ok"><svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="gg-t-${v}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--acc)"/><stop offset="1" style="stop-color:var(--alt)"/></linearGradient></defs>${i.v === 'double' ? '<circle class="outer" cx="100" cy="100" r="99" fill="none" stroke-width="1.5"/>' : ''}<circle class="trk" cx="100" cy="100" r="88" fill="none" stroke-width="12"/><circle class="bar" cx="100" cy="100" r="88" fill="none" stroke="${i.v === 'gradient' ? `url(#gg-t-${v})` : 'currentColor'}" stroke-width="12" stroke-linecap="round" stroke-dasharray="552.9" stroke-dashoffset="170"/>${i.v === 'segments' ? '<circle class="seg" cx="100" cy="100" r="88" fill="none" stroke-width="16" stroke-dasharray="2.2 11.62"/>' : ''}</svg></span>`;
+    case 'bar': return `<span class="meter xp bthumb b-${v}"><i style="width:68%"></i></span>`;
+    case 'emblem': return rankBadge(j ? j.rank.id : 'S', 'sm', i.v);
+    case 'name': return `<span class="nm nm-${v}">Aa</span>`;
+    case 'title': return i.v === 'none' ? '<span class="dim small">Nothing next to your name</span>' : `<span class="ttl">${esc(i.name)}</span>`;
+    case 'fx': return `<span class="fxthumb ft-${v}">${i.v === 'none' ? '—' : '<i></i><i></i><i></i><i></i><i></i><i></i>'}</span>`;
+    default: return '';
+  }
+}
+export function lookView() {
+  const coach = !!(S.user && S.user.isCoach);
+  const ch = S.ch;
+  let j = null, got = [], saved;
+  if (coach) saved = L.equipped(L.coachLook(), coachTheme(), null, true);
+  else {
+    if (!needs(ch)) return loading();
+    j = derive(ch).j; got = (ch.profile.look || {}).got || [];
+    saved = L.equipped(ch.profile.look, themeFor(ch.profile), j);
+  }
+  const slot = L.SLOTS.find((x) => x.id === S.ui.lookSlot) ? S.ui.lookSlot : 'theme';
+  const fresh = coach ? [] : (S.ui.lookFresh || []);
+  const items = L.ITEMS.filter((i) => i.slot === slot);
+  const { n, of } = lookCounts(j, got, coach);
+  const next = coach ? [] : L.nextRewards(j, got, 1);
+  const tryIt = S.ui.tryOn ? L.itemById(S.ui.tryOn) : null;
+  const now = S.lookNow || saved;
+  const sample = { level: 'ok', left: 1180, target: 1800, pctLeft: 66 };
+  const nm = coach ? ((S.coachCard && S.coachCard.name) || 'Coach') : ch.profile.name;
+  const prevRank = j ? j.rank.id : 'S';
+  return `
+  ${tryIt ? `<div class="trybar" role="status"><span class="grow">Trying on <b>${esc(tryIt.name)}</b>. ${esc(L.needText(tryIt.need))} to keep it.</span><button class="btn sm" data-act="look-tryoff">Stop</button></div>` : ''}
+  <section class="win lookprev" aria-label="Preview">
+    <div class="row" style="gap:12px;align-items:center">${rankBadge(prevRank)}<div class="grow" style="display:grid;gap:4px"><b class="h-name">${nameHtml(nm)}</b>
+      <div class="row" style="gap:8px"><span class="small num c-blue">Lv ${j ? j.level : 50}</span><div class="meter xp grow" style="height:6px"><i style="width:62%"></i></div></div></div></div>
+    <div class="row" style="gap:14px;margin-top:12px;align-items:center">${gauge(sample, { ring: now.ring }).replace('class="gauge', 'class="gauge mini')}
+      <div class="grow" style="display:grid;gap:8px"><div class="small dim">This is how your app looks${tryIt ? ' with the part you are trying on' : ''}.</div>
+      <div class="meter"><i style="width:45%"></i></div><div class="small">${n} of ${of} looks unlocked${next.length ? `<br><span class="dim">Next: ${esc(next[0].name)} (${esc(L.needText(next[0].need).replace(/^Reach /, ''))})</span>` : ''}</div></div></div>
+  </section>
+  <nav class="chips lslots" aria-label="Parts">${L.SLOTS.map((x) => {
+    const nNew = fresh.filter((id) => id.startsWith(x.id + ':')).length;
+    return `<button type="button" class="chip ${x.id === slot ? 'on' : ''}" data-act="look-slot" data-s="${x.id}" ${x.id === slot ? 'aria-current="true"' : ''}>${esc(x.name)}${nNew ? ` <span class="badge" style="position:static">${nNew}</span>` : ''}</button>`;
+  }).join('')}</nav>
+  <section class="win" aria-label="${esc(slotName(slot))}"><div class="win-h"><span class="tag">${esc(slotName(slot))}</span></div>
+    <p class="dim small" style="margin:-6px 0 12px">${esc((L.SLOTS.find((x) => x.id === slot) || {}).desc || '')}</p>
+    <div class="ltiles">${items.map((i) => {
+      const un = L.isUnlocked(i, j, got, coach), on = saved[slot] === i.v, trying = tryIt && tryIt.id === i.id, isNew = fresh.includes(i.id);
+      const prog = !un && (i.need.lv || i.need.rank) ? L.needProgress(i.need, j) : null;
+      const tt = i.slot === 'title';
+      return `<button type="button" class="ltile ${tt ? 'ttile' : ''} ${on ? 'on' : ''} ${un ? '' : 'locked'} ${trying ? 'try' : ''}" data-act="look-pick" data-id="${esc(i.id)}" aria-pressed="${on}" aria-label="${esc(i.name)}">
+        <span class="lthumb">${thumb(i, j)}</span>${tt ? '' : `<b>${esc(i.name)}</b>`}
+        <span class="lstate">${on ? `${I.check} Equipped` : un ? (isNew ? '<span class="c-green">New</span> · tap to equip' : 'Tap to equip') : `${I.lock}${esc(L.needText(i.need))}`}</span>
+        ${prog !== null ? `<span class="meter" style="height:4px"><i style="width:${(prog * 100).toFixed(0)}%"></i></span>` : ''}
+        ${i.desc ? `<span class="ldesc">${esc(i.desc)}</span>` : ''}</button>`;
+    }).join('')}</div>
+    <p class="dim small" style="margin:12px 0 0">${coach ? 'As the coach you can use every look. Clients unlock them by levelling up, ranking up and earning titles.' : 'Tap a locked look to try it on. Looks you earn stay yours, and none of them change how the app works.'}</p>
+  </section>
+  <button class="btn ghost block" data-act="look-reset">Back to the default look</button>`;
+}
+ACTIONS['look-slot'] = (el) => { S.ui.lookSlot = el.dataset.s; S.ui.tryOn = null; rerender(); };
+ACTIONS['look-tryoff'] = () => { S.ui.tryOn = null; rerender(); };
+ACTIONS['look-pick'] = (el) => {
+  const it = L.itemById(el.dataset.id); if (!it) return;
+  const coach = !!(S.user && S.user.isCoach), ch = S.ch;
+  const j = coach ? null : derive(ch).j;
+  const got = coach ? [] : ((ch.profile.look || {}).got || []);
+  if (!L.isUnlocked(it, j, got, coach)) { // locked: try it on (or stop trying)
+    S.ui.tryOn = S.ui.tryOn === it.id ? null : it.id; rerender();
+    if (S.ui.tryOn && it.slot === 'fx') setTimeout(() => L.playFx('big'), 50);
+    return;
+  }
+  S.ui.tryOn = null;
+  equipLook(it.slot, it.v);
+  if (it.slot === 'fx') setTimeout(() => L.playFx('big'), 50);
+};
+function equipLook(slot, v) {
+  const coach = !!(S.user && S.user.isCoach), ch = S.ch;
+  if (slot === 'theme') {
+    if (coach) { setCoachTheme(v); rerender(); return; }
+    applyTheme(v); ch.profile = { ...ch.profile, theme: v }; rerender(); D.fire(D.saveTheme(ch, v)); return;
+  }
+  if (coach) { const cur = L.coachLook() || {}; L.saveCoachLook({ ...cur, eq: { ...(cur.eq || {}), [slot]: v } }); rerender(); return; }
+  const cur = ch.profile.look || {};
+  const look = L.cleanLook({ eq: { ...L.equipped(cur, themeFor(ch.profile), derive(ch).j), [slot]: v }, got: cur.got || [] });
+  delete look.eq.theme;
+  ch.profile = { ...ch.profile, look }; rerender();
+  D.fire(D.saveLook(ch, look));
+}
+ACTIONS['look-reset'] = async () => {
+  if (!(await confirmBox('Go back to the default look? Everything you unlocked stays unlocked.', { ok: 'Reset look', title: 'Default look' }))) return;
+  const coach = !!(S.user && S.user.isCoach), ch = S.ch;
+  S.ui.tryOn = null;
+  if (coach) { L.saveCoachLook({ eq: {} }); setCoachTheme('blue'); rerender(); return; }
+  const look = L.cleanLook({ eq: {}, got: (ch.profile.look || {}).got || [] });
+  const t = themeFor({ sex: ch.profile.sex });
+  applyTheme(t);
+  ch.profile = { ...ch.profile, look, theme: t }; rerender();
+  D.fire(D.saveLook(ch, look)); D.fire(D.saveTheme(ch, t));
+};
 
 function notifCard() {
   let dismissed = false; try { dismissed = localStorage.getItem('pt-notif-dismiss') === '1'; } catch (e) { /* ignore */ }
@@ -260,6 +401,7 @@ ACTIONS['copy-meal'] = async (el) => {
   const res = await D.saveFoods(ch, date, src.map((e) => { const c = { ...e }; delete c.ph; delete c.at; delete c.by; delete c.estBy; return c; }));
   D.fire(res.p);
   toast(`Repeated ${src.length} item${src.length > 1 ? 's' : ''} from yesterday`);
+  if (ch.role === 'client') L.playFx();
   if (date === S.today && ch.role === 'client' && S.onKcalChange) S.onKcalChange(ch, res.before, res.after);
 };
 ACTIONS['view-photo'] = async (el) => openPhoto(S.ch, el.dataset.ph, el.dataset.title, el.dataset.sub);
@@ -431,6 +573,7 @@ export function foodSheet(ch, date, id, meal) {
         api.close();
         D.fire(res.p, old ? (estFor ? `Estimate saved. ${ch.profile.name || 'Your client'} will see it.` : 'Saved') : null);
         if (!old) toast(f.ask ? `${entry.name} logged · ${coachName()} will estimate the calories` : `${entry.name} · ${fmtN(entry.kcal)} kcal logged`);
+        if (!old && ch.role === 'client') L.playFx();
         if (estFor || (f.ask && !(old && old.est))) D.queuePush(ch, estFor ? 'est-done' : 'est-req', { date });
         if (date === S.today && ch.role === 'client' && S.onKcalChange) S.onKcalChange(ch, res.before, res.after);
       };
@@ -1023,6 +1166,7 @@ export function rankView(ch) {
       return `<div style="margin-bottom:10px"><div class="row"><span class="grow">${r.done ? `<span class="c-green">${esc(r.label)}</span>` : esc(r.label)}</span><span class="num small">${r.key === 'goal' ? pct(r.have) : r.have} / ${r.key === 'goal' ? pct(r.need) : r.need}</span></div><div class="meter" style="margin-top:4px"><i style="width:${(f * 100).toFixed(1)}%"></i></div></div>`;
     }).join('')}` : '<p style="margin:0">You have reached the highest rank. Legendary.</p>'}
   </section>
+  ${rewardsSection(ch, j)}
   <section class="win" aria-label="Titles"><div class="win-h"><span class="tag">Titles</span><span class="grow"></span><span class="dim small">${j.titles.filter((t) => t.unlocked).length} / ${j.titles.length}</span></div>
     <div class="titles">${j.titles.map((t) => `<div class="${t.unlocked ? 'on' : ''}"><b>${esc(t.name)}</b>${esc(t.desc)}</div>`).join('')}</div></section>
   <section class="win" aria-label="Ranks"><div class="win-h"><span class="tag">Ranks</span></div>
@@ -1050,10 +1194,11 @@ export function meView(ch) {
   const modeText = { lose: 'Lose fat', maintain: 'Maintain', gain: 'Build muscle' }[p.mode || 'lose'];
   const j = d.j;
   return `
-  <section class="win" aria-label="You"><div class="mehero">${rankBadge(j.rank.id)}<div class="t"><b>${esc(p.name)}</b><span>${esc(j.rank.name)} · Lv ${j.level} · ${fmtKg(d.weight)}</span></div></div>
+  <section class="win" aria-label="You"><div class="mehero">${rankBadge(j.rank.id)}<div class="t"><b>${nameHtml(p.name)}</b><span>${esc(j.rank.name)} · Lv ${j.level} · ${fmtKg(d.weight)}</span></div></div>
     <div class="meter xp" style="margin-top:12px;height:6px"><i style="width:${(j.frac * 100).toFixed(1)}%"></i></div>
     <div style="margin-top:6px">
       <a class="linkrow" href="#rank">${I.bolt}<span class="grow">Hunter rank, titles and XP<small>${j.next ? `Next: ${esc(j.next.name)}` : 'Highest rank reached'}</small></span><span class="chev">${I.right}</span></a>
+      ${appearanceRow(ch, j)}
       <a class="linkrow" href="#guide">${I.book}<span class="grow">Food guide<small>What to eat, bloating (FODMAP), blood sugar, salt</small></span><span class="chev">${I.right}</span></a>
       <a class="linkrow" href="#notes">${I.notes}<span class="grow">Notes with ${esc(coachName())}<small>Meal ideas, plans and reminders</small></span><span class="chev">${I.right}</span></a>
     </div></section>
@@ -1070,7 +1215,7 @@ export function meView(ch) {
     <dl class="kv"><dt>Name</dt><dd>${esc(p.name)}</dd><dt>Sex</dt><dd>${p.sex === 'female' ? 'Female' : 'Male'}</dd><dt>Age</dt><dd>${ep.age ?? '–'}</dd>
     <dt>Height</dt><dd>${fmtN(p.heightCm)} cm</dd><dt>Current weight</dt><dd>${fmtKg(d.weight)}</dd>${p.bodyFat ? `<dt>Body fat</dt><dd>${fmtN(p.bodyFat, 1)}%</dd>` : ''}
     <dt>Activity</dt><dd>${esc(act ? act.label : '–')}</dd></dl></section>
-  ${themeCard(themeFor(p))}
+
   <section class="win"><div class="win-h"><span class="tag">Alerts</span></div>
     <p style="margin:0 0 10px">${ns === 'granted' ? 'Phone alerts are on. You will be warned at 30%, 20%, 10% and 5% calories left, and when you go over.' : ns === 'denied' ? 'Alerts are blocked for this app. Turn them on in your phone\'s settings for this site, then reopen the app.' : ns === 'install' ? 'On iPhone, add the app to your Home Screen to receive alerts.' : ns === 'unsupported' ? 'This browser can\'t show phone alerts. You will still see alerts inside the app.' : 'Turn on phone alerts for 30%, 20%, 10% and 5% calories left.'}</p>
     <div class="grid2">${ns === 'default' ? '<button class="btn primary" data-act="notif-on">Turn on</button>' : ns === 'granted' ? '<button class="btn" data-act="notif-test">Send a test</button>' : '<span></span>'}<button class="btn ghost" data-act="install-guide">Install app</button></div>

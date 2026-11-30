@@ -25,7 +25,8 @@ app/js/config.js        ONLY per-install file: firebase config + coachEmail + ve
 app/js/calc.js          ALL formulas (pure, unit-tested): TDEE, limits, alerts, schedules, forecast, XP/rank
 app/js/foods.js         built-in food list (Thai + common foods): kcal/protein/carbs/fat per 100 g, serving, fibre per 100 g. kcal = UPPER end of the usual range, protein and fibre = lower end (Pytt's rule)
 app/js/guide.js         Food guide content (9 topics: basics, protein, carbs, fat, fibre, food groups, bloating/FODMAP, blood sugar/GI, salt) + search + food tags. No imports (unit-tested in Node)
-app/js/theme.js         colour themes (Blue default, Rose default for female clients, Violet, Silver); theme-boot.js applies the saved theme before first paint
+app/js/theme.js         colour themes (Blue default, Rose default for female clients, Violet, Silver + 7 earned ones); applyTheme(id,{save:false}) for try-ons; theme-boot.js applies the saved theme AND saved look before first paint
+app/js/looks.js         Appearance rewards (1.6): catalogue of 74 looks in 9 parts, unlock rules, cleaning saved data, applyLook (data-bg/frame/bar/fx on <html>), effects. No imports (unit-tested in Node)
 app/js/state.js         shared state S, rerender(), derive(channel) → every number a screen needs
 app/js/data.js          Firestore paths, live subscriptions, every write (batched)
 app/js/views.js         client screens + shared screens (food, progress, chat, notes, rank, profile, onboarding)
@@ -48,7 +49,8 @@ plans/{uid}                       tracking basis + targets         read: coach +
   {metrics:[{id,label,unit,kind:'number'|'photo',freq:'off|daily|weekly|biweekly|everyN|monthly',weekday,n,dom}],
    anchor, targetOverride, floor, proteinPerKg, fatPct (0.15–0.45), fibreG (missing = automatic, 0 = no fibre target, 10–80 g), clearLow, clearHigh, archived, updatedAt}
 clients/{uid}                     profile {name,sex,dob,heightCm,startWeight,startDate,bodyFat,activity,mode,
-                                  deficit(+deficit/−surplus),goalWeight,goalDate,invite,createdAt,theme?}
+                                  deficit(+deficit/−surplus),goalWeight,goalDate,invite,createdAt,theme?,
+                                  look?{eq:{bg,frame,ring,bar,emblem,name,title,fx}, got:[item ids earned]}}  (colour stays in theme)
 clients/{uid}/days/{YYYY-MM-DD}   {entries:{id:{name,g?(absent = amount unknown),kcal,p?,c?,f?,fb?(fibre g),meal,k100?,p100?,c100?,f100?,fb100?,
                                   est?(true = waiting for coach estimate, counts 0 kcal),estBy?('coach'),ph?,at,by(who added it)}}}
 clients/{uid}/summary/{YYYY}      {days:{date:{k,p,c,f,fb,n,w(waiting for estimate),t(limit that day),e(TDEE that day)}}}  self-healing from day docs (fb missing on old days = 0)
@@ -65,7 +67,7 @@ clients/{uid}/status/{client|coach|chat}   read receipts, lastActive, last messa
 ```
 Year-chunked docs keep reads cheap (free tier: 50k reads/day). Coach roster uses collection-group reads on `status`, `summary`, `progress`.
 
-## 4. Security rules v3 (tested: 91 rule tests + 8 real-SDK privacy probes)
+## 4. Security rules v3 (tested: 96 rule tests + 8 real-SDK privacy probes)
 - Coach = the one email in the rules **and** `email_verified == true` (prevents someone registering the coach email first).
 - Client can only read and write `clients/{their uid}/…` and read `plans/{their uid}`. No client can list clients, run collection-group queries, read another channel, read the invite code or change their plan.
 - Joining needs the invite code (checked by the server, case-insensitive). Writing below `clients/{uid}` needs an existing profile.
@@ -104,11 +106,19 @@ Year-chunked docs keep reads cheap (free tier: 50k reads/day). Coach roster uses
 6. Bump `version` in `config.js`, add a CHANGELOG entry, push to `main` (auto-deploys; the workflow stamps the commit id into the service-worker cache name and `CONFIG.build`, so phones update on next open).
 
 ## 6a. Navigation and UI rules (1.5)
-- Client tabs: Status (`#home`) · Food (`#food`; Food guide `#guide` lives under it) · Progress (`#progress`) · Coach (`#chat` and `#notes`, switched by the `.subnav` in the header) · Profile (`#me`; Hunter rank `#rank` lives under it). `clientNav()` maps sub-screens to their tab. No icon-only navigation in headers.
-- Back buttons on sub-screens (`#rank`, `#guide`) return to where the screen was opened from (`S.ui.rankFrom`, `S.ui.guideFrom`).
+- Client tabs: Status (`#home`) · Food (`#food`; Food guide `#guide` lives under it) · Progress (`#progress`) · Coach (`#chat` and `#notes`, switched by the `.subnav` in the header) · Profile (`#me`; Hunter rank `#rank` and Appearance `#look` live under it). `clientNav()` maps sub-screens to their tab. No icon-only navigation in headers.
+- Back buttons on sub-screens (`#rank`, `#guide`) return to where the screen was opened from (`S.ui.rankFrom`, `S.ui.guideFrom`, `S.ui.lookFrom`).
 - Coach client tabs: 6 equal columns with icons (`.tabs`), all visible at 360px.
 - Card titles: `.win-h .tag` is a plain title with a coloured bar (no boxed glow). Status marks are rings (`.quest .ck`), never checkbox-looking. On/off settings use `.toggle` switches. Chart period chips stay on one row (`.ranges`). Long history lists show 3 with "Show all".
 - The `+` button adds `body.has-fab`, which reserves space so it never covers the last card. Sticky bars (`.savebar`) are solid.
+
+## 6c. Appearance rewards (1.6)
+- Item id = `part:value` (e.g. `ring:segments`). Requirements: `{lv}`, `{rank}` or `{title}`; none = free. `isUnlocked` = coach, or already in `got`, or requirement met now. **Never remove an id** from the catalogue (it would vanish from people's collections); retire looks by leaving them in.
+- `afterClientRender` adds newly earned ids to `got` (saved with `D.saveLook`). First time with ≥3 ids → one "Reward" message; otherwise a toast. Unseen ids → Profile tab badge (`pt-look-seen-<uid>` on the device).
+- `equipped()` falls back to the default for unknown or locked values, so bad saved data can only ever show the default look. `cleanLook()` always writes every part.
+- Rules for new looks: (1) never change numbers, macro colours or warning colours; amber/red gauge states must win over ring styles; (2) theme accents stay blue/violet/pink (unit test); (3) every look needs its CSS and a thumbnail (unit test checks); (4) effects respect Reduce motion; (5) add new theme ids to theme.js, theme-boot.js and styles.css.
+- Try-on: `S.ui.tryOn` (look screen only; cleared on leaving), theme try-on uses `applyTheme(id,{save:false})`.
+- Coach look lives on the coach's device (`pt-look-coach`, theme via `setCoachTheme`).
 
 ## 6b. Speed and updates (1.4)
 - The app opens from the copy stored by `sw.js` (no network wait). Measured: signed-out cold open with 150 ms latency per request 1.5 s → 0.27 s; with 600 ms (weak gym signal) 4.0 s → 0.3 s. Also works with no internet.
@@ -119,12 +129,12 @@ Year-chunked docs keep reads cheap (free tier: 50k reads/day). Coach roster uses
 
 ## 7. Regression checklist (all automated)
 ```
-node --test tests/calc.test.mjs tests/notifier.test.mjs tests/design.test.mjs   # formulas, notifier, food list, Food guide, macro-colour distances
+node --test tests/calc.test.mjs tests/notifier.test.mjs tests/design.test.mjs tests/looks.test.mjs   # formulas, notifier, food list, Food guide, macro-colour distances, Appearance catalogue
 npx firebase emulators:start --only firestore,auth   # then:
-node tests/rules.test.mjs                            # 91 security rules
+node tests/rules.test.mjs                            # 96 security rules
 cd app && python3 -m http.server 5173                # then:
-node tests/e2e-demo.mjs                              # 251 phone-size UI scenarios + 360px overflow + iPhone-app top-blur (L), fibre (M), Food guide (N), forecast periods (O), offline/updates/SHELL completeness (P), navigation/polish (Q)
-node tests/e2e-firebase.mjs                          # 42 real-backend scenarios incl. privacy probes, deletion, chat edits/reactions, estimates, fibre
+node tests/e2e-demo.mjs                              # 285 phone-size UI scenarios + 360px overflow + iPhone-app top-blur (L), fibre (M), Food guide (N), forecast periods (O), offline/updates/SHELL completeness (P), navigation/polish (Q), Appearance rewards (R)
+node tests/e2e-firebase.mjs                          # 43 real-backend scenarios incl. privacy probes, deletion, chat edits/reactions, estimates, fibre, saved looks
 ```
 
 ### Wording rules (keep the app clear for beginners)

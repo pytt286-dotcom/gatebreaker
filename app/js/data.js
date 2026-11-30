@@ -396,6 +396,11 @@ export function saveTheme(ch, theme) {
   if (!ch || ch.role !== 'client' || !ch.profile) return Promise.resolve();
   return st().merge(ch.base, { theme, updatedAt: Date.now() });
 }
+/** Appearance (1.6): equipped parts + every look ever earned. Saved on the profile like the theme. */
+export function saveLook(ch, look) {
+  if (!ch || ch.role !== 'client' || !ch.profile) return Promise.resolve();
+  return st().merge(ch.base, { look, updatedAt: Date.now() });
+}
 
 export function touchActive(ch) {
   if (!ch || ch.role !== 'client' || !ch.profile) return; // not a member until the profile exists

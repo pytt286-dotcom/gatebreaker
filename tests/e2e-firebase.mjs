@@ -129,9 +129,12 @@ await coach.click('.tabs a[href$="/food"]'); await wait(coach, 2000);
 await coach.locator('.fi.pending [data-act=edit-food]').click(); await wait(coach, 500);
 await coach.fill('#fs-k', '500'); await coach.click('#fs-save'); await wait(coach, 2500);
 ok((await A.locator('.fi', { hasText: 'Grandma curry' }).innerText()).includes('500'), "coach's estimate reaches the client");
-await A.goto(B + 'me'); await wait(A, 1500);
-await A.click('[data-act=set-theme][data-t=violet]'); await wait(A, 2000);
+await A.goto(B + 'look'); await wait(A, 1500);
+await A.click('[data-act=look-pick][data-id="theme:violet"]'); await wait(A, 1000);
+await A.click('[data-act=look-slot][data-s=frame]'); await A.click('[data-act=look-pick][data-id="frame:minimal"]'); await wait(A, 2000);
+await A.evaluate(() => localStorage.removeItem('pt-look')); await A.reload(); await wait(A, 3000);
 ok(await A.evaluate(() => document.documentElement.dataset.theme) === 'violet', 'theme saved to profile (rules allow it)');
+ok(await A.evaluate(() => document.documentElement.dataset.frame) === 'minimal', 'appearance saved to the profile on the server (rules allow it)');
 
 console.log('Client B — privacy through the real app');
 const Bp = await mk('[B]');
