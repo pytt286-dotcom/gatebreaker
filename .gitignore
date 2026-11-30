@@ -2,3 +2,6 @@ tests/node_modules/
 tests/shots/
 node_modules/
 _preview/
+
+# emulator logs
+*-debug.log
