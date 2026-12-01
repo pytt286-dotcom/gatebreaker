@@ -5,7 +5,8 @@
 // Written for beginners and for eating in Thailand. Every number here is from
 // the sources listed at the bottom (or from the app's own food list).
 // ============================================================================
-// no imports: this file is also loaded by the unit tests (Node), which have no screen
+// only pure imports: this file is also loaded by the unit tests (Node), which have no screen
+import { FOODS } from './foods.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /** The three goals (same keys as profile.mode). */
@@ -15,6 +16,22 @@ export const GOALS = [
   { id: 'gain', name: 'Build muscle', short: 'building muscle' },
 ];
 export const goalOf = (profile) => (profile && GOALS.some((g) => g.id === profile.mode) ? profile.mode : 'lose');
+
+// Satiety index (Holt et al. 1995): 240 kcal portions of 38 foods, fullness over 2 hours compared with white bread (= 100).
+export const SATIETY = [
+  ['Boiled potatoes', 323], ['Ling fish (white fish)', 225], ['Porridge (oatmeal)', 209], ['Oranges', 202], ['Apples', 197], ['Brown (wholemeal) pasta', 188],
+  ['Beef', 176], ['Baked beans', 168], ['Grapes', 162], ['Wholemeal bread', 157], ['Grain bread', 154], ['Popcorn', 154], ['All-Bran cereal', 151],
+  ['Eggs', 150], ['Cheese', 146], ['White rice', 138], ['Lentils', 133], ['Brown rice', 132], ['Honey Smacks cereal', 132], ['Crackers', 127],
+  ['Cookies', 120], ['White pasta', 119], ['Bananas', 118], ['Jellybeans', 118], ['Cornflakes', 118], ['Special K cereal', 116], ['French fries', 116],
+  ['Sustain cereal', 112], ['White bread', 100], ['Muesli', 100], ['Ice cream', 96], ['Potato crisps (chips)', 91], ['Yogurt', 88], ['Peanuts', 84],
+  ['Mars bar', 70], ['Doughnuts', 68], ['Cake', 65], ['Croissant', 47],
+];
+const DRINK = /\b(cola|soda|beer|wine|coffee|cappuccino|mocha|latte|tea|oliang|shake|smoothie|drink|juice|kombucha|whisky)\b|coconut water|^water\b|^milk,|soy milk/i;
+/** Every solid food in the app's list, ranked by how much food you get for 100 kcal (heavier = usually more filling). */
+export const FILL = FOODS.filter((f) => !DRINK.test(f[0]) && f[1] > 0)
+  .map((f) => ({ name: f[0], g: Math.round(10000 / f[1]), p: f[2], fb: f[6] || 0, kcal: f[1] }))
+  .sort((a, b) => b.g - a.g || a.name.localeCompare(b.name));
+const fillTag = (x) => [x.p * 4 / x.kcal >= 0.3 ? 'high protein' : '', x.fb >= 3 ? 'fibre' : ''].filter(Boolean).join(', ');
 
 // kinds: good = choose more · limit = easy to overdo · swap = easy swaps · tip = how to · info = facts
 // tier: main = the essentials everyone should read · extra = good to know
@@ -74,6 +91,9 @@ export const GUIDE = [
         'Fibre: vegetables, guava, oats, beans, riceberry rice, chia seeds.',
         'Water-rich food: clear soups (gaeng jued), fruit, salads, boiled potatoes, watermelon.',
         'Konjac (shirataki) noodles and rice: almost no calories, good to bulk up a bowl.',
+        'Vegetable soups: gaeng jued, tom jued, suki nam, kaeng som with fish.',
+        'Fruit: papaya, watermelon, dragon fruit, guava, orange, apple, pomelo, berries.',
+        'See "Satiety index" for every food ranked by fullness.',
         'These are the "secret" of diets that feel easy.',
       ] },
       { kind: 'tip', h: 'Habits that make it easier', items: [
@@ -81,6 +101,9 @@ export const GUIDE = [
         'Plan tomorrow\'s meals when you know your day will be busy.',
         'Sleep 7–9 hours: short sleep makes you hungrier the next day.',
         'Drink water through the day; thirst can feel like hunger.',
+        'Eat slowly and put the spoon down between bites: fullness takes about 20 minutes to arrive.',
+        'Keep easy snacks ready: boiled eggs, fruit, yogurt, edamame.',
+        'Use a smaller plate and bowl for rice.',
       ] },
     ],
   },
@@ -134,6 +157,11 @@ export const GUIDE = [
         'Greek yogurt or skyr (plain), cottage cheese, milk, high-protein milk.',
         'Firm tofu, tempeh, edamame, unsweetened soy milk.',
         'Salmon, mackerel, sardines: more fat, but healthy omega-3 fats.',
+        'Fish: tilapia (pla nil), sea bass (pla kapong), snapper, tuna steak, dory.',
+        'Seafood: scallops, crab, squid, octopus, mussels, clams.',
+        'Lean meat: chicken thigh without skin, turkey, pork tenderloin, beef sirloin or round.',
+        'Beans and grains: lentils, chickpeas, mung beans, red beans, quinoa.',
+        'Dairy: kefir, low-fat milk, mozzarella or cottage cheese, casein protein.',
         'Whey protein: handy, not required.',
       ] },
       { kind: 'good', h: 'Thai dishes high in protein', items: [
@@ -143,6 +171,10 @@ export const GUIDE = [
         'Tom yum goong, clear (nam sai); suki nam (soup sukiyaki) with extra egg.',
         'Khao man gai: ask for no skin and less rice.',
         'Kai toon (steamed egg) and kai jiew (omelette) made with less oil.',
+        'Gai tom nam jim (boiled chicken with dipping sauce), moo manao (lime pork).',
+        'Pla muek yang (grilled squid), goong pao (grilled prawns), hoy tod made with less oil.',
+        'Tom saep (spicy clear pork soup), kuay teow gai with extra chicken.',
+        'Pla tub tim nueng see ew (steamed fish in soy sauce), yum pla salmon.',
       ] },
       { kind: 'good', h: 'Quick protein snacks (about 20 g protein)', items: [
         '3 boiled eggs, or 2 eggs + a glass of milk.',
@@ -150,17 +182,26 @@ export const GUIDE = [
         'A ready-to-eat chicken breast pack from the convenience store.',
         'A can of tuna in water.',
         'A scoop of whey in water or milk.',
+        '200 g firm tofu, or 150 g edamame.',
+        'A tub of cottage cheese (200 g).',
+        'A 100 g chicken breast, grilled or boiled.',
+        '2 slices of wholemeal bread with 2 eggs.',
       ] },
       { kind: 'limit', h: 'Protein that comes with a lot of fat', items: [
         'Pork belly (moo sam chan), crispy pork (moo krob).',
         'Sausages (sai krok, hot dogs), bacon, fish and pork balls.',
         'Fried chicken and chicken skin.',
+        'Roast duck with skin (ped yang), Chinese sausage (kun chiang).',
+        'Moo yor, fish balls and meatballs with flour; salami and pepperoni.',
+        'Fatty minced pork in stir-fries and dumplings.',
         'Not banned: just count them, and keep portions small.',
       ] },
       { kind: 'tip', h: 'Tips', items: [
         'Start every meal with the protein.',
         'Plant protein: mix beans or tofu with rice over the day for a complete mix.',
         'Kidney disease? Ask your doctor before eating high protein.',
+        'Cheap, easy staples: eggs, canned tuna, chicken breast, tofu, Greek yogurt.',
+        'Cook protein in batches twice a week so it is ready when you are hungry.',
       ] },
     ],
   },
@@ -207,6 +248,10 @@ export const GUIDE = [
         'Whole fruit: guava, orange, papaya, banana, berries, dragon fruit, apple, pineapple.',
         'Beans, lentils, edamame, wholegrain bread, quinoa.',
         'Glass noodles (woon sen), rice vermicelli (khanom jeen) in soup.',
+        'Wholewheat pasta, soba or buckwheat noodles, barley, wholegrain bread with seeds.',
+        'Rolled or overnight oats, wholegrain crackers.',
+        'More fruit: pomelo, rose apple (chomphu), mango (a few slices), kiwi, pear, grapes.',
+        'Mung beans, red beans and chickpeas without syrup.',
       ] },
       { kind: 'limit', h: 'Easy to overdo', items: [
         'Sweet drinks: cha yen, bubble tea, soda, juice, sweet coffee.',
@@ -214,6 +259,9 @@ export const GUIDE = [
         'Big plates of rice or sticky rice.',
         'Fried rice and fried noodles (the oil adds up fast).',
         'Pastries, white bread, crackers, chips.',
+        'Thai desserts: khanom chan, thong yip, foi thong, sankaya, bua loy.',
+        'Thick toast with sweet toppings, Japanese and Korean bakery buns.',
+        'Instant noodles, fruit in syrup, dried mango, sweetened cereal and granola.',
       ] },
       { kind: 'swap', h: 'Easy swaps', items: [
         'Cha yen → less sweet, or unsweetened tea / black coffee.',
@@ -221,6 +269,9 @@ export const GUIDE = [
         'Two scoops of rice → one, plus more vegetables.',
         'Sticky rice → half the portion, or riceberry.',
         'Pad thai → yum woon sen or noodle soup.',
+        'White bread → wholemeal or grain bread.',
+        'Cornflakes or sweet cereal → oats with fruit.',
+        'Fried rice → plain rice with a stir-fried vegetable dish.',
       ] },
       { kind: 'tip', h: 'Tips', items: [
         'Put more of your carbs in the meals before and after training.',
@@ -274,6 +325,9 @@ export const GUIDE = [
         'Seeds: chia, flax, sesame, pumpkin seeds.',
         'Salmon, mackerel, sardines (omega-3 fats).',
         'Eggs; a few squares of dark chocolate (70%+) as a treat.',
+        'More nuts: walnuts, pistachios, macadamias, sunflower seeds.',
+        'Olives, tahini, a little sesame oil for flavour.',
+        'Avocado oil, peanut oil (measured).',
       ] },
       { kind: 'limit', h: 'Easy to overdo', items: [
         'Deep-fried food: gai tod, pla tod, spring rolls, fries.',
@@ -281,6 +335,9 @@ export const GUIDE = [
         'Pork belly, crispy pork, sausages, chicken skin.',
         'Roti, pastries, chips, cookies, butter, mayonnaise.',
         'Peanut butter and nuts eaten from the jar (300 kcal disappears fast).',
+        'Croissants, Danish pastries, puff pastry, creamy cakes.',
+        'Creamy dressings and dips, cheese sauce, carbonara.',
+        'Coconut desserts: khanom tuay, khanom krok, coconut ice cream.',
       ] },
       { kind: 'tip', h: 'Tips', items: [
         'Ask for "nam man noi" (less oil) on stir-fries.',
@@ -332,6 +389,10 @@ export const GUIDE = [
         'Riceberry and brown rice, oats, wholegrain bread, quinoa.',
         'Beans, lentils, edamame, tempeh, chickpeas.',
         'Nuts, chia and flax seeds, avocado, sweet potato, pumpkin.',
+        'Banana blossom, seaweed, cabbage, Brussels sprouts, bean sprouts, eggplant.',
+        'Passion fruit, raspberries, pomegranate, prunes.',
+        'Plain popcorn, wholewheat roti and pasta, barley.',
+        'Psyllium husk (a supplement) if you struggle to reach your target.',
       ] },
       { kind: 'good', h: 'Easy wins (from the app\'s food list)', items: [
         '1 guava (150 g): about 7 g.',
@@ -340,6 +401,10 @@ export const GUIDE = [
         'Edamame (100 g): about 5 g.',
         'Riceberry instead of white rice: about +2 g per plate.',
         '1 tablespoon of chia seeds (10 g): about 3 g.',
+        'Half an avocado (100 g): about 6.5 g.',
+        'A pear (180 g): about 5.5 g.',
+        'A plate of cooked lentils (200 g): about 15 g.',
+        'A bowl of plain popcorn (25 g): about 3.5 g.',
       ] },
       { kind: 'tip', h: 'Go slow', items: [
         'Add about 5 g a week, not 20 g overnight: a sudden jump causes gas and bloating.',
@@ -383,10 +448,12 @@ export const GUIDE = [
       { kind: 'good', h: 'Vegetables: half your plate', items: [
         'Very few calories, lots of fibre, vitamins and minerals. Eat many colours.',
         'Good picks: kana, broccoli, morning glory, long beans, cabbage, cucumber, tomato, carrot, mushrooms, eggplant, pumpkin.',
+        'More: bok choy, cauliflower, bell peppers, spinach, bean sprouts, baby corn, okra, bamboo shoots, zucchini, lettuce.',
         'Keep small: vegetables swimming in oil or coconut milk.',
       ] },
       { kind: 'good', h: 'Fruit: 2–3 servings a day', items: [
         'Whole fruit beats juice. Lighter picks: guava, papaya, orange, watermelon, berries, dragon fruit, pineapple, rose apple (chomphu).',
+        'Also good: pomelo, apple, pear, kiwi, mandarin, grapes, mangosteen, strawberries.',
         'Keep small: durian (about 165 kcal per 100 g), jackfruit, longan, dried fruit, fruit with sticky rice or syrup.',
       ] },
       { kind: 'good', h: 'Protein foods: some at every meal', items: [
@@ -399,6 +466,7 @@ export const GUIDE = [
       ] },
       { kind: 'good', h: 'Dairy and alternatives', items: [
         'Plain Greek yogurt, skyr, milk or low-fat milk, unsweetened soy milk: protein and calcium.',
+        'Also: kefir, cottage cheese, mozzarella, calcium-set tofu (a dairy-free calcium source).',
         'Keep small: sweetened milk drinks, condensed milk, lots of cheese.',
       ] },
       { kind: 'good', h: 'Fats and oils', items: [
@@ -469,6 +537,63 @@ export const GUIDE = [
         'Search the dish in the food list; if it\'s not there, ask your coach to estimate it with a photo.',
         'Extra oil or a sweet drink? Log them as separate foods.',
       ] },
+      { kind: 'good', h: 'Food courts, fast food and other cuisines', items: [
+        'Food court: khao man gai without skin, noodle soups, rice with one or two steamed or grilled dishes.',
+        'Japanese: sashimi, salmon or chicken teriyaki don (less rice), miso soup, edamame, onigiri.',
+        'Korean: bibimbap, kimchi soup, grilled meat with lots of vegetables (watch the fatty pork belly).',
+        'Vietnamese: pho, fresh spring rolls (not fried), bun cha with extra vegetables.',
+        'Burgers: grilled chicken over fried, skip the mayo and the large fries.',
+        'Sandwich shops: lean meat or tuna, wholegrain bread, lots of vegetables, light sauce.',
+      ] },
+    ],
+  },
+  {
+    id: 'satiety', tier: 'extra', title: 'Satiety index (fullness)', color: 'var(--acc)',
+    intro: 'The satiety index ranks foods by how full they keep you. In the original study, people ate the same 240 kcal of 38 different foods and rated their hunger for 2 hours; white bread scored 100. Boiled potatoes kept people about 3 times fuller than white bread, a croissant only half as full. Below that are all the solid foods in this app, ranked by how much food you get for 100 kcal.',
+    goals: {
+      lose: { why: 'Pick foods near the top of both lists: you eat more food, feel fuller and still eat fewer calories.', good: [
+        'Boiled potatoes, white fish, oats, oranges, apples, beef, eggs, beans, wholemeal bread and pasta.',
+        'Clear soups, salads, vegetables and fruit: lots of grams for few calories.',
+        'Lean protein at every meal: protein is the most filling nutrient.',
+        'Solid food over drinks: liquids fill you up for a much shorter time.',
+      ], easy: [
+        'Croissants, cake, doughnuts, chocolate bars, crisps: least filling per calorie.',
+        'Nuts, peanut butter and oils: healthy, but small amounts are many calories.',
+        'Sweet drinks and juice: calories without fullness.',
+      ] },
+      maintain: { why: 'Use the filling foods as the base of your meals, and fit the less filling favourites around them.', good: [
+        'Most meals built from the top half of the lists.',
+        'A treat from the bottom half after a filling meal, not instead of it.',
+        'Fruit as a snack instead of crackers or cookies.',
+      ], easy: [
+        'Grazing on low-satiety snacks between meals.',
+      ] },
+      gain: { why: 'When you struggle to eat enough, the less filling foods help you reach your calories.', good: [
+        'Foods lower in the ranking: rice, noodles, bread, granola, nuts, peanut butter, cheese, dried fruit.',
+        'Milk, smoothies and shakes: calories that don\'t fill you up for long.',
+        'Add oil, peanut butter or avocado to meals for easy extra calories.',
+      ], easy: [
+        'Filling up on potatoes, big salads and clear soups before the main course.',
+        'Huge portions of very lean fish and chicken breast if they stop you eating the rest.',
+      ] },
+    },
+    blocks: [
+      { kind: 'rank', h: 'Satiety index: 38 foods, measured (white bread = 100)', unit: '', rows: SATIETY, items: SATIETY.map(([n, v]) => `${n}: ${v}`) },
+      { kind: 'rank', h: 'Grams of food per 100 kcal: every solid food in the app', unit: ' g', show: 15,
+        rows: FILL.map((x) => [x.name, x.g, fillTag(x)]), items: FILL.map((x) => `${x.name}: ${x.g} g per 100 kcal${fillTag(x) ? ` (${fillTag(x)})` : ''}`) },
+      { kind: 'info', h: 'What makes a food filling', items: [
+        'Weight and water: in the study, the heavier the 240 kcal portion, the fuller people felt.',
+        'Protein: the most filling nutrient (fish, beef and eggs all scored high).',
+        'Fibre: oats, fruit, beans and wholegrains stay in the stomach longer.',
+        'Less fat and sugar: foods that are very tasty and rich (pastries, crisps, chocolate) scored lowest.',
+        'Solid beats liquid: the same calories as a drink fill you up for a much shorter time.',
+      ] },
+      { kind: 'tip', h: 'How to use it', items: [
+        'Start a meal with a clear soup, a salad or the protein.',
+        'Swap one low-satiety snack a day for fruit, eggs or yogurt.',
+        'The grams ranking is a guide, not a score: watery foods top it, but you still need protein and carbs for training.',
+        'Fullness is personal: notice which meals keep you full until the next one, and repeat them.',
+      ] },
     ],
   },
   {
@@ -508,6 +633,11 @@ export const GUIDE = [
         'A big bottle of beer (620 ml): about 260–280 kcal.',
         'A glass of wine (150 ml): about 120–130 kcal.',
         'A shot of 40% spirits (30 ml): about 65 kcal, before the mixer.',
+        'Fresh orange juice (250 ml): about 110 kcal.',
+        'Coconut water (330 ml): about 60–70 kcal.',
+        'Sweetened soy milk (250 ml): about 160 kcal.',
+        'Iced latte with milk, no sugar (400 ml): about 150–200 kcal.',
+        'Energy drink (250 ml): about 110–130 kcal.',
       ] },
       { kind: 'tip', h: 'If you drink alcohol', items: [
         'Eat a protein-rich meal first; alternate with water.',
@@ -547,6 +677,8 @@ export const GUIDE = [
         '"No added sugar" drinks made from juice: still high in sugar.',
         '"Partially hydrogenated" oils (trans fat).',
         'Sweeteners ending in "-itol" if they bloat you.',
+        'Ingredients are listed from most to least: sugar near the top means a sweet product.',
+        'Sugar has many names: glucose syrup, fructose, maltodextrin, cane sugar, honey, palm sugar.',
       ] },
     ],
   },
@@ -601,10 +733,12 @@ export const GUIDE = [
       { kind: 'good', h: 'Lower GI carbs', items: [
         'Beans, lentils, most whole fruit (apple, orange, guava), milk and yogurt.',
         'Glass noodles, pasta cooked firm, rolled oats, riceberry, brown rice.',
+        'Barley, quinoa, sweet potato (boiled), corn, grain bread with seeds, chickpeas.',
       ] },
       { kind: 'limit', h: 'High GI carbs', items: [
         'Jasmine and sticky rice, white bread, cornflakes, rice crackers, potato.',
         'Sweet drinks and sports drinks.',
+        'Instant oats, puffed rice, rice noodles, pretzels, baked potato.',
       ] },
       { kind: 'tip', h: 'Does it matter?', items: [
         'For fat loss, total calories matter far more than GI.',
@@ -627,11 +761,14 @@ export const GUIDE = [
         'Fish sauce, soy sauce, oyster sauce, seasoning powder, MSG-heavy broths.',
         'Instant noodles (most of the salt is in the soup), noodle soups.',
         'Pla ra, som tam poo plara, sausages, ham, pickles, chips.',
+        'Naem (fermented pork), dried shrimp, salted egg, salted fish, kimchi, miso soup.',
+        'Cheese, olives, soy sauce snacks, cup noodles, stock cubes.',
       ] },
       { kind: 'tip', h: 'Tips', items: [
         'Leave some of the soup in noodle soups.',
         'Taste before adding prik nam pla.',
         'After a salty day, don\'t panic at the scale: watch the weekly trend.',
+        'Flavour with lime, chilli, herbs, garlic and pepper instead of more sauce.',
       ] },
     ],
   },
@@ -644,7 +781,7 @@ export const SOURCES = [
   ['Thai FDA: Thai RDI (fibre 25 g, sodium 2,000 mg) and nutrition labels', 'https://www.fda.moph.go.th'],
   ['Glycemic index of jasmine rice (Int J Food Sci Nutr, 2014)', 'https://pubmed.ncbi.nlm.nih.gov/24438213/'],
   ['Sodium intake in Thailand (Preventing Chronic Disease, 2026)', 'https://www.cdc.gov/pcd/issues/2026/25_0382.htm'],
-  ['A satiety index of common foods (Eur J Clin Nutr, 1995)', 'https://pubmed.ncbi.nlm.nih.gov/7498104/'],
+  ['A satiety index of common foods (Eur J Clin Nutr, 1995): the 38 measured scores', 'https://pubmed.ncbi.nlm.nih.gov/7498104/'],
   ['Building muscle: aim to gain 0.25–0.5% of body weight a week (Sports, 2019)', 'https://pubmed.ncbi.nlm.nih.gov/31247944/'],
 ];
 
@@ -688,7 +825,16 @@ export function dailyTip(goal, dayKey) {
   return pool[h % pool.length];
 }
 
+function rankRows(rows, start, max, unit) {
+  return rows.map(([n, v, tag], i) => `<li><span class="rk-n">${start + i}</span><span class="rk-t">${esc(n)}${tag ? `<small>${esc(tag)}</small>` : ''}</span><span class="rk-bar"><i style="width:${Math.max(3, Math.round((v / max) * 100))}%"></i></span><b class="num">${esc(String(v))}${esc(unit)}</b></li>`).join('');
+}
 function block(b, s) {
+  if (b.kind === 'rank' && b.rows && b.items.length === b.rows.length) {
+    const max = b.rows[0][1], n = b.show || b.rows.length;
+    const top = rankRows(b.rows.slice(0, n), 1, max, b.unit), rest = b.rows.slice(n);
+    return `<div class="gblock g-rank"><h3><span class="gmark" aria-hidden="true">#</span><span class="gt">${esc(b.h)}</span></h3>
+      <ol class="grank">${top}</ol>${rest.length ? `<details class="grank-more"><summary>Show all ${b.rows.length} foods</summary><ol class="grank" start="${n + 1}">${rankRows(rest, n + 1, max, b.unit)}</ol></details>` : ''}</div>`;
+  }
   const k = KIND[b.kind] || KIND.info;
   return `<div class="gblock ${k.cls}"><h3><span class="gmark" aria-hidden="true">${k.mark}</span><span class="gt">${esc(b.h)}</span>${s ? `<span class="gfrom">${esc(s.title)}</span>` : ''}</h3>
     <ul>${b.items.map((it) => `<li>${esc(it)}</li>`).join('')}</ul></div>`;

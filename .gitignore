@@ -7,3 +7,4 @@ _preview/
 *-debug.log
 _docs/
 tests/_*.mjs
+tools/.art-src/

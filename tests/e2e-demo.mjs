@@ -701,7 +701,7 @@ ok(font, 'self-hosted fonts load');
 const shellSW = fs.readFileSync(path.join(tmp, 'sw.js'), 'utf8').match(/const SHELL = \[([\s\S]*?)\];/)[1].match(/'[^']+'/g).map((x) => x.slice(1, -1));
 const missing = shellSW.filter((f) => !fs.existsSync(path.join(tmp, f)));
 ok(!missing.length, `every file the service worker stores exists (${missing.join(', ') || 'all ' + shellSW.length})`);
-const appFiles = [...fs.readdirSync(path.join(tmp, 'img/looks')).filter((f) => f.endsWith('.svg')).map((f) => 'img/looks/' + f), ...fs.readdirSync(path.join(tmp, 'js')).filter((f) => f.endsWith('.js')).map((f) => 'js/' + f), ...fs.readdirSync(path.join(tmp, 'js/store')).map((f) => 'js/store/' + f), ...fs.readdirSync(path.join(tmp, 'fonts')).filter((f) => f.endsWith('.woff2')).map((f) => 'fonts/' + f)];
+const appFiles = [...fs.readdirSync(path.join(tmp, 'img/looks')).filter((f) => f.endsWith('.webp')).map((f) => 'img/looks/' + f), ...fs.readdirSync(path.join(tmp, 'js')).filter((f) => f.endsWith('.js')).map((f) => 'js/' + f), ...fs.readdirSync(path.join(tmp, 'js/store')).map((f) => 'js/store/' + f), ...fs.readdirSync(path.join(tmp, 'fonts')).filter((f) => f.endsWith('.woff2')).map((f) => 'fonts/' + f)];
 const notStored = appFiles.filter((f) => !shellSW.includes(f));
 ok(!notStored.length, `every app file is stored for offline use (${notStored.join(', ') || 'none missing'})`);
 const versionOk = await sw1.evaluate(async () => (await import('./js/config.js')).CONFIG.build);
@@ -922,7 +922,7 @@ await rg2.locator('button').nth(-2).click(); await wait(sp2, 500);
 ok(Math.abs((await sp2.locator('.ranges').nth(1).evaluate((e) => e.scrollLeft)) - rl0) < 2 && Math.abs((await sp2.evaluate(() => scrollY)) - ry0) < 2, 'chart period row and the page stay put after choosing a period');
 // guide: two rows, all essentials visible, goal picks open on the client's goal
 await sp2.goto(B + '#guide/salt'); await wait(sp2, 500);
-ok(await sp2.locator('.gmain .gtile').count() === 6 && await sp2.locator('.gextra .chip').count() === 6, 'guide has two rows: 6 essentials, 6 good-to-know topics');
+ok(await sp2.locator('.gmain .gtile').count() === 6 && await sp2.locator('.gextra .chip').count() === 7, 'guide has two rows: 6 essentials, 7 good-to-know topics');
 const vis = await sp2.evaluate(() => [...document.querySelectorAll('.gmain .gtile')].every((t) => { const r = t.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }));
 ok(vis, 'every essential is visible without scrolling');
 const onVis = await sp2.evaluate(() => { const t = document.querySelector('.gextra .chip.on'), r = t.getBoundingClientRect(), p = t.parentElement.getBoundingClientRect(); return r.left >= p.left - 1 && r.right <= p.right + 1; });
@@ -935,6 +935,12 @@ await sp2.click('.gseg [data-g=gain]'); await wait(sp2, 300);
 ok(/Best picks for building muscle/.test(await txt(sp2)) && /White jasmine rice/.test(await txt(sp2)), 'switching goal shows the bulking picks');
 await sp2.goto(B + '#guide/protein'); await wait(sp2, 300);
 ok(await sp2.locator('.gtile', { hasText: 'Carbs' }).locator('.gnum', { hasText: '✓' }).count() === 1, 'topics already read get a tick');
+await sp2.goto(B + '#guide/satiety'); await wait(sp2, 400);
+ok(await sp2.locator('.grank').first().locator('li').count() === 38 && /Boiled potatoes/.test(await sp2.locator('.grank li').first().innerText()), 'satiety index lists all 38 measured foods, potatoes first');
+const fillN = await sp2.evaluate(() => document.querySelectorAll('.g-rank')[1].querySelectorAll('li').length);
+ok(fillN > 120, `every solid food in the app is ranked by grams per 100 kcal (${fillN})`);
+ok(await sp2.locator('.grank-more').count() >= 1, 'long ranking folds behind "Show all"');
+ok((await sp2.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 0, 'satiety rankings fit the screen');
 await sp2.fill('#guideQ', 'beer'); await wait(sp2, 300);
 ok(/Drinks & alcohol/.test(await txt(sp2)), 'search finds the new drinks topic');
 // inviting entry on the Food log
@@ -956,8 +962,8 @@ await sp2.evaluate(async () => {
 await sp2.goto(B + '#home'); await sp2.reload(); await wait(sp2, 1200); await clearAlerts(sp2);
 const H = (a) => sp2.evaluate((x) => document.documentElement.getAttribute(x), a);
 ok((await H('data-theme')) === 'celestial' && (await H('data-frame')) === 'dragon' && (await H('data-bg')) === 'circle', 'fantasy colour, frame and background equip');
-ok(/f-dragon-tl\.svg/.test(await sp2.evaluate(() => getComputedStyle(document.querySelector('.view .win:not(.warn):not(.danger)'), '::before').backgroundImage)), 'cards wear the twin-dragon ornaments');
-ok(await sp2.locator('.gauge.rg-wyrm .head path').count() === 1 && await sp2.locator('.topbar .rankb.em-dragon').count() === 1 && await sp2.locator('.topbar .nm-flourish').count() === 1, 'ring, emblem and name show their fantasy style');
+ok(/f-dragon-tl\.webp/.test(await sp2.evaluate(() => getComputedStyle(document.querySelector('.view .win:not(.warn):not(.danger)'), '::before').backgroundImage)), 'cards wear the twin-dragon ornaments');
+ok(await sp2.locator('.gauge.rg-wyrm .rdeco').count() === 1 && await sp2.locator('.topbar .rankb.em-dragon').count() === 1 && await sp2.locator('.topbar .nm-flourish').count() === 1, 'ring, emblem and name show their fantasy style');
 ok((await sp2.evaluate(() => getComputedStyle(document.body, '::before').maskImage || getComputedStyle(document.body, '::before').webkitMaskImage)).includes('bg-circle'), 'summoning circle is behind every screen');
 const warnOrn = await sp2.evaluate(() => { const d = document.createElement('section'); d.className = 'win warn'; document.querySelector('.view').appendChild(d); const v = getComputedStyle(d, '::before').backgroundImage; d.remove(); return v; });
 ok(!/f-dragon/.test(warnOrn), 'warning cards keep their plain amber frame (no ornaments)');
@@ -975,7 +981,7 @@ ok(await sp2.locator('.fxburst.fx-dragon').count() === 1, 'Dragon flight plays w
 await wait(sp2, 1500);
 await sp2.goto(B + '#look'); await wait(sp2, 500);
 for (const s2 of ['bg', 'frame', 'ring', 'bar', 'emblem', 'name', 'fx']) { await sp2.click(`[data-act=look-slot][data-s=${s2}]`); await wait(sp2, 250); }
-ok(/game-icons\.net/.test(await txt(sp2)), 'Appearance credits the icon artists (CC BY)');
+ok(/openclipart\.org/.test(await txt(sp2)), 'Appearance credits the artists');
 ok(!failed.filter((u) => /img\/looks/.test(u)).length, `every art file loads (${failed.filter((u) => /img\/looks/.test(u)).join(', ') || 'all good'})`);
 await sx2.close();
 // coach sees all new looks too, and the guide without a "yours" star

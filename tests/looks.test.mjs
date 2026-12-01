@@ -96,9 +96,12 @@ test('every look has its drawing: theme blocks, CSS rules, emblem shapes, start-
     if (i.slot === 'fx') assert.ok(has(`.fx-${i.v}`) && has(`.fxthumb.ft-${i.v}`), i.id);
     if (i.slot === 'emblem') assert.ok(uiJs.includes(`${i.v}: ['`), i.id);
   }
-  assert.ok(sw.includes("'js/looks.js'") && sw.includes("'js/looks-art.js'"), 'stored for offline use');
+  assert.ok(sw.includes("'js/looks.js'"), 'stored for offline use');
   // every art file the styles or the catalogue use exists, and is stored for offline use
-  const refs = new Set([...css.matchAll(/url\((img\/looks\/[a-z0-9-]+\.svg)\)/g), ...L.ITEMS.flatMap((i) => [...String(i.sw).matchAll(/url\((img\/looks\/[a-z0-9-]+\.svg)\)/g)])].map((m) => m[1]));
+  const ui = fs.readFileSync(new URL('../app/js/ui.js', import.meta.url), 'utf8');
+  const refs = new Set([...css.matchAll(/url\((img\/looks\/[a-z0-9-]+\.webp)\)/g), ...L.ITEMS.flatMap((i) => [...String(i.sw).matchAll(/url\((img\/looks\/[a-z0-9-]+\.webp)\)/g)])].map((m) => m[1]));
+  for (const e of ['crown', 'seal', 'wings', 'laurel', 'dragon']) refs.add(`img/looks/em-${e}.webp`);
+  assert.ok(ui.includes('img/looks/em-${shape}.webp'), 'emblem art is drawn from img/looks');
   assert.ok(refs.size >= 30, `${refs.size} art files used`);
   for (const r of refs) { assert.ok(fs.existsSync(new URL(`../app/${r}`, import.meta.url)), `${r} exists`); assert.ok(sw.includes(`'${r}'`), `${r} stored offline`); }
 });
@@ -115,14 +118,20 @@ test('earned colour themes never look like a warning: accents stay away from amb
   }
 });
 
-test('art files are valid, small, and only draw shapes (no scripts, links or outside images)', () => {
+test('art files: finished WebP images (real images, not too heavy), credited', () => {
   const dir = new URL('../app/img/looks/', import.meta.url);
-  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.svg'))) {
-    const t = fs.readFileSync(new URL(f, dir), 'utf8');
-    assert.ok(t.startsWith('<svg') && t.endsWith('</svg>'), f);
-    assert.ok(!/<script|href=|on[a-z]+=|<foreignObject|<image/i.test(t), `${f} has no scripts, links or embedded images`);
-    assert.ok(t.length < 12000, `${f} is small (${t.length} bytes)`);
+  const files = fs.readdirSync(dir).filter((x) => x.endsWith('.webp'));
+  assert.ok(files.length >= 40, `${files.length} art files`);
+  let total = 0;
+  for (const f of files) {
+    const b = fs.readFileSync(new URL(f, dir)); total += b.length;
+    assert.ok(b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP', `${f} is a WebP image`);
+    assert.ok(b.length < 160 * 1024, `${f} is under 160 KB (${Math.round(b.length / 1024)} KB)`);
   }
+  assert.ok(total < 1.6 * 1024 * 1024, `all art together under 1.6 MB (${Math.round(total / 1024)} KB)`);
+  assert.ok(!fs.readdirSync(dir).some((x) => x.endsWith('.svg')), 'no leftover code-drawn SVG art');
+  const credits = fs.readFileSync(new URL('CREDITS.txt', dir), 'utf8');
+  assert.ok(/public domain/i.test(credits) && /openclipart/.test(credits));
 });
 
 test('fantasy looks reach the highest levels, and every new frame pairs with something to earn', () => {

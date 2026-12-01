@@ -80,10 +80,10 @@ test('food list: upper-bound calories, macros consistent, "My foods" repairs', (
 test('food guide: every topic has content, search works, tags follow label rules', async () => {
   const { GUIDE, searchGuide, foodTags, SOURCES } = await import('../app/js/guide.js');
   const ids = GUIDE.map((s) => s.id);
-  assert.deepEqual(ids, ['basics', 'protein', 'carbs', 'fat', 'fibre', 'groups', 'out', 'drinks', 'labels', 'fodmap', 'gi', 'salt']);
+  assert.deepEqual(ids, ['basics', 'protein', 'carbs', 'fat', 'fibre', 'groups', 'out', 'satiety', 'drinks', 'labels', 'fodmap', 'gi', 'salt']);
   for (const s of GUIDE) {
     assert.ok(s.intro.length > 60 && s.blocks.length >= 3, s.id);
-    for (const b of s.blocks) assert.ok(['good', 'limit', 'swap', 'tip', 'info'].includes(b.kind) && b.items.length >= 2, `${s.id}: ${b.h}`);
+    for (const b of s.blocks) assert.ok(['good', 'limit', 'swap', 'tip', 'info', 'rank'].includes(b.kind) && b.items.length >= 2, `${s.id}: ${b.h}`);
   }
   assert.ok(searchGuide('mango').length >= 2);
   assert.ok(searchGuide('garlic onion').some((h) => h.s.id === 'fodmap'));
