@@ -1227,3 +1227,10 @@ button.ph::after { content: ''; position: absolute; right: 2px; bottom: 2px; wid
 @media (prefers-reduced-motion: reduce) {
   [data-bg=circle] body::before, .nm-arcane { animation: none !important; }
 }
+/* glowing name styles: the name boxes hide overflow (for "…" on long names), which cut the glow off in a visible rectangle.
+   Give them room so the glow fades out naturally; negative margins keep the layout exactly the same. */
+.h-name, .h-name .nm, .mehero .nm { padding-left: 12px; padding-right: 12px; margin-left: -12px; margin-right: -12px; }
+.h-name:has(.nm-arcane, .nm-gold, .nm-glow, .nm-runic, .nm-shimmer), .h-name .nm:is(.nm-arcane, .nm-gold, .nm-glow, .nm-runic, .nm-shimmer),
+.mehero .nm:is(.nm-arcane, .nm-gold, .nm-glow, .nm-runic, .nm-shimmer) { padding-top: 8px; padding-bottom: 8px; margin-top: -8px; margin-bottom: -8px; }
+.h-name .nm.nm-runic, .mehero .nm.nm-runic { padding-bottom: 16px; margin-bottom: -8px; }
+.h-name .nm-runic::after, .mehero .nm-runic::after { left: 12px; right: 12px; bottom: 8px; }
