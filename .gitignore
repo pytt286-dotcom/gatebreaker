@@ -6,3 +6,4 @@ _preview/
 # emulator logs
 *-debug.log
 _docs/
+tests/_*.mjs
