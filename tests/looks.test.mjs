@@ -28,7 +28,7 @@ test('catalogue: unique ids, every part has a free default, requirements are rea
     if (i.need.rank) assert.ok(rankIds.includes(i.need.rank), i.id);
     if (i.need.title) assert.ok(titleIds.includes(i.need.title), i.id);
   }
-  assert.ok(L.ITEMS.length >= 60, `${L.ITEMS.length} looks`);
+  assert.ok(L.ITEMS.length >= 100, `${L.ITEMS.length} looks`);
 });
 
 test('rank titles in the catalogue match the ranks', () => {
@@ -89,14 +89,18 @@ test('every look has its drawing: theme blocks, CSS rules, emblem shapes, start-
   for (const i of L.ITEMS) {
     if (i.v === L.DEFAULTS[i.slot]) continue;
     if (i.slot === 'bg') assert.ok(has(`[data-bg=${i.v}] body`), i.id);
-    if (i.slot === 'frame') assert.ok(has(`[data-frame=${i.v}] .win`) && has(`.fthumb.f-${i.v}`), i.id);
+    if (i.slot === 'frame') assert.ok((has(`[data-frame=${i.v}] .win`) || has(`[data-frame=${i.v}] .view .win`)) && has(`.fthumb.f-${i.v}`), i.id);
     if (i.slot === 'ring') assert.ok(has(`.rg-${i.v} `) || has(`.rg-${i.v}.`), i.id);
     if (i.slot === 'bar') assert.ok(has(`[data-bar=${i.v}] .meter`) && has(`.bthumb.b-${i.v}`), i.id);
     if (i.slot === 'name') assert.ok(has(`.nm-${i.v}`), i.id);
     if (i.slot === 'fx') assert.ok(has(`.fx-${i.v}`) && has(`.fxthumb.ft-${i.v}`), i.id);
     if (i.slot === 'emblem') assert.ok(uiJs.includes(`${i.v}: ['`), i.id);
   }
-  assert.ok(sw.includes("'js/looks.js'"), 'stored for offline use');
+  assert.ok(sw.includes("'js/looks.js'") && sw.includes("'js/looks-art.js'"), 'stored for offline use');
+  // every art file the styles or the catalogue use exists, and is stored for offline use
+  const refs = new Set([...css.matchAll(/url\((img\/looks\/[a-z0-9-]+\.svg)\)/g), ...L.ITEMS.flatMap((i) => [...String(i.sw).matchAll(/url\((img\/looks\/[a-z0-9-]+\.svg)\)/g)])].map((m) => m[1]));
+  assert.ok(refs.size >= 30, `${refs.size} art files used`);
+  for (const r of refs) { assert.ok(fs.existsSync(new URL(`../app/${r}`, import.meta.url)), `${r} exists`); assert.ok(sw.includes(`'${r}'`), `${r} stored offline`); }
 });
 
 test('earned colour themes never look like a warning: accents stay away from amber/red and macro colours', () => {
@@ -109,4 +113,22 @@ test('earned colour themes never look like a warning: accents stay away from amb
     const h = hue([r, g, b]);
     if (sat > 40) assert.ok(h > 170 && h < 345, `${t} accent ${acc} hue ${Math.round(h)} is blue/violet/pink, not red/orange/yellow/green`);
   }
+});
+
+test('art files are valid, small, and only draw shapes (no scripts, links or outside images)', () => {
+  const dir = new URL('../app/img/looks/', import.meta.url);
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.svg'))) {
+    const t = fs.readFileSync(new URL(f, dir), 'utf8');
+    assert.ok(t.startsWith('<svg') && t.endsWith('</svg>'), f);
+    assert.ok(!/<script|href=|on[a-z]+=|<foreignObject|<image/i.test(t), `${f} has no scripts, links or embedded images`);
+    assert.ok(t.length < 12000, `${f} is small (${t.length} bytes)`);
+  }
+});
+
+test('fantasy looks reach the highest levels, and every new frame pairs with something to earn', () => {
+  const top = Math.max(...L.ITEMS.filter((i) => i.need.lv).map((i) => i.need.lv));
+  assert.ok(top >= 60, 'something to earn up to Lv 60');
+  for (const v of ['dragon', 'blade', 'vine', 'thorn', 'knot', 'crest']) assert.ok(L.itemById(`frame:${v}`), v);
+  assert.equal(L.needText({ lv: 45 }), 'Reach Lv 45');
+  assert.equal(L.itemById('title:dragonrider').name, 'Dragon Rider');
 });

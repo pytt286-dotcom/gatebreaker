@@ -15,7 +15,7 @@
   } catch (e) { /* ignore */ }
   try {
     var t = localStorage.getItem('pt-theme');
-    if (t && /^(blue|rose|violet|silver|frost|abyss|nebula|sakura|monarch|eclipse|obsidian)$/.test(t)) document.documentElement.setAttribute('data-theme', t);
+    if (t && /^(blue|rose|violet|silver|frost|abyss|nebula|sakura|monarch|eclipse|obsidian|celestial)$/.test(t)) document.documentElement.setAttribute('data-theme', t);
   } catch (e) { /* storage blocked: default theme */ }
   // 1.6: equipped appearance parts (background, frame, bars, effect) from the last visit
   try {

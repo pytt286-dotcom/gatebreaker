@@ -80,7 +80,7 @@ test('food list: upper-bound calories, macros consistent, "My foods" repairs', (
 test('food guide: every topic has content, search works, tags follow label rules', async () => {
   const { GUIDE, searchGuide, foodTags, SOURCES } = await import('../app/js/guide.js');
   const ids = GUIDE.map((s) => s.id);
-  assert.deepEqual(ids, ['basics', 'protein', 'carbs', 'fat', 'fibre', 'groups', 'fodmap', 'gi', 'salt']);
+  assert.deepEqual(ids, ['basics', 'protein', 'carbs', 'fat', 'fibre', 'groups', 'out', 'drinks', 'labels', 'fodmap', 'gi', 'salt']);
   for (const s of GUIDE) {
     assert.ok(s.intro.length > 60 && s.blocks.length >= 3, s.id);
     for (const b of s.blocks) assert.ok(['good', 'limit', 'swap', 'tip', 'info'].includes(b.kind) && b.items.length >= 2, `${s.id}: ${b.h}`);
@@ -92,4 +92,28 @@ test('food guide: every topic has content, search works, tags follow label rules
   assert.deepEqual(foodTags({ kcal100: 389, p100: 13, fb100: 10 }), ['high in fibre']); // oats: 13 g protein is only 13% of kcal
   assert.deepEqual(foodTags({ kcal100: 40, p100: 2.3, fb100: 3 }), ['source of fibre']);
   assert.ok(SOURCES.every(([t, u]) => t && /^https:\/\//.test(u)));
+});
+
+test('food guide 1.7: essentials vs good to know, goal picks for every essential, daily tip, search finds new topics', async () => {
+  const { GUIDE, MAIN, EXTRA, GOALS, goalBlocks, dailyTip, searchGuide, guideView, goalOf } = await import('../app/js/guide.js');
+  assert.deepEqual(MAIN.map((s) => s.id), ['basics', 'protein', 'carbs', 'fat', 'fibre', 'groups']);
+  assert.equal(MAIN.length + EXTRA.length, GUIDE.length);
+  for (const s of [...MAIN, ...GUIDE.filter((x) => ['out', 'drinks'].includes(x.id))]) {
+    for (const g of GOALS) {
+      const p = s.goals[g.id];
+      assert.ok(p && p.why.length > 30 && p.good.length >= 3, `${s.id} ${g.id}`);
+      assert.ok(goalBlocks(s, g.id)[0].h.includes(g.short), `${s.id} ${g.id} heading`);
+    }
+  }
+  const t1 = dailyTip('gain', '2026-12-01'), t2 = dailyTip('gain', '2026-12-01');
+  assert.equal(t1.text, t2.text, 'same tip all day');
+  assert.ok(GUIDE.find((s) => s.id === t1.s.id).goals.gain.good.includes(t1.text), 'the tip fits the goal');
+  assert.ok(searchGuide('beer').some((h) => h.s.id === 'drinks'));
+  assert.ok(searchGuide('7-eleven').some((h) => h.s.id === 'out'));
+  assert.ok(searchGuide('potatoes').some((h) => /Best picks for losing fat/.test(h.b.h)), 'goal picks are searchable');
+  assert.equal(goalOf({ mode: 'gain' }), 'gain'); assert.equal(goalOf({}), 'lose'); assert.equal(goalOf({ mode: '<x>' }), 'lose');
+  const html = guideView('carbs', '', { mine: 'gain' });
+  assert.ok(/aria-selected="true" data-act="guide-goal" data-g="gain"/.test(html), "opens on the reader's own goal");
+  assert.ok(/Essentials/.test(html) && /Good to know/.test(html));
+  assert.ok(!/<script/i.test(guideView('<script>', '<img src=x onerror=alert(1)>')), 'search text is escaped');
 });

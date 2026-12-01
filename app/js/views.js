@@ -9,8 +9,9 @@ import { I, esc, fmtN, fmtKg, signed, fmtDate, dowShort, fmtTime, ago, toast, sh
 import { THEMES, themeFor, applyTheme } from './theme.js';
 import * as D from './data.js';
 import { searchFoods } from './foods.js';
-import { foodTags } from './guide.js';
+import { foodTags, dailyTip, goalOf, GOALS, GUIDE } from './guide.js';
 import * as L from './looks.js';
+import { ART } from './looks-art.js';
 import { coachTheme, setCoachTheme } from './theme.js';
 
 export const ACTIONS = {};
@@ -67,6 +68,19 @@ const LV_TEXT = {
   p5: () => '<b>[Critical]</b> 5% of today\'s calories left. You are almost at your limit.',
   over: (b) => `<b>[Limit exceeded]</b> ${fmtN(-b.left)} kcal over. Keep logging honestly, it still earns XP.`,
 };
+/** Decorations for the fantasy calorie rings (1.7). Drawn on top of the ring; the ring's colour never changes. */
+function ringDeco(ring) {
+  if (ring === 'runic') {
+    const g = (cls) => ART.runes.concat(ART.runes).slice(0, 28).map((p, i) => `<g transform="rotate(${(i * 360) / 28} 100 100) translate(97 7.4) scale(.38)"><path d="${p}"/></g>`).join('');
+    return `<g class="rn-a" fill="none" stroke-width="3.6" stroke-linecap="round">${g()}</g><g class="rn-b" fill="none" stroke-width="3.6" stroke-linecap="round">${g()}</g>`;
+  }
+  if (ring === 'ornate') {
+    const studs = [0, 90, 180, 270].map((a) => `<g transform="rotate(${a} 100 100)"><path class="stud" d="M100 -1 L106 5 L100 11 L94 5 Z"/></g>`).join('');
+    return `<circle class="orn" cx="100" cy="100" r="98" fill="none" stroke-width="1.2"/><circle class="orn" cx="100" cy="100" r="78" fill="none" stroke-width="1" stroke-dasharray="1 5"/>${studs}`;
+  }
+  if (ring === 'wyrm') return `<circle class="scl" cx="100" cy="100" r="97.5" fill="none" stroke-width="4" stroke-dasharray="5 2.5"/><g class="head" transform="rotate(90 100 100)">${ART.wyrmHead}</g>`; // the ring is turned -90° so it starts at the top
+  return '';
+}
 export function gauge(bud, { small = false, ring = (S.lookNow && S.lookNow.ring) || 'classic' } = {}) {
   const r = 88, Cc = 2 * Math.PI * r;
   const leftFrac = bud.target > 0 ? Math.max(0, Math.min(1, bud.left / bud.target)) : 0;
@@ -76,7 +90,7 @@ export function gauge(bud, { small = false, ring = (S.lookNow && S.lookNow.ring)
     <svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="gg-ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--acc)"/><stop offset="1" style="stop-color:var(--alt)"/></linearGradient></defs>
     ${ring === 'double' ? '<circle class="outer" cx="100" cy="100" r="99" fill="none" stroke-width="1.5"/>' : ''}<circle class="trk" cx="100" cy="100" r="${r}" fill="none" stroke-width="12"/>
     <circle class="bar" cx="100" cy="100" r="${r}" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-dasharray="${Cc.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/>
-    ${ring === 'segments' ? `<circle class="seg" cx="100" cy="100" r="${r}" fill="none" stroke-width="16" stroke-dasharray="2.2 ${(Cc / 40 - 2.2).toFixed(2)}"/>` : ''}</svg>
+    ${ring === 'segments' ? `<circle class="seg" cx="100" cy="100" r="${r}" fill="none" stroke-width="16" stroke-dasharray="2.2 ${(Cc / 40 - 2.2).toFixed(2)}"/>` : ''}${ringDeco(ring)}</svg>
     <div class="mid"><span class="lbl">${bud.level === 'over' ? 'Over by' : 'kcal left'}</span>
     <span class="big num">${fmtN(Math.abs(bud.left))}</span>
     <span class="dim small">of ${fmtN(bud.target)} kcal limit · ${Math.max(0, Math.round(bud.pctLeft))}% left</span></div></div>`;
@@ -200,9 +214,13 @@ const slotName = (id) => (L.SLOTS.find((x) => x.id === id) || {}).name || id;
 function thumb(i, j) {
   const v = esc(i.v);
   switch (i.slot) {
-    case 'theme': case 'bg': return `<span class="sw" style="background:${i.sw}"></span>`;
+    case 'theme': return `<span class="sw" style="background:${i.sw}"></span>`;
+    case 'bg': { // art backgrounds are masks tinted with the theme colour
+      const m = /url\(([^)]+)\)/.exec(i.sw);
+      return m ? `<span class="sw bgm" style="background:var(--bar-bg);--m:url(${m[1]}) center / ${i.v === 'citadel' ? '140% auto' : '90%'} no-repeat"></span>` : `<span class="sw" style="background:${i.sw}"></span>`;
+    }
     case 'frame': return `<span class="fthumb f-${v}"><i></i></span>`;
-    case 'ring': return `<span class="rthumb rg-${v} lv-ok"><svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="gg-t-${v}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--acc)"/><stop offset="1" style="stop-color:var(--alt)"/></linearGradient></defs>${i.v === 'double' ? '<circle class="outer" cx="100" cy="100" r="99" fill="none" stroke-width="1.5"/>' : ''}<circle class="trk" cx="100" cy="100" r="88" fill="none" stroke-width="12"/><circle class="bar" cx="100" cy="100" r="88" fill="none" stroke="${i.v === 'gradient' ? `url(#gg-t-${v})` : 'currentColor'}" stroke-width="12" stroke-linecap="round" stroke-dasharray="552.9" stroke-dashoffset="170"/>${i.v === 'segments' ? '<circle class="seg" cx="100" cy="100" r="88" fill="none" stroke-width="16" stroke-dasharray="2.2 11.62"/>' : ''}</svg></span>`;
+    case 'ring': return `<span class="rthumb rg-${v} lv-ok"><svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="gg-t-${v}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--acc)"/><stop offset="1" style="stop-color:var(--alt)"/></linearGradient></defs>${i.v === 'double' ? '<circle class="outer" cx="100" cy="100" r="99" fill="none" stroke-width="1.5"/>' : ''}<circle class="trk" cx="100" cy="100" r="88" fill="none" stroke-width="12"/><circle class="bar" cx="100" cy="100" r="88" fill="none" stroke="${i.v === 'gradient' ? `url(#gg-t-${v})` : 'currentColor'}" stroke-width="12" stroke-linecap="round" stroke-dasharray="552.9" stroke-dashoffset="170"/>${i.v === 'segments' ? '<circle class="seg" cx="100" cy="100" r="88" fill="none" stroke-width="16" stroke-dasharray="2.2 11.62"/>' : ''}${ringDeco(i.v)}</svg></span>`;
     case 'bar': return `<span class="meter xp bthumb b-${v}"><i style="width:68%"></i></span>`;
     case 'emblem': return rankBadge(j ? j.rank.id : 'S', 'sm', i.v);
     case 'name': return `<span class="nm nm-${v}">Aa</span>`;
@@ -258,7 +276,8 @@ export function lookView() {
     }).join('')}</div>
     <p class="dim small" style="margin:12px 0 0">${coach ? 'As the coach you can use every look. Clients unlock them by levelling up, ranking up and earning titles.' : 'Tap a locked look to try it on. Looks you earn stay yours, and none of them change how the app works.'}</p>
   </section>
-  <button class="btn ghost block" data-act="look-reset">Back to the default look</button>`;
+  <button class="btn ghost block" data-act="look-reset">Back to the default look</button>
+  <p class="dim small" style="margin:4px 0 0;text-align:center">Some shapes from <a href="https://game-icons.net" target="_blank" rel="noopener noreferrer">game-icons.net</a> by Lorc, Delapouite and contributors (CC BY 3.0).</p>`;
 }
 ACTIONS['look-slot'] = (el) => { S.ui.lookSlot = el.dataset.s; S.ui.tryOn = null; rerender(); };
 ACTIONS['look-tryoff'] = () => { S.ui.tryOn = null; rerender(); };
@@ -382,8 +401,28 @@ export function foodView(ch, opts = {}) {
     ${noMacro ? `<p class="hint" style="margin:8px 0 0">Protein, carbs, fat and fibre only count foods that have them (${noMacro} food${noMacro > 1 ? 's' : ''} without).</p>` : ''}
     ${noFibre ? `<p class="hint" style="margin:${noMacro ? 4 : 8}px 0 0">Fibre is missing on ${noFibre} food${noFibre > 1 ? 's' : ''}, so the real total is probably higher. Tap a food to add it.</p>` : ''}
   </section>
+  ${!coachSide && date === S.today && entries !== undefined ? guideNudge(rec, d.ep, b, ch.profile) : ''}
   ${body}
   ${opts.coach ? '' : `<button class="fab" data-act="add-food" aria-label="Log food">${I.plus}</button>`}`;
+}
+
+/**
+ * Food guide card on the Food log (1.7): one useful line for right now, chosen from today's numbers,
+ * then a tip for the day. Always opens the matching Guide topic on the client's own goal.
+ */
+function guideNudge(rec, ep, b, profile) {
+  const goal = goalOf(profile), gn = GOALS.find((g) => g.id === goal).short;
+  const pLeft = ep.protein ? Math.round(ep.protein - (rec.p || 0)) : 0;
+  const fLeft = ep.fibre ? Math.round(ep.fibre - (rec.fb || 0)) : 0;
+  let to, kick, big, sub;
+  if (pLeft >= 20) { to = 'protein'; kick = 'Protein'; big = `${fmtN(pLeft)} g protein to go today`; sub = `Best protein picks for ${gn}`; }
+  else if (fLeft >= 8) { to = 'fibre'; kick = 'Fibre'; big = `${fmtN(fLeft)} g fibre to go today`; sub = `Easy fibre picks for ${gn}`; }
+  else if (goal !== 'gain' && ['p10', 'p5', 'over'].includes(b.level)) { to = 'basics'; kick = 'Still hungry?'; big = 'Foods that fill you up for very few calories'; sub = 'Open the Food guide'; }
+  else { const t = dailyTip(goal, S.today); to = t.s.id; kick = `Tip of the day · ${t.s.title}`; big = t.text; sub = `More picks for ${gn}`; }
+  const topic = GUIDE.find((s) => s.id === to);
+  return `<a class="gnudge" href="#guide/${to}" style="--gc:${topic ? topic.color : 'var(--acc)'}" aria-label="Food guide: ${esc(big)}">
+    <span class="gn-ic" aria-hidden="true">${I.book}</span>
+    <span class="gn-t"><small>Food guide · ${esc(kick)}</small><b>${esc(big)}</b><span>${esc(sub)} ${I.right}</span></span></a>`;
 }
 
 ACTIONS['food-day'] = (el) => {

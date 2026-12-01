@@ -25,6 +25,8 @@ const ACH_TITLES = [
   ['awakened', 'Awakened'], ['honest', 'Honest Hunter'], ['iron', 'Iron Will'], ['checkin', 'Reporter'], ['protein', 'Protein Hunter'],
   ['chronicler', 'Chronicler'], ['quarter', 'First Gate'], ['halfway', 'Halfway Gate'], ['unbreakable', 'Unbreakable'], ['goal', 'Gatebreaker'], ['centurion', 'Centurion'],
 ];
+// titles earned by level (1.7): fantasy ranks for long-term players
+const LV_TITLES = [['gatewalker', 'Gatewalker', 12], ['runeseeker', 'Rune Seeker', 26], ['dragonrider', 'Dragon Rider', 45], ['mythic', 'Mythic Hunter', 55], ['ascendant', 'Ascendant', 60]];
 
 // sw = how the tile preview is drawn (CSS background); need: {} free · {lv} · {rank} · {title}
 const I = (slot, v, name, need, sw, desc = '') => ({ id: `${slot}:${v}`, slot, v, name, need, sw, desc });
@@ -42,6 +44,7 @@ export const ITEMS = [
   I('theme', 'monarch', 'Monarch', { rank: 'S' }, 'linear-gradient(135deg,#ffe29a,#9d7bff 40%,#1a0d33)', 'Royal violet with gold'),
   I('theme', 'eclipse', 'Eclipse', { lv: 50 }, 'radial-gradient(circle at 60% 40%,#000 34%,#fff 36%,#9fd8ff 44%,#0b0b14 60%)', 'Black and silver light'),
   I('theme', 'obsidian', 'Obsidian', { rank: 'N' }, 'linear-gradient(135deg,#ffffff,#9ab0c8 35%,#000 70%)', 'Pure black glass'),
+  I('theme', 'celestial', 'Celestial', { lv: 36 }, 'linear-gradient(135deg,#f4f0ff,#a9c8ff 40%,#c3a6ff 65%,#070a1c)', 'Starlight blue and lavender'),
   // Backgrounds
   I('bg', 'grid', 'Grid', {}, 'linear-gradient(rgba(var(--acc-rgb),.35) 1px,transparent 1px) 0 0/8px 8px,linear-gradient(90deg,rgba(var(--acc-rgb),.35) 1px,var(--bar-bg) 1px) 0 0/8px 8px'),
   I('bg', 'plain', 'Plain', {}, 'var(--bar-bg)', 'Clean, no pattern'),
@@ -52,6 +55,11 @@ export const ITEMS = [
   I('bg', 'hex', 'Hex mesh', { lv: 25 }, 'radial-gradient(circle,rgba(var(--acc-rgb),.5) 1.5px,transparent 2px) 0 0/10px 10px,var(--bar-bg)'),
   I('bg', 'void', 'Monarch void', { rank: 'S' }, 'radial-gradient(circle at 50% 110%,rgba(var(--alt-rgb),.8),transparent 60%),radial-gradient(circle at 50% -10%,rgba(var(--acc-rgb),.6),transparent 55%),#020106'),
   // Window frames
+  I('bg', 'scales', 'Dragon scales', { lv: 26 }, 'radial-gradient(circle at 50% 100%,transparent 6px,rgba(var(--acc-rgb),.6) 7px,transparent 9px) 0 0/16px 10px,radial-gradient(circle at 50% 100%,transparent 6px,rgba(var(--acc-rgb),.6) 7px,transparent 9px) 8px 5px/16px 10px,var(--bar-bg)', 'A faint scale pattern'),
+  I('bg', 'circle', 'Summoning circle', { lv: 33 }, 'center/90% no-repeat url(img/looks/bg-circle.svg),var(--bar-bg)', 'A slowly turning magic circle'),
+  I('bg', 'citadel', 'Sky citadel', { lv: 42 }, 'center bottom/cover no-repeat url(img/looks/bg-citadel.svg),var(--bar-bg)', 'A castle on the mountains under the moon'),
+  I('bg', 'wyrm', 'Sleeping dragon', { rank: 'A' }, 'center/80% no-repeat url(img/looks/bg-wyrm.svg),var(--bar-bg)', 'A great dragon watches over you'),
+
   I('frame', 'brackets', 'Brackets', {}, 'var(--panel-b)'),
   I('frame', 'minimal', 'Minimal', {}, 'var(--panel-b)', 'Thin border, no corner marks'),
   I('frame', 'double', 'Double line', { lv: 5 }, 'var(--panel-b)'),
@@ -59,6 +67,12 @@ export const ITEMS = [
   I('frame', 'notched', 'Notched', { rank: 'C' }, 'var(--panel-b)', 'Cut corners, like a System window'),
   I('frame', 'glow', 'Glow edge', { lv: 35 }, 'var(--panel-b)'),
   I('frame', 'royal', 'Royal', { rank: 'S' }, 'var(--panel-b)', 'Gold corners'),
+  I('frame', 'vine', 'Silver vine', { lv: 11 }, 'var(--panel-b)', 'Swirling filigree in your colour'),
+  I('frame', 'thorn', 'Thorn rose', { lv: 21 }, 'var(--panel-b)', 'Rose-gold roses and thorned stems'),
+  I('frame', 'knot', 'Runic knot', { lv: 27 }, 'var(--panel-b)', 'Carved ivory knotwork'),
+  I('frame', 'blade', 'Silverblade', { rank: 'B' }, 'var(--panel-b)', 'Engraved silver blades'),
+  I('frame', 'dragon', 'Twin dragons', { lv: 45 }, 'var(--panel-b)', 'Two golden dragons guard every card'),
+  I('frame', 'crest', 'Gilded crest', { lv: 60 }, 'var(--panel-b)', 'Gold lilies, laurels and a crown'),
   // Calorie ring (shape only: green/amber/red warnings never change)
   I('ring', 'classic', 'Classic', {}, ''),
   I('ring', 'thin', 'Thin', {}, ''),
@@ -67,12 +81,18 @@ export const ITEMS = [
   I('ring', 'gradient', 'Gradient', { lv: 18 }, '', 'Two-colour ring while you are on track'),
   I('ring', 'pulse', 'Pulse', { title: 'iron' }, '', 'Breathing glow. For a 7-day streak'),
   I('ring', 'double', 'Double', { rank: 'B' }, ''),
+  I('ring', 'runic', 'Rune ring', { lv: 23 }, '', 'Ancient runes circle the ring'),
+  I('ring', 'ornate', 'Ornate', { lv: 32 }, '', 'Silver studs and a fine outer ring'),
+  I('ring', 'wyrm', 'Ouroboros', { lv: 55 }, '', 'A dragon coils around the ring'),
   // Progress bars (macro colours stay the same)
   I('bar', 'smooth', 'Smooth', {}, ''),
   I('bar', 'striped', 'Striped', { lv: 6 }, ''),
   I('bar', 'blocks', 'Blocks', { lv: 14 }, ''),
   I('bar', 'glow', 'Bright glow', { lv: 22 }, ''),
   I('bar', 'shimmer', 'Shimmer', { rank: 'A' }, '', 'A light sweeps across the bars'),
+  I('bar', 'runic', 'Runes', { lv: 19 }, '', 'Carved runes along the bars'),
+  I('bar', 'scales', 'Dragon scale', { lv: 38 }, ''),
+  I('bar', 'gilded', 'Gilded', { lv: 48 }, '', 'A gold edge and a jewel at the tip'),
   // Rank emblems
   I('emblem', 'hex', 'Hexagon', {}, ''),
   I('emblem', 'shield', 'Shield', { lv: 9 }, ''),
@@ -80,6 +100,9 @@ export const ITEMS = [
   I('emblem', 'star', 'Star', { lv: 28 }, ''),
   I('emblem', 'crown', 'Crown', { lv: 40 }, ''),
   I('emblem', 'seal', 'Monarch seal', { rank: 'N' }, ''),
+  I('emblem', 'wings', 'Winged', { lv: 29 }, ''),
+  I('emblem', 'laurel', 'Laurel wreath', { lv: 36 }, ''),
+  I('emblem', 'dragon', 'Dragon wings', { lv: 47 }, ''),
   // Name styles
   I('name', 'plain', 'Plain', {}, ''),
   I('name', 'glow', 'Glow', { lv: 7 }, ''),
@@ -87,16 +110,23 @@ export const ITEMS = [
   I('name', 'system', 'System brackets', { lv: 24 }, ''),
   I('name', 'gold', 'Gold', { rank: 'S' }, ''),
   I('name', 'shimmer', 'Living light', { rank: 'N' }, ''),
+  I('name', 'arcane', 'Arcane', { lv: 31 }, '', 'Shifting violet and blue light'),
+  I('name', 'flourish', 'Flourish', { lv: 44 }, '', 'Ornate scrolls on both sides'),
+  I('name', 'runic', 'Runeforged', { rank: 'A' }, '', 'Engraved silver with a rune line'),
   // Titles: no title, every rank title you've reached, every achievement title you've earned
   I('title', 'none', 'No title', {}, ''),
   ...RANK_IDS.map((r) => I('title', `rank-${r}`, RANK_TITLES[r], r === 'E' ? {} : { rank: r }, '')),
   ...ACH_TITLES.map(([id, n]) => I('title', id, n, { title: id }, '')),
+  ...LV_TITLES.map(([id, n, lv]) => I('title', id, n, { lv }, '')),
   // Effects
   I('fx', 'none', 'None', {}, ''),
   I('fx', 'sparks', 'Sparks', { lv: 2 }, ''),
   I('fx', 'runes', 'Rune ring', { lv: 17 }, ''),
   I('fx', 'shock', 'Shockwave', { rank: 'C' }, ''),
   I('fx', 'arise', 'Arise', { title: 'unbreakable' }, '', 'Shadows rise. For a 30-day streak'),
+  I('fx', 'petals', 'Rose petals', { lv: 21 }, '', 'Petals drift down'),
+  I('fx', 'circle', 'Summoning', { lv: 33 }, '', 'A magic circle opens'),
+  I('fx', 'dragon', 'Dragon flight', { lv: 45 }, '', 'A dragon sweeps across the screen'),
 ];
 export const DEFAULTS = { bg: 'grid', frame: 'brackets', ring: 'classic', bar: 'smooth', emblem: 'hex', name: 'plain', title: 'none', fx: 'none' };
 export const THEME_IDS = ITEMS.filter((i) => i.slot === 'theme').map((i) => i.v);

@@ -589,19 +589,19 @@ await fp.goto(B + '#home'); await wait(fp, 500);
 ok(await fp.locator('.guide-new').count() === 1, 'home shows a one-time "New: Food guide" card');
 await fp.click('.macros .m-fb a.mk'); await wait(fp, 400);
 ok((await fp.evaluate(() => location.hash)) === '#guide/fibre' && /FIBRE/i.test(await fp.locator('.gsec .tag').innerText()), 'tapping Fibre opens the guide on fibre');
-ok(await fp.locator('.gchips .chip.on', { hasText: 'Fibre' }).count() === 1, 'the open topic is highlighted');
+ok(await fp.locator('.gtile.on', { hasText: 'Fibre' }).count() === 1, 'the open topic is highlighted');
 await fp.click('header a[aria-label=Back]'); await wait(fp, 400);
 ok((await fp.evaluate(() => location.hash)) === '#home', 'Back returns to where the guide was opened');
 await fp.goto(B + '#food'); await wait(fp, 400);
 await fp.click('header a[aria-label^="Food guide"]'); await wait(fp, 400);
 ok((await fp.evaluate(() => location.hash)) === '#guide' && /START HERE/i.test(await fp.locator('.gsec .tag').innerText()), 'Food log has a guide button');
 ok(await fp.locator('nav a.on', { hasText: 'Food' }).count() === 1, 'guide sits under the Food tab');
-for (const id of ['basics', 'protein', 'carbs', 'fat', 'fibre', 'groups', 'fodmap', 'gi', 'salt']) {
+for (const id of ['basics', 'protein', 'carbs', 'fat', 'fibre', 'groups', 'out', 'drinks', 'labels', 'fodmap', 'gi', 'salt']) {
   await fp.goto(B + '#guide/' + id); await wait(fp, 250);
   const n = await fp.locator('.gsec .gblock').count();
   if (n < 3) ok(false, `guide topic ${id} has content (${n} blocks)`);
 }
-ok(true, 'all 9 guide topics have content');
+ok(true, 'all 12 guide topics have content');
 await fp.goto(B + '#guide/fodmap'); await wait(fp, 300);
 const fod = await txt(fp);
 ok(/Garlic and onion/.test(fod) && /low-FODMAP/i.test(fod) && /See a doctor/i.test(fod), 'FODMAP page lists triggers, gentler swaps and warning signs');
@@ -701,7 +701,7 @@ ok(font, 'self-hosted fonts load');
 const shellSW = fs.readFileSync(path.join(tmp, 'sw.js'), 'utf8').match(/const SHELL = \[([\s\S]*?)\];/)[1].match(/'[^']+'/g).map((x) => x.slice(1, -1));
 const missing = shellSW.filter((f) => !fs.existsSync(path.join(tmp, f)));
 ok(!missing.length, `every file the service worker stores exists (${missing.join(', ') || 'all ' + shellSW.length})`);
-const appFiles = [...fs.readdirSync(path.join(tmp, 'js')).filter((f) => f.endsWith('.js')).map((f) => 'js/' + f), ...fs.readdirSync(path.join(tmp, 'js/store')).map((f) => 'js/store/' + f), ...fs.readdirSync(path.join(tmp, 'fonts')).filter((f) => f.endsWith('.woff2')).map((f) => 'fonts/' + f)];
+const appFiles = [...fs.readdirSync(path.join(tmp, 'img/looks')).filter((f) => f.endsWith('.svg')).map((f) => 'img/looks/' + f), ...fs.readdirSync(path.join(tmp, 'js')).filter((f) => f.endsWith('.js')).map((f) => 'js/' + f), ...fs.readdirSync(path.join(tmp, 'js/store')).map((f) => 'js/store/' + f), ...fs.readdirSync(path.join(tmp, 'fonts')).filter((f) => f.endsWith('.woff2')).map((f) => 'fonts/' + f)];
 const notStored = appFiles.filter((f) => !shellSW.includes(f));
 ok(!notStored.length, `every app file is stored for offline use (${notStored.join(', ') || 'none missing'})`);
 const versionOk = await sw1.evaluate(async () => (await import('./js/config.js')).CONFIG.build);
@@ -892,6 +892,107 @@ ok((await rc.evaluate(() => document.documentElement.dataset.bg)) === 'void', "c
 await rc.click('header a[aria-label=Back]'); await wait(rc, 300);
 ok((await rc.evaluate(() => location.hash)) === '#settings', 'Back returns to Settings');
 await rx.close();
+
+
+// ---------- S. v1.7: lists keep their place, Food guide rows + goals, inviting guide entry, fantasy looks ----------
+console.log('S. 1.7');
+const sx2 = await browser.newContext({ ...devices['iPhone 13'] });
+const sp2 = await sx2.newPage(); watch(sp2, '[1.7]');
+const failed = []; sp2.on('requestfailed', (r) => failed.push(r.url()));
+await sp2.goto(B); await sp2.evaluate(() => localStorage.clear()); await sp2.reload(); await wait(sp2, 400);
+await sp2.click('[data-act=demo-login][data-id=ton]'); await wait(sp2, 1200); await clearAlerts(sp2);
+// rows of options keep their place after a tap
+await sp2.goto(B + '#look'); await wait(sp2, 500);
+await sp2.evaluate(() => { document.querySelector('.lslots').scrollLeft = 9999; }); await wait(sp2, 200);
+const sl0 = await sp2.evaluate(() => document.querySelector('.lslots').scrollLeft);
+await sp2.click('[data-act=look-slot][data-s=fx]'); await wait(sp2, 300);
+const sl1 = await sp2.evaluate(() => document.querySelector('.lslots').scrollLeft);
+ok(sl0 > 50 && Math.abs(sl1 - sl0) < 2, `Appearance parts row stays where it was after picking a far option (${sl0} → ${sl1})`);
+await sp2.click('[data-act=look-slot][data-s=title]'); await wait(sp2, 300);
+await sp2.evaluate(() => scrollTo(0, 500)); await wait(sp2, 200);
+const py0 = await sp2.evaluate(() => scrollY);
+// tap a tile that is on screen, without letting the test scroll the page first
+const tp = await sp2.evaluate(() => { const t = [...document.querySelectorAll('.ltile:not(.locked):not(.on)')].find((e) => { const r = e.getBoundingClientRect(); return r.top > 120 && r.bottom < innerHeight - 120; }); const r = t.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+await sp2.mouse.click(tp[0], tp[1]); await wait(sp2, 400);
+ok(Math.abs((await sp2.evaluate(() => scrollY)) - py0) < 2, 'the page doesn\'t jump when you equip a look');
+await sp2.goto(B + '#progress'); await wait(sp2, 700);
+const rg2 = sp2.locator('.ranges').nth(1); await rg2.scrollIntoViewIfNeeded(); await rg2.evaluate((e) => { e.scrollLeft = 999; }); await wait(sp2, 200);
+const ry0 = await sp2.evaluate(() => scrollY), rl0 = await rg2.evaluate((e) => e.scrollLeft);
+await rg2.locator('button').nth(-2).click(); await wait(sp2, 500);
+ok(Math.abs((await sp2.locator('.ranges').nth(1).evaluate((e) => e.scrollLeft)) - rl0) < 2 && Math.abs((await sp2.evaluate(() => scrollY)) - ry0) < 2, 'chart period row and the page stay put after choosing a period');
+// guide: two rows, all essentials visible, goal picks open on the client's goal
+await sp2.goto(B + '#guide/salt'); await wait(sp2, 500);
+ok(await sp2.locator('.gmain .gtile').count() === 6 && await sp2.locator('.gextra .chip').count() === 6, 'guide has two rows: 6 essentials, 6 good-to-know topics');
+const vis = await sp2.evaluate(() => [...document.querySelectorAll('.gmain .gtile')].every((t) => { const r = t.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }));
+ok(vis, 'every essential is visible without scrolling');
+const onVis = await sp2.evaluate(() => { const t = document.querySelector('.gextra .chip.on'), r = t.getBoundingClientRect(), p = t.parentElement.getBoundingClientRect(); return r.left >= p.left - 1 && r.right <= p.right + 1; });
+ok(onVis, 'the open good-to-know topic is scrolled into view (not back at the start)');
+ok(/GOOD TO KNOW/i.test(await sp2.locator('.gtier').innerText()), 'topic says whether it is essential or good to know');
+await sp2.goto(B + '#guide/carbs'); await wait(sp2, 400);
+const mode = await sp2.evaluate(() => JSON.parse(localStorage.getItem('pt-demo-db-v4'))['clients/ton'].mode || 'lose');
+ok(await sp2.locator(`.gseg button.on[data-g="${mode}"]`).count() === 1 && await sp2.locator('.gseg .gmine').count() === 1, 'goal picks open on the client\'s own goal, marked with a star');
+await sp2.click('.gseg [data-g=gain]'); await wait(sp2, 300);
+ok(/Best picks for building muscle/.test(await txt(sp2)) && /White jasmine rice/.test(await txt(sp2)), 'switching goal shows the bulking picks');
+await sp2.goto(B + '#guide/protein'); await wait(sp2, 300);
+ok(await sp2.locator('.gtile', { hasText: 'Carbs' }).locator('.gnum', { hasText: '✓' }).count() === 1, 'topics already read get a tick');
+await sp2.fill('#guideQ', 'beer'); await wait(sp2, 300);
+ok(/Drinks & alcohol/.test(await txt(sp2)), 'search finds the new drinks topic');
+// inviting entry on the Food log
+await sp2.goto(B + '#food'); await wait(sp2, 500);
+ok(await sp2.locator('.gnudge').count() === 1 && /Food guide/i.test(await sp2.locator('.gnudge').innerText()), 'Food log shows a Food guide card with something useful for today');
+const nh = await sp2.locator('.gnudge').getAttribute('href');
+await sp2.click('.gnudge'); await wait(sp2, 400);
+ok((await sp2.evaluate(() => location.hash)) === nh, 'the card opens the matching guide topic');
+await sp2.goto(B + '#food'); await wait(sp2, 300); await sp2.click('[data-act=food-day][data-d="-1"]'); await wait(sp2, 400);
+ok(await sp2.locator('.gnudge').count() === 0, 'no guide card on past days');
+ok(await sp2.locator('header .gpill').count() === 1, 'the Guide button in the header stands out');
+// fantasy looks: give Ton everything, equip a full set
+await sp2.evaluate(async () => {
+  const { ITEMS } = await import('./js/looks.js');
+  const db = JSON.parse(localStorage.getItem('pt-demo-db-v4')); const pr = db['clients/ton'];
+  pr.theme = 'celestial'; pr.look = { eq: { ring: 'wyrm', emblem: 'dragon', name: 'flourish', bg: 'circle', frame: 'dragon', bar: 'gilded', title: 'dragonrider', fx: 'dragon' }, got: ITEMS.map((i) => i.id) };
+  localStorage.setItem('pt-demo-db-v4', JSON.stringify(db));
+});
+await sp2.goto(B + '#home'); await sp2.reload(); await wait(sp2, 1200); await clearAlerts(sp2);
+const H = (a) => sp2.evaluate((x) => document.documentElement.getAttribute(x), a);
+ok((await H('data-theme')) === 'celestial' && (await H('data-frame')) === 'dragon' && (await H('data-bg')) === 'circle', 'fantasy colour, frame and background equip');
+ok(/f-dragon-tl\.svg/.test(await sp2.evaluate(() => getComputedStyle(document.querySelector('.view .win:not(.warn):not(.danger)'), '::before').backgroundImage)), 'cards wear the twin-dragon ornaments');
+ok(await sp2.locator('.gauge.rg-wyrm .head path').count() === 1 && await sp2.locator('.topbar .rankb.em-dragon').count() === 1 && await sp2.locator('.topbar .nm-flourish').count() === 1, 'ring, emblem and name show their fantasy style');
+ok((await sp2.evaluate(() => getComputedStyle(document.body, '::before').maskImage || getComputedStyle(document.body, '::before').webkitMaskImage)).includes('bg-circle'), 'summoning circle is behind every screen');
+const warnOrn = await sp2.evaluate(() => { const d = document.createElement('section'); d.className = 'win warn'; document.querySelector('.view').appendChild(d); const v = getComputedStyle(d, '::before').backgroundImage; d.remove(); return v; });
+ok(!/f-dragon/.test(warnOrn), 'warning cards keep their plain amber frame (no ornaments)');
+const cards = await sp2.evaluate(() => { const w = [...document.querySelectorAll('.view > .win')]; return w.length > 1 ? w[1].getBoundingClientRect().top - w[0].getBoundingClientRect().bottom : 99; });
+ok(cards >= 46, `cards get room so the dragons never cover anything (${Math.round(cards)} px between cards)`);
+for (const f of ['dragon', 'crest', 'blade']) {
+  await sp2.evaluate((x) => { document.documentElement.dataset.frame = x; }, f); await wait(sp2, 100);
+  ok((await sp2.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 0, `${f} frame fits the screen (no sideways scroll)`);
+}
+await sp2.goto(B + '#food'); await wait(sp2, 400);
+await sp2.click('[data-act=add-food][data-meal=snack]'); await wait(sp2, 300);
+await sp2.fill('#fs-name', 'Apple'); await wait(sp2, 150); await sp2.click('#fs-sugg button[data-i="0"]'); await wait(sp2, 150);
+await sp2.click('#fs-save'); await wait(sp2, 150);
+ok(await sp2.locator('.fxburst.fx-dragon').count() === 1, 'Dragon flight plays when food is logged');
+await wait(sp2, 1500);
+await sp2.goto(B + '#look'); await wait(sp2, 500);
+for (const s2 of ['bg', 'frame', 'ring', 'bar', 'emblem', 'name', 'fx']) { await sp2.click(`[data-act=look-slot][data-s=${s2}]`); await wait(sp2, 250); }
+ok(/game-icons\.net/.test(await txt(sp2)), 'Appearance credits the icon artists (CC BY)');
+ok(!failed.filter((u) => /img\/looks/.test(u)).length, `every art file loads (${failed.filter((u) => /img\/looks/.test(u)).join(', ') || 'all good'})`);
+await sx2.close();
+// coach sees all new looks too, and the guide without a "yours" star
+const cx3 = await browser.newContext({ ...devices['iPhone 13'] }); const cp3 = await cx3.newPage(); watch(cp3, '[1.7-coach]');
+await cp3.goto(B); await cp3.click('[data-act=demo-switch]').catch(() => {}); await wait(cp3, 300);
+await cp3.click('[data-act=demo-login][data-id=coach]'); await wait(cp3, 800);
+await cp3.goto(B + '#look'); await wait(cp3, 400); await cp3.click('[data-act=look-slot][data-s=frame]'); await wait(cp3, 300);
+ok(await cp3.locator('.ltile[data-id="frame:crest"]:not(.locked)').count() === 1, 'coach can wear the Gilded crest');
+await cp3.goto(B + '#guide/fat'); await wait(cp3, 400);
+ok(await cp3.locator('.gseg .gmine').count() === 0 && await cp3.locator('.gseg button.on[data-g=lose]').count() === 1, 'coach guide shows goal picks (starting on losing fat), no "yours" star');
+await cx3.close();
+// reduce motion: background circle does not spin
+const rm2 = await browser.newContext({ ...devices['iPhone 13'], reducedMotion: 'reduce' }); const rq2 = await rm2.newPage();
+await rq2.goto(B); await wait(rq2, 400); await rq2.evaluate(() => { document.documentElement.dataset.bg = 'circle'; }); await wait(rq2, 100);
+const rmc = await rq2.evaluate(() => [getComputedStyle(document.body, '::before').animationName, getComputedStyle(document.body, '::before').content]);
+ok(rmc[0] === 'none' && rmc[1] !== 'none', '"Reduce motion": the magic circle shows but stays still');
+await rm2.close();
 
 console.log(`\n${pass} passed, ${fail} failed`);
 console.log(errs.length ? 'CONSOLE ERRORS:\n' + errs.join('\n') : 'no console errors');

@@ -9,7 +9,7 @@ import * as D from './data.js';
 import * as V from './views.js';
 import * as K from './coach.js';
 import { applyTheme, themeFor, coachTheme, currentTheme } from './theme.js';
-import { guideView } from './guide.js';
+import { guideView, goalOf } from './guide.js';
 import * as L from './looks.js';
 
 const { ACTIONS, INPUTS } = V;
@@ -125,10 +125,50 @@ function syncTheme() {
   setEmblem(S.lookNow.emblem);
 }
 
+// ---------------------------------------------------------------------------
+// keep scroll positions: every tap redraws the screen, and a redraw must never throw people back to the
+// start of a row of options (or jump the page) — 1.7. Works for any scrollable row or box, present and future.
+// ---------------------------------------------------------------------------
+const SCROLLED = new Set();
+document.addEventListener('scroll', (e) => { if (e.target && e.target.nodeType === 1) SCROLLED.add(e.target); }, { capture: true, passive: true });
+const VOLATILE = new Set(['on', 'hide', 'open', 'flash', 'sel', 'active', 'try', 'locked']);
+const scrollSig = (el) => el.tagName.toLowerCase() + [...el.classList].filter((c) => !VOLATILE.has(c)).map((c) => '.' + CSS.escape(c)).join('');
+const routeKey = () => S.route.name + '/' + S.route.parts.join('/');
+function saveScroll(app) {
+  const list = [];
+  for (const el of SCROLLED) {
+    if (!el.isConnected || !app.contains(el)) { SCROLLED.delete(el); continue; }
+    if (!el.scrollLeft && !el.scrollTop) continue;
+    const key = el.id ? '#' + CSS.escape(el.id) : scrollSig(el);
+    list.push({ key, idx: el.id ? 0 : [...app.querySelectorAll(key)].indexOf(el), x: el.scrollLeft, y: el.scrollTop });
+  }
+  SCROLLED.clear();
+  return { list, y: window.scrollY, route: routeKey() };
+}
+function restoreScroll(app, k) {
+  const same = k.route === routeKey();
+  if (same) for (const s of k.list) {
+    const el = app.querySelectorAll(s.key)[s.idx];
+    if (el) { el.scrollLeft = s.x; el.scrollTop = s.y; SCROLLED.add(el); }
+  }
+  // the chosen option is always in view (e.g. opening the guide straight on "Salt"), moving the row only if needed
+  for (const on of app.querySelectorAll('.on, [aria-current=page], [aria-selected=true]')) {
+    const row = on.parentElement;
+    if (!row || row.scrollWidth <= row.clientWidth + 2 || on.offsetParent === null) continue;
+    const rr = row.getBoundingClientRect(), cr = on.getBoundingClientRect();
+    const l = cr.left - rr.left + row.scrollLeft, r = cr.right - rr.left + row.scrollLeft;
+    // only when it is actually cut off; a fully visible option never moves the row
+    if (l < row.scrollLeft - 1) row.scrollLeft = Math.max(0, l - 16);
+    else if (r > row.scrollLeft + row.clientWidth + 1) row.scrollLeft = r - row.clientWidth + 16;
+  }
+  if (same && Math.abs(window.scrollY - k.y) > 1) window.scrollTo(0, k.y);
+}
+
 function render() {
   syncTheme();
   const app = $('#app');
   const keep = saveInputs(app);
+  const keepScroll = saveScroll(app);
   const chatEl = $('#chatlist');
   const nearBottom = !chatEl || (window.innerHeight + window.scrollY >= document.body.scrollHeight - 140);
   let html = '';
@@ -140,9 +180,9 @@ function render() {
   app.oninput = null; // onboarding steps attach their own handler
   restoreInputs(app, keep);
   V.afterOnboardingRender();
-  const gc = $('.gchips .chip.on'); if (gc) gc.parentElement.scrollLeft = gc.offsetLeft - gc.parentElement.offsetLeft - (gc.parentElement.clientWidth - gc.offsetWidth) / 2;
   const ch = S.ch;
   if (ch) { V.hydratePhotos(app, ch); V.drawCharts(app, ch); }
+  restoreScroll(app, keepScroll);
   if ($('#chatlist')) {
     if (nearBottom || !chatEl) window.scrollTo(0, document.body.scrollHeight);
     if (ch && !document.hidden) D.markRead(ch);
@@ -190,10 +230,10 @@ function clientScreen() {
     body = V.clientHome();
   } else {
     const left = r === 'rank' ? backBtn(S.ui.rankFrom, 'me') : r === 'look' ? backBtn(S.ui.lookFrom, 'me') : r === 'guide' ? guideBack('food') : '';
-    const book = r === 'food' ? `<a class="txtbtn" href="#guide" aria-label="Food guide: what to eat">${I.book}Guide</a>` : '';
+    const book = r === 'food' ? `<a class="txtbtn gpill" href="#guide" aria-label="Food guide: what to eat">${I.book}Guide</a>` : '';
     // Chat and Notes share the Coach tab; the switch sits in the header so it's always in reach (chat opens scrolled to the bottom)
     top = V.topbar({ title: titles[r] || '', left, right: r === 'chat' || r === 'notes' ? V.coachSubnav(r) : book });
-    body = r === 'look' ? V.lookView() : r === 'guide' ? guideView(S.route.parts[1], S.ui.guideQ) : r === 'food' ? V.foodView(ch) : r === 'progress' ? V.progressView(ch) : r === 'chat' ? V.chatView(ch) : r === 'notes' ? V.notesView(ch) : r === 'rank' ? V.rankView(ch) : r === 'me' ? V.meView(ch) : '';
+    body = r === 'look' ? V.lookView() : r === 'guide' ? guideView(S.route.parts[1], S.ui.guideQ, { mine: goalOf(ch.profile), goal: S.ui.guideGoal, read: guideRead(S.route.parts[1]) }) : r === 'food' ? V.foodView(ch) : r === 'progress' ? V.progressView(ch) : r === 'chat' ? V.chatView(ch) : r === 'notes' ? V.notesView(ch) : r === 'rank' ? V.rankView(ch) : r === 'me' ? V.meView(ch) : '';
   }
   const comp = r === 'chat' ? V.composer(ch) : '';
   if (comp) document.body.classList.add('has-composer');
@@ -260,7 +300,7 @@ function coachScreen() {
     return `${V.demoBar()}<div class="shell">${K.clientHeader(ch)}${K.clientTabs(ch.uid, tab, ch)}<main class="view" id="view">${K.clientTabView(ch, tab)}</main></div>${comp}${K.coachNav('clients')}`;
   }
   if (r === 'look') return `${V.demoBar()}<div class="shell">${V.topbar({ title: 'Appearance', sub: 'Every look is open to you', left: backBtn(S.ui.lookFrom, 'settings') })}<main class="view" id="view">${V.lookView()}</main></div>${K.coachNav('settings')}`;
-  if (r === 'guide') return `${V.demoBar()}<div class="shell">${V.topbar({ title: 'Food guide', sub: 'What your clients see', left: guideBack('settings') })}<main class="view" id="view">${guideView(S.route.parts[1], S.ui.guideQ)}</main></div>${K.coachNav('settings')}`;
+  if (r === 'guide') return `${V.demoBar()}<div class="shell">${V.topbar({ title: 'Food guide', sub: 'What your clients see', left: guideBack('settings') })}<main class="view" id="view">${guideView(S.route.parts[1], S.ui.guideQ, { goal: S.ui.guideGoal, read: guideRead(S.route.parts[1]) })}</main></div>${K.coachNav('settings')}`;
   const body = r === 'inbox' ? K.inboxView() : r === 'settings' ? K.settingsView() : K.rosterView();
   const title = { clients: 'Clients', inbox: 'Inbox', settings: 'Settings' }[r];
   const sub = r === 'clients' && S.coachCard ? esc(S.coachCard.name) + (S.coachCard.gym ? ' · ' + esc(S.coachCard.gym) : '') : '';
@@ -406,6 +446,15 @@ ACTIONS['notif-test'] = () => notify('Test alert', 'Alerts work. You will be war
 INPUTS.guideQ = (el) => { S.ui.guideQ = el.value.slice(0, 40); rerender(); };
 ACTIONS['notif-later'] = () => { try { localStorage.setItem('pt-notif-dismiss', '1'); } catch (e) { /* ignore */ } rerender(); };
 ACTIONS['install-guide'] = () => installGuide();
+/** Guide topics this device has opened (for the ✓ on Essentials). Opening a topic counts it as read. */
+function guideRead(cur) {
+  let r = []; try { r = JSON.parse(localStorage.getItem('pt-guide-read') || '[]'); } catch (e) { r = []; }
+  if (!Array.isArray(r)) r = [];
+  const id = cur || 'basics';
+  if (/^[a-z]{2,10}$/.test(id) && !r.includes(id)) { r.push(id); try { localStorage.setItem('pt-guide-read', JSON.stringify(r.slice(0, 30))); } catch (e) { /* ignore */ } }
+  return r.filter((x) => x !== id || true);
+}
+ACTIONS['guide-goal'] = (el) => { S.ui.guideGoal = el.dataset.g; rerender(); };
 function installGuide() {
   sheet({
     title: 'Install the app',

@@ -17,6 +17,7 @@ export const THEMES = [
   { id: 'monarch', name: 'Monarch', bg: '#07040f' },
   { id: 'eclipse', name: 'Eclipse', bg: '#030306' },
   { id: 'obsidian', name: 'Obsidian', bg: '#000000' },
+  { id: 'celestial', name: 'Celestial', bg: '#060818' },
 ];
 const IDS = THEMES.map((t) => t.id);
 export const isTheme = (t) => IDS.includes(t);

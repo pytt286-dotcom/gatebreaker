@@ -4,6 +4,7 @@
 import { parseKey, dateKey, addDays, diffDays } from './calc.js';
 import { cssVar } from './theme.js';
 import { niceStep, timeTicks, valueAt } from './chartmath.js';
+import { ART } from './looks-art.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const $ = (sel, root = document) => root.querySelector(sel);
@@ -220,14 +221,19 @@ const EMBLEMS = {
   star: ['<polygon points="26,1 31.5,12.5 44,8 39.5,20.5 51,26 39.5,31.5 44,44 31.5,39.5 26,51 20.5,39.5 8,44 12.5,31.5 1,26 12.5,20.5 8,8 20.5,12.5"', '<circle cx="26" cy="26" r="13.5"'],
   crown: ['<polygon points="4,16 15,24 26,6 37,24 48,16 45,47 7,47"', '<polygon points="10,26 16,30 26,15 36,30 42,26 40.5,42 11.5,42"'],
   seal: ['<circle cx="26" cy="26" r="24"', '<circle cx="26" cy="26" r="19" stroke-dasharray="2 3"'],
+  // 1.7 fantasy emblems: a decoration (ART.emblem) drawn behind a smaller shape
+  wings: ['<circle cx="26" cy="27" r="14.5"', '<circle cx="26" cy="27" r="11"'],
+  laurel: ['<circle cx="26" cy="25" r="14"', '<circle cx="26" cy="25" r="10.5"'],
+  dragon: ['<polygon points="26,9 41,26 26,43 11,26"', '<polygon points="26,14 36.5,26 26,38 15.5,26"'],
 };
 let emblemShape = 'hex';
 /** Set by the app from the equipped appearance before each render. */
 export function setEmblem(shape) { emblemShape = EMBLEMS[shape] ? shape : 'hex'; }
 export function rankBadge(id, size = '', shape = emblemShape) {
   const [outer, inner] = EMBLEMS[shape] || EMBLEMS.hex;
+  const deco = ART.emblem[shape] || '';
   return `<span class="rankb ${size} rk-${esc(id)} em-${shape}" aria-label="Rank ${esc(id)}"><svg viewBox="0 0 52 52" aria-hidden="true">
-    ${outer} fill="rgba(4,10,24,.85)" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+    ${deco ? `<g fill="currentColor" opacity=".75">${deco}</g>` : ''}${outer} fill="rgba(4,10,24,.85)" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
     ${inner} fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="1"/></svg>
     <b>${esc(id === 'N' ? 'N' : id)}</b></span>`;
 }
