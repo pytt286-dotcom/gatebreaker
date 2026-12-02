@@ -922,10 +922,10 @@ await rg2.locator('button').nth(-2).click(); await wait(sp2, 500);
 ok(Math.abs((await sp2.locator('.ranges').nth(1).evaluate((e) => e.scrollLeft)) - rl0) < 2 && Math.abs((await sp2.evaluate(() => scrollY)) - ry0) < 2, 'chart period row and the page stay put after choosing a period');
 // guide: two rows, all essentials visible, goal picks open on the client's goal
 await sp2.goto(B + '#guide/salt'); await wait(sp2, 500);
-ok(await sp2.locator('.gmain .gtile').count() === 6 && await sp2.locator('.gextra .chip').count() === 7, 'guide has two rows: 6 essentials, 7 good-to-know topics');
+ok(await sp2.locator('.gmain .gtile').count() === 6 && await sp2.locator('.gextra .gx').count() === 7, 'guide has two rows: 6 essentials, 7 good-to-know topics');
 const vis = await sp2.evaluate(() => [...document.querySelectorAll('.gmain .gtile')].every((t) => { const r = t.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }));
 ok(vis, 'every essential is visible without scrolling');
-const onVis = await sp2.evaluate(() => { const t = document.querySelector('.gextra .chip.on'), r = t.getBoundingClientRect(), p = t.parentElement.getBoundingClientRect(); return r.left >= p.left - 1 && r.right <= p.right + 1; });
+const onVis = await sp2.evaluate(() => { const t = document.querySelector('.gextra .gx.on'), r = t.getBoundingClientRect(), p = t.parentElement.getBoundingClientRect(); return r.left >= p.left - 1 && r.right <= p.right + 1; });
 ok(onVis, 'the open good-to-know topic is scrolled into view (not back at the start)');
 ok(/GOOD TO KNOW/i.test(await sp2.locator('.gtier').innerText()), 'topic says whether it is essential or good to know');
 await sp2.goto(B + '#guide/carbs'); await wait(sp2, 400);

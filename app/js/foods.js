@@ -100,17 +100,33 @@ export function mineItem(m) {
   return { name: m.name, kcal100: k100, p100: m.p100 ?? null, c100: m.c100 ?? null, f100: m.f100 ?? null, fb100: m.fb100 ?? null, serving: m.g || 100, mine: true };
 }
 
+// Words people type for foods that the list names differently.
+const SAME = { prawn: 'shrimp', prawns: 'shrimp', aubergine: 'eggplant', courgette: 'zucchini', mince: 'minced', chips: 'fries' };
+
+/** Spelling-tolerant skeleton for romanised Thai (and typos in doubled letters). */
+export function skel(t) {
+  return String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/oo/g, 'u').replace(/ee/g, 'i').replace(/([kpt])h/g, '$1').replace(/g/g, 'k')
+    .replace(/ow\b/g, 'ao').replace(/d\b/g, 't').replace(/([aeiou])r(?=[^aeiou]|\b)/g, '$1').replace(/([^aeiou\s])r/g, '$1').replace(/(.)\1+/g, '$1');
+}
+
 export function searchFoods(q, mine = [], max = 12) {
   q = String(q || '').trim().toLowerCase();
   const all = [...mine.map(mineItem), ...FOODS.map((r) => ({ ...fromRow(r), mine: false }))];
   const seen = new Set();
   const out = [];
   if (!q) return all.filter((f) => f.mine).slice(0, max);
-  const words = q.split(/\s+/);
+  const words = q.split(/\s+/).map((w) => SAME[w] || w);
+  const loose = words.map(skel);
   const score = (n) => {
     const s = n.toLowerCase();
-    if (!words.every((w) => s.includes(w))) return -1;
-    return (s.startsWith(q) ? 3 : 0) + (s.split(/[\s(,]+/).some((t) => t.startsWith(words[0])) ? 2 : 0);
+    if (!words.every((w) => s.includes(w))) {
+      // Thai dishes are spelled many ways (kao/khao, gai/kai, moo/mu, pad/phat):
+      // match on a spelling-tolerant skeleton, ranked below exact matches.
+      const k = skel(s), k2 = k.replace(/\s+/g, '');
+      return loose.every((w) => w && (k.includes(w) || k2.includes(w))) ? 0 : -1;
+    }
+    return 1 + (s.startsWith(q) ? 3 : 0) + (s.split(/[\s(,]+/).some((t) => t.startsWith(words[0])) ? 2 : 0);
   };
   for (const f of all) {
     const sc = score(f.name); if (sc < 0) continue;

@@ -643,7 +643,7 @@ export function progressView(ch, opts = {}) {
     const val = c.item ? (c.m.kind === 'photo' ? 'Photo' : `${fmtN(c.item.v, c.m.unit === 'steps' ? 0 : 1)} ${esc(c.m.unit)}`) : '';
     return `<div class="quest ${c.status === 'done' ? 'done' : ''}">
       <span class="ck">${c.status === 'done' ? I.check : ''}</span>
-      <span class="t">${esc(c.m.label)} <span class="flag ${cls}">${lbl}${late}</span><small>${esc(freqText(c.m))}${c.next ? ` · next due ${esc(fmtDate(c.next, { rel: true, dow: true }))}` : ''}${val ? ` · ${val}` : ''}</small></span>
+      <span class="t">${esc(c.m.label)} <span class="flag ${cls}">${lbl}${late}</span><small>${esc(freqText(c.m))}${c.next && c.status !== 'due' && c.status !== 'overdue' ? ` · next due ${esc(fmtDate(c.next, { rel: true, dow: true }))}` : ''}${val ? ` · ${val}` : ''}</small></span>
       ${!coach && (c.status === 'due' || c.status === 'overdue') ? `<button class="btn sm primary" data-act="checkin" data-m="${esc(c.m.id)}">Log</button>` : ''}
       ${!coach && c.status === 'done' ? `<button class="btn sm ghost" data-act="checkin" data-m="${esc(c.m.id)}" data-id="${esc(c.item.id)}">Edit</button>` : ''}</div>`;
   }).join('');

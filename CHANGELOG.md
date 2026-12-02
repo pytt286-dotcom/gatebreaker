@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.9.0 — 2026-12-02
+Pytt: "make the Good to know buttons inviting without overshadowing the Essentials" and "check everything again, including UX/UI".
+- **Good to know is now a row of small cards.** Each one has a coloured icon, a one-line reason to open it ("Which foods keep you full the longest", "Why the scale jumps after salty meals", "Read any food label in 10 seconds"…), and how long it takes to read (1–2 min), or ✓ Read once opened. They stay quieter than the numbered Essentials (no fill, no numbers, smaller text) so the reading order is still clear. The open card is always fully on screen.
+- **Food search forgives Thai spellings.** "kao man kai", "pad kaprao", "krapow", "tom yum kung", "phat thai", "larb" now find the dish however it's spelled, and "prawn" finds shrimp dishes. Exact matches still come first.
+- **Check-ins no longer contradict themselves.** A check-in that is due today (or overdue) used to also say "next due Tomorrow". Now it only shows the next date once today's is done.
+- **Guide sources** row now has an arrow so it's clear it opens.
+- **Demo sign-in screen** shows each person's initial instead of a rank badge that didn't match their real rank.
+- Full check: every client and coach screen photographed and reviewed (Blue and Rose), 33 unit, 96 rules, 319 demo UI, 43 real-backend tests pass, no console errors; the rest of the app is pixel-identical to 1.8.
+
 ## 1.8.0 — 2026-12-01
 Pytt: "add a satiety index with as many foods as possible, ranked, and more foods in every list" and "the art looks child-drawn (the dragon ring!): make all the art magnificent".
 - **All Appearance art redone with real artwork.** The 1.7 art was simple icon silhouettes and shapes drawn in code. 1.8 uses drawings by artists from openclipart.org (public domain, CC0): a medieval heraldic wyvern and dragon, a scaled ouroboros, baroque corner scrolls, a two-handed sword, an engraved rose, Celtic knotwork, a 3D gold fleur-de-lis, crown, laurel wreath, filigree rings, magic circles, a rose window and castle silhouettes. Each is finished with a metal-relief light effect (gold, silver, rose gold, ivory) and rendered once at phone resolution (`tools/looks-render.mjs`), so phones only show finished images.

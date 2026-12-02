@@ -362,8 +362,8 @@ function demoPicker() {
     <p style="margin:0 0 6px">Try every screen with sample data. Nothing leaves this device.</p>
     <p class="dim small" style="margin:0">Tip: open a second tab as a client to watch chat and logs update live on the coach side.</p></div>
     <div class="demo-users">
-      <button class="cl" data-act="demo-login" data-id="coach">${rankBadge('S', 'sm')}<span class="t"><b>Coach</b><small>Roster, plans, chat, notes</small></span></button>
-      ${users.map((x) => `<button class="cl" data-act="demo-login" data-id="${esc(x.uid)}">${rankBadge('E', 'sm')}<span class="t"><b>${esc(x.name)}</b><small>Client</small></span></button>`).join('')}
+      <button class="cl" data-act="demo-login" data-id="coach"><i class="dav coach" aria-hidden="true">${I.user}</i><span class="t"><b>Coach</b><small>Roster, plans, chat, notes</small></span></button>
+      ${users.map((x) => `<button class="cl" data-act="demo-login" data-id="${esc(x.uid)}"><i class="dav" aria-hidden="true">${esc((x.name || '?').slice(0, 1).toUpperCase())}</i><span class="t"><b>${esc(x.name)}</b><small>Client</small></span></button>`).join('')}
       <button class="btn block" data-act="demo-new">${I.plus} Try as a brand-new client</button>
       <button class="link" data-act="demo-reset" style="justify-self:center">Reset demo data</button></div></div>`;
 }

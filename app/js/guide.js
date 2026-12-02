@@ -486,7 +486,7 @@ export const GUIDE = [
   },
   // ---------------- good to know ----------------
   {
-    id: 'out', tier: 'extra', title: 'Eating out & 7-Eleven', color: 'var(--acc)',
+    id: 'out', tier: 'extra', title: 'Eating out & 7-Eleven', color: 'var(--m-p)',
     intro: 'Most meals in Thailand are bought, not cooked. Here is what to order at street stalls, food courts and the convenience store, so eating out still fits your goal.',
     goals: {
       lose: { why: 'Grilled, steamed, boiled and soup dishes with lean protein; less rice; sauce and sugar on the side.', good: [
@@ -548,7 +548,7 @@ export const GUIDE = [
     ],
   },
   {
-    id: 'satiety', tier: 'extra', title: 'Satiety index (fullness)', color: 'var(--acc)',
+    id: 'satiety', tier: 'extra', title: 'Satiety index (fullness)', color: 'var(--green)',
     intro: 'The satiety index ranks foods by how full they keep you. In the original study, people ate the same 240 kcal of 38 different foods and rated their hunger for 2 hours; white bread scored 100. Boiled potatoes kept people about 3 times fuller than white bread, a croissant only half as full. Below that are all the solid foods in this app, ranked by how much food you get for 100 kcal.',
     goals: {
       lose: { why: 'Pick foods near the top of both lists: you eat more food, feel fuller and still eat fewer calories.', good: [
@@ -597,7 +597,7 @@ export const GUIDE = [
     ],
   },
   {
-    id: 'drinks', tier: 'extra', title: 'Drinks & alcohol', color: 'var(--acc)',
+    id: 'drinks', tier: 'extra', title: 'Drinks & alcohol', color: 'var(--alt)',
     intro: 'Drinks are the easiest place to lose track of calories: they don\'t fill you up, and in Thailand many come very sweet. Alcohol also slows recovery and makes you hungrier.',
     goals: {
       lose: { why: 'Drink your water, eat your calories.', good: [
@@ -654,7 +654,7 @@ export const GUIDE = [
     ],
   },
   {
-    id: 'labels', tier: 'extra', title: 'Reading labels', color: 'var(--acc)',
+    id: 'labels', tier: 'extra', title: 'Reading labels', color: 'var(--st-limit)',
     intro: 'Packaged food tells you exactly what\'s inside, if you know where to look. Two minutes with a label makes your logging much more accurate.',
     blocks: [
       { kind: 'tip', h: 'The Thai nutrition panel (ข้อมูลโภชนาการ)', items: [
@@ -750,7 +750,7 @@ export const GUIDE = [
     ],
   },
   {
-    id: 'salt', tier: 'extra', title: 'Salt & water weight', color: 'var(--st-limit)',
+    id: 'salt', tier: 'extra', title: 'Salt & water weight', color: 'var(--acc)',
     intro: 'Sodium (from salt and salty sauces) doesn\'t add fat, but it makes your body hold water. That\'s why the scale can jump 0.5–1 kg after a salty dinner, then drop again. Too much sodium over years raises blood pressure.',
     blocks: [
       { kind: 'info', h: 'How much', items: [
@@ -854,6 +854,34 @@ function goalCard(s, goal, mine) {
 export const MAIN = GUIDE.filter((s) => s.tier === 'main');
 export const EXTRA = GUIDE.filter((s) => s.tier === 'extra');
 
+// "Good to know" cards: a short name, a one-line reason to open it, and a small line icon.
+const ICON = {
+  bag: '<path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+  bowl: '<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M8 7.5c0-1.5 1-2 1-3.5M12 7.5c0-1.5 1-2 1-3.5M16 7.5c0-1.5 1-2 1-3.5"/>',
+  glass: '<path d="M6 3h12l-1.6 17.1a1.5 1.5 0 0 1-1.5 1.4H9.1a1.5 1.5 0 0 1-1.5-1.4L6 3z"/><path d="M6.6 9h10.8"/>',
+  label: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+  wind: '<path d="M3 9h11a3 3 0 1 0-3-3"/><path d="M3 15h15a3 3 0 1 1-3 3"/><path d="M3 12h7"/>',
+  wave: '<path d="M3 20h18"/><path d="M3 15c2.5 0 3.5-9 6-9s3.5 9 6 9 3-3 6-3"/>',
+  drop: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+};
+export const HOOK = {
+  out: ['Eating out', 'Best picks at stalls, cafés and 7-Eleven', 'bag'],
+  satiety: ['Satiety index', 'Which foods keep you full the longest', 'bowl'],
+  drinks: ['Drinks & alcohol', 'The calories you drink without noticing', 'glass'],
+  labels: ['Reading labels', 'Read any food label in 10 seconds', 'label'],
+  fodmap: ['Bloating', 'Foods that often cause gas and bloating', 'wind'],
+  gi: ['Blood sugar', 'Carbs that keep your energy steady', 'wave'],
+  salt: ['Salt & water', 'Why the scale jumps after salty meals', 'drop'],
+};
+/** Rough reading time of a topic in minutes (ranked lists are scanned, not read). */
+export function readMins(s) {
+  let w = 0;
+  const walk = (v) => { if (typeof v === 'string') w += v.split(/\s+/).length; else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') Object.values(v).forEach(walk); };
+  walk(s.intro); for (const b of s.blocks || []) if (b.kind !== 'rank') walk(b);
+  if (s.goals) walk(s.goals.lose);
+  return Math.max(1, Math.round(w / 200));
+}
+
 /**
  * The whole guide screen. section = a GUIDE id; q = search text;
  * opts.goal = goal to show (defaults to opts.mine, the reader's own goal, if any).
@@ -865,13 +893,19 @@ export function guideView(section, q, opts = {}) {
   const read = new Set(opts.read || []);
   const on = (s) => !q && s.id === cur.id;
   const mainChip = (s, i) => `<a class="gtile ${on(s) ? 'on' : ''}" role="tab" aria-selected="${on(s)}" href="#guide/${s.id}" style="--gc:${s.color}"><i class="gnum" aria-hidden="true">${read.has(s.id) && !on(s) ? '✓' : i + 1}</i><span>${esc(s.title)}</span></a>`;
-  const chip = (s) => `<a class="chip ${on(s) ? 'on' : ''}" role="tab" aria-selected="${on(s)}" href="#guide/${s.id}">${esc(s.title)}</a>`;
+  const chip = (s) => {
+    const [name, hook, ic] = HOOK[s.id] || [s.title, '', 'label'];
+    return `<a class="gx ${on(s) ? 'on' : ''}" role="tab" aria-selected="${on(s)}" aria-label="${esc(s.title)}" href="#guide/${s.id}" style="--gc:${s.color}">
+      <i class="gx-ic" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON[ic]}</svg></i>
+      <span class="gx-t"><b>${esc(name)}</b><small>${esc(hook)}</small></span>
+      <em class="gx-m ${read.has(s.id) && !on(s) ? 'rd' : ''}" aria-hidden="true">${read.has(s.id) && !on(s) ? '✓ Read' : `${readMins(s)} min`}</em></a>`;
+  };
   const nRead = MAIN.filter((s) => read.has(s.id)).length;
   const chips = `<nav class="gnav" aria-label="Guide topics">
     <div class="grow-h"><span>Essentials</span><small>${nRead ? `${nRead} of ${MAIN.length} read` : 'Read these first, in order'}</small></div>
     <div class="gmain" role="tablist" aria-label="Essentials">${MAIN.map(mainChip).join('')}</div>
-    <div class="grow-h"><span>Good to know</span><small>Extra knowledge · swipe for more</small></div>
-    <div class="chips gchips gextra" role="tablist" aria-label="Good to know">${EXTRA.map(chip).join('')}</div></nav>`;
+    <div class="grow-h"><span>Good to know</span><small>${EXTRA.length} short reads · swipe</small></div>
+    <div class="gextra" role="tablist" aria-label="Good to know">${EXTRA.map(chip).join('')}</div></nav>`;
   const search = `<label class="f gsearch"><input class="in" id="guideQ" aria-label="Search the food guide" data-keep type="search" autocomplete="off" placeholder="Search, e.g. mango, oats, beer, 7-Eleven" value="${esc(q || '')}" maxlength="40"></label>`;
   let body;
   if (q) {

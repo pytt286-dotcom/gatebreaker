@@ -117,3 +117,21 @@ test('food guide 1.7: essentials vs good to know, goal picks for every essential
   assert.ok(/Essentials/.test(html) && /Good to know/.test(html));
   assert.ok(!/<script/i.test(guideView('<script>', '<img src=x onerror=alert(1)>')), 'search text is escaped');
 });
+
+test('food search forgives Thai spellings, and exact spellings still rank first', () => {
+  const top = (q) => searchFoods(q, [], 5).map((f) => f.name);
+  assert.ok(top('kao man kai').includes('Khao man gai (chicken rice)'));
+  assert.ok(top('pad kaprao').some((n) => /kra pao/.test(n)));
+  assert.ok(top('tom yum kung').some((n) => /Tom yum goong/.test(n)));
+  assert.ok(top('prawn').some((n) => /shrimp/.test(n)));
+  assert.equal(top('chicken breast')[0], 'Chicken breast, cooked');
+  assert.deepEqual(top('zzqx'), []);
+});
+
+test('good-to-know cards: every extra topic has a name, a reason to open and a reading time', async () => {
+  const { EXTRA, HOOK, readMins, guideView: gv } = await import('../app/js/guide.js');
+  for (const s of EXTRA) { assert.ok(HOOK[s.id] && HOOK[s.id][1].length > 15, s.id); assert.ok(readMins(s) >= 1 && readMins(s) <= 5, s.id); }
+  const html = gv('salt', '', { read: ['out'] });
+  assert.equal((html.match(/class="gx /g) || []).length, EXTRA.length);
+  assert.ok(/gx-m rd[^>]*>✓ Read/.test(html), 'read topics are ticked');
+});
