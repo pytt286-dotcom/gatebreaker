@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.9.1 — 2026-12-02
+Pytt reviewed the art preview and chose only the Effects.
+- **Sparks:** bright four-pointed star glints (artist drawing, filled in white with a glow in your colour) instead of plain dots.
+- **Rune ring:** an ornate filigree ring that spins open and fades in about a second, instead of the dashed circle.
+- **Shockwave:** the two rings now throw out lightning bolts.
+- Appearance thumbnails for these three match the new effects. The app icon, emblems and backgrounds stay as they were (Pytt's choice).
+- Art from openclipart.org (CC0): 277951, 10822, 253852, finished by `tools/looks-render.mjs` (new `glint` filter). Three small files, about 39 KB, stored on the phone for offline use. Effects still skip when the phone has Reduce motion on, and never block taps.
+
 ## 1.9.0 — 2026-12-02
 Pytt: "make the Good to know buttons inviting without overshadowing the Essentials" and "check everything again, including UX/UI".
 - **Good to know is now a row of small cards.** Each one has a coloured icon, a one-line reason to open it ("Which foods keep you full the longest", "Why the scale jumps after salty meals", "Read any food label in 10 seconds"…), and how long it takes to read (1–2 min), or ✓ Read once opened. They stay quieter than the numbered Essentials (no fill, no numbers, smaller text) so the reading order is still clear. The open card is always fully on screen.

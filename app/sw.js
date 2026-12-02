@@ -21,6 +21,7 @@ const SHELL = [
   'fonts/chakrapetch-500-thai.woff2', 'fonts/chakrapetch-600-thai.woff2', 'fonts/chakrapetch-700-thai.woff2',
   // Appearance art (1.8): rendered by tools/looks-render.mjs from public-domain artwork
   'img/looks/bar-runes.webp', 'img/looks/bg-circle.webp', 'img/looks/bg-citadel.webp', 'img/looks/bg-runes.webp', 'img/looks/bg-wyrm.webp',
+  'img/looks/fx-ring.webp', 'img/looks/fx-bolt.webp', 'img/looks/fx-spark.webp',
   'img/looks/em-crown.webp', 'img/looks/em-dragon.webp', 'img/looks/em-laurel.webp', 'img/looks/em-seal.webp', 'img/looks/em-wings.webp',
   'img/looks/f-blade-bl.webp', 'img/looks/f-blade-br.webp', 'img/looks/f-blade-tl.webp', 'img/looks/f-blade-tr.webp', 'img/looks/f-crest-bc.webp',
   'img/looks/f-crest-bl.webp', 'img/looks/f-crest-br.webp', 'img/looks/f-crest-tc.webp', 'img/looks/f-crest-tl.webp', 'img/looks/f-crest-tr.webp',

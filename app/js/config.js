@@ -4,7 +4,7 @@
 // ============================================================================
 export const CONFIG = {
   appName: 'Gatebreaker Fitness',
-  version: '1.9.0',
+  version: '1.9.1',
   build: 'dev', // replaced with the commit id by the deploy workflow (tells the app a new version has arrived)
   // Paste the firebaseConfig object from the Firebase console here:
   firebase: {

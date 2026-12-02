@@ -25,6 +25,7 @@ export const SRC = {
   305565: 'Gold laurel wreath', 258134: 'Ornate frame 25', 351224: 'Circular flourish', 265193: 'Magic circle 1', 265194: 'Magic circle 2',
   265195: 'Magic circle 3', 258138: 'Ornate frame 29', 313014: 'Rose window line art', 274650: 'Large castle silhouette', 231040: 'Castle silhouette', 281296: 'Hand-drawn wings',
   294115: 'Fancy flourish divider', 215405: 'Golden starburst', 232340: 'Angel wings', 308072: 'Flourish divider',
+  277951: 'Hexagon flourish 2 (round filigree)', 10822: 'Lightning bolt', 253852: 'Ornamental star 2',
 };
 for (const id of Object.keys(SRC)) {
   const f = path.join(SRCDIR, `${id}.svg`);
@@ -62,8 +63,11 @@ const tint = (name, [r, g, b]) => `<filter id="${name}" color-interpolation-filt
   <feDropShadow dx="0" dy="1.5" stdDeviation="1.6" flood-color="#000" flood-opacity=".6"/></filter>`;
 const shadow = `<filter id="sh" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.8" flood-color="#000" flood-opacity=".65"/></filter>`;
 const solid = `<filter id="solid"><feFlood flood-color="#fff"/><feComposite in2="SourceAlpha" operator="in"/></filter>`; // alpha only (masks)
+// a line drawing's outline filled in (closing), white, with a soft glow: small bright sprites (spark glints)
+const glint = `<filter id="glint" x="-40%" y="-40%" width="180%" height="180%"><feMorphology in="SourceAlpha" operator="dilate" radius="1.2" result="d"/><feMorphology in="d" operator="erode" radius="1.2" result="c"/>
+  <feFlood flood-color="#fff"/><feComposite in2="c" operator="in" result="w"/><feGaussianBlur in="w" stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="w"/></feMerge></filter>`;
 const DEFS = `<defs>${Object.entries(TABLES).map(([k, t]) => relief(`m-${k}`, t)).join('')}${Object.entries(TABLES).map(([k, t]) => relief(`f-${k}`, t, 1.1)).join('')}${Object.entries(TABLES).map(([k, t]) => relief(`l-${k}`, t, 0.55)).join('')}
-  ${tint('t-rose', TABLES.rose)}${tint('t-silver', TABLES.silver)}${shadow}${solid}</defs>`;
+  ${tint('t-rose', TABLES.rose)}${tint('t-silver', TABLES.silver)}${shadow}${solid}${glint}</defs>`;
 
 /** An artwork placed in a box. rot in degrees around the box centre; fx/fy mirror. */
 const img = (id, x, y, w, h, { rot = 0, fx = false, fy = false, op = 1, aspect = 'xMidYMid meet' } = {}) => {
@@ -146,6 +150,10 @@ piece('bg-citadel', 800, 300, g('solid', `${img(274650, 0, 120, 800, 180, { aspe
 piece('bg-wyrm', 600, 600, g('solid', img(338106, 40, 20, 520, 560)), 1.5);
 piece('fx-dragon', 220, 160, g('m-gold', img(319542, 0, 0, 220, 160)), 2.5);
 piece('fx-circle', 240, 240, g('solid', img(265195, 0, 0, 240, 240)), 2.2);
+// 1.9 effects: Shockwave bolts, Rune ring filigree, Sparks glints (white masks / sprites, tinted in the app)
+piece('fx-ring', 240, 240, g('solid', img(277951, 0, 0, 240, 240)), 2);
+piece('fx-bolt', 20, 44, g('solid', img(10822, 0, 0, 20, 44)), 4);
+piece('fx-spark', 32, 32, g('glint', img(253852, 6, 6, 20, 20)), 4);
 piece('nm-flourish', 48, 20, g('solid', img(308072, 0, 0, 96, 20, { aspect: 'xMinYMid meet' })), 4);
 
 // =====================================================================================
@@ -162,7 +170,7 @@ for (const [name, [w, h, body, scale]] of Object.entries(A)) {
   const png = path.join(SRCDIR, `_${name}.png`);
   await p.screenshot({ path: png, omitBackground: true });
   await p.close();
-  const q = /^(bg-|fx-circle|ring-runic|nm-|bar-)/.test(name) ? 70 : 82; // masks only need their shape
+  const q = /^(bg-|fx-circle|fx-ring|fx-bolt|ring-runic|nm-|bar-)/.test(name) ? 70 : 82; // masks only need their shape
   execFileSync('python3', ['-c', `from PIL import Image; im=Image.open(${JSON.stringify(png)}).convert('RGBA'); im.save(${JSON.stringify(path.join(OUT, name + '.webp'))}, 'WEBP', quality=${q}, method=6)`]);
   sizes.push([name, fs.statSync(path.join(OUT, name + '.webp')).size]);
 }
