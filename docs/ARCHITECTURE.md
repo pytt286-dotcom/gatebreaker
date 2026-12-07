@@ -19,7 +19,7 @@ A Claude artifact was rejected as the platform: clients would need Claude accoun
 app/index.html          shell; loads styles.css + js/app.js
 app/styles.css          "System" look (Solo Leveling inspired): night bg, glowing windows; ALL colours via CSS variables, themes = [data-theme=rose|violet|silver] overrides
 app/sw.js               stores the whole app on the phone (cache-first, versioned per deploy: opens instantly and offline) + Firebase SDK + notifications; see 6b
-app/fonts/              self-hosted Barlow + Chakra Petch (OFL licence files included); @font-face rules are at the top of styles.css
+app/fonts/              self-hosted Barlow + Chakra Petch + IBM Plex Sans Thai Looped (Thai letters only, 1.10) (OFL licence files included); @font-face rules are at the top of styles.css
 app/manifest.webmanifest, app/icons/
 app/js/config.js        ONLY per-install file: firebase config + coachEmail + version + build (build is stamped with the commit id on deploy)
 app/js/calc.js          ALL formulas (pure, unit-tested): TDEE, limits, alerts, schedules, forecast, XP/rank
@@ -72,7 +72,7 @@ clients/{uid}/status/{client|coach|chat}   read receipts, lastActive, last messa
 ```
 Year-chunked docs keep reads cheap (free tier: 50k reads/day). Coach roster uses collection-group reads on `status`, `summary`, `progress`.
 
-## 4. Security rules v3 (tested: 96 rule tests + 8 real-SDK privacy probes)
+## 4. Security rules v3 (tested: 98 rule tests + 8 real-SDK privacy probes)
 - Coach = the one email in the rules **and** `email_verified == true` (prevents someone registering the coach email first).
 - Client can only read and write `clients/{their uid}/…` and read `plans/{their uid}`. No client can list clients, run collection-group queries, read another channel, read the invite code or change their plan.
 - Joining needs the invite code (checked by the server, case-insensitive). Writing below `clients/{uid}` needs an existing profile.
@@ -175,7 +175,7 @@ node tests/e2e-firebase.mjs                          # 47 real-backend scenarios
 ## 8. Known limits and ideas for later
 - Push while the app is fully closed comes from the free GitHub Actions notifier (every ~5–15 min). Pytt declined Blaze (Cloud Functions), so instant server push is not available. Calorie alerts are instant (they fire on the logging phone).
 - iPhone notifications need iOS 16.4+ and the app added to the Home Screen.
-- Food search (foods.js `searchFoods`) matches exact words first, then a spelling-tolerant skeleton (`skel`: kh→k, g→k, oo→u, pad/phat, kaprao/kra pao…) and a few synonyms (`SAME`: prawn→shrimp…), so Thai dishes are found however they are spelled.
+- Food search (foods.js `searchFoods`) matches exact words first, then a spelling-tolerant skeleton (`skel`: kh→k, g→k, oo→u, pad/phat, kaprao/kra pao…) and a few synonyms (`SAME`: prawn→shrimp…), so Thai dishes are found however they are spelled. Typed in Thai script (1.10), it matches the Thai names in `foods-th.js` via `thKey` (spaces and tone marks ignored, กระเพรา→กะเพรา).
 - Food guide content is static (guide.js), the same for every client. Sources are listed at the bottom of the guide. Not medical advice; it tells people with conditions to follow their doctor.
 - Art credits (1.8): openclipart.org artists (public domain, CC0) + Noto Sans Runic (OFL). Keep the credit line on the Appearance screen and `app/img/looks/CREDITS.txt` (not required by CC0, but right).
 - Ideas: barcode scan (Open Food Facts), weekly coach report, leaderboard with client opt-in, workout logging, typing indicator in chat, coach-editable guide notes, macro/fibre history chart.
