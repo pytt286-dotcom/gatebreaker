@@ -4,6 +4,7 @@
 import { parseKey, dateKey, addDays, diffDays } from './calc.js';
 import { cssVar } from './theme.js';
 import { niceStep, timeTicks, valueAt } from './chartmath.js';
+import { t, lang, months, weekdaysShort, dow2, yearOf } from './i18n.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const $ = (sel, root = document) => root.querySelector(sel);
@@ -53,37 +54,35 @@ export const I = {
 export const fmtN = (n, dp = 0) => (n === null || n === undefined || !isFinite(n)) ? '–' : Number(n).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
 export const fmtKg = (n) => (n === null || n === undefined || !isFinite(n)) ? '–' : `${fmtN(n, 1)} kg`;
 export const signed = (n, dp = 1) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmtN(Math.abs(n), dp);
-const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export function fmtDate(k, opts = {}) {
   if (!k) return '–';
   const d = parseKey(k), today = dateKey();
   if (opts.rel) {
-    if (k === today) return 'Today';
-    if (k === addDays(today, -1)) return 'Yesterday';
-    if (k === addDays(today, 1)) return 'Tomorrow';
+    if (k === today) return t('Today');
+    if (k === addDays(today, -1)) return t('Yesterday');
+    if (k === addDays(today, 1)) return t('Tomorrow');
   }
-  const s = `${opts.dow ? DOW[d.getDay()] + ' ' : ''}${d.getDate()} ${MON[d.getMonth()]}`;
-  return opts.year || d.getFullYear() !== new Date().getFullYear() ? `${s} ${d.getFullYear()}` : s;
+  const s = `${opts.dow ? weekdaysShort()[d.getDay()] + ' ' : ''}${d.getDate()} ${months()[d.getMonth()]}`;
+  return opts.year || d.getFullYear() !== new Date().getFullYear() ? `${s} ${yearOf(d.getFullYear())}` : s;
 }
-export const dowShort = (k) => DOW[parseKey(k).getDay()].slice(0, 2);
-export function fmtTime(ms) { const d = new Date(ms); return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+export const dowShort = (k) => dow2(parseKey(k).getDay());
+export function fmtTime(ms) { const d = new Date(ms); return lang() === 'th' ? d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', hour12: false }) + ' น.' : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
 export function ago(ms) {
-  if (!ms) return 'never';
+  if (!ms) return t('never');
   const s = (Date.now() - ms) / 1000;
-  if (s < 60) return 'just now';
-  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
-  if (s < 86400 * 7) return `${Math.floor(s / 86400)}d ago`;
+  if (s < 60) return t('just now');
+  if (s < 3600) return t('{n}m ago', { n: Math.floor(s / 60) });
+  if (s < 86400) return t('{n}h ago', { n: Math.floor(s / 3600) });
+  if (s < 86400 * 7) return t('{n}d ago', { n: Math.floor(s / 86400) });
   return fmtDate(dateKey(new Date(ms)));
 }
 
 // ---------- toasts ----------
 export function toast(msg, bad = false) {
-  const t = document.createElement('div');
-  t.className = 'toast' + (bad ? ' bad' : ''); t.textContent = msg; t.setAttribute('role', 'status');
-  $('#toasts').appendChild(t);
-  setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, bad ? 4200 : 2600);
+  const el = document.createElement('div');
+  el.className = 'toast' + (bad ? ' bad' : ''); el.textContent = msg; el.setAttribute('role', 'status');
+  $('#toasts').appendChild(el);
+  setTimeout(() => { el.style.transition = 'opacity .3s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, bad ? 4200 : 2600);
 }
 
 // ---------- sheets / dialogs ----------
@@ -91,9 +90,9 @@ const openSheets = [];
 export function sheet({ title, html, onMount, center = false, onClose }) {
   const ov = document.createElement('div');
   ov.className = 'ov' + (center ? ' center' : '');
-  ov.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title || 'Dialog')}">
+  ov.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title || t('Dialog'))}">
     ${center ? '' : '<div class="grab"></div>'}
-    <div class="hd"><h2>${esc(title || '')}</h2><button class="iconbtn" data-x aria-label="Close">${I.x}</button></div>
+    <div class="hd"><h2>${esc(title || '')}</h2><button class="iconbtn" data-x aria-label="${esc(t('Close'))}">${I.x}</button></div>
     <div class="sb">${html}</div></div>`;
   $('#layer').appendChild(ov);
   document.body.style.overflow = 'hidden';
@@ -116,12 +115,12 @@ export const closeAllSheets = () => { while (openSheets.length) openSheets[openS
 export const anySheetOpen = () => openSheets.length > 0;
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openSheets.length) openSheets[openSheets.length - 1].close(); });
 
-export function confirmBox(text, { ok = 'OK', danger = false, title = 'Confirm' } = {}) {
+export function confirmBox(text, { ok = t('OK'), danger = false, title = t('Confirm') } = {}) {
   return new Promise((res) => {
     let v = false;
     const s = sheet({
       title, center: true,
-      html: `<p style="margin:0 0 16px">${esc(text)}</p><div class="grid2"><button class="btn ghost" data-no>Cancel</button><button class="btn ${danger ? 'danger' : 'primary'}" data-ok>${esc(ok)}</button></div>`,
+      html: `<p style="margin:0 0 16px">${esc(text)}</p><div class="grid2"><button class="btn ghost" data-no>${esc(t('Cancel'))}</button><button class="btn ${danger ? 'danger' : 'primary'}" data-ok>${esc(ok)}</button></div>`,
       onMount: (el, api) => {
         el.querySelector('[data-no]').onclick = () => api.close();
         el.querySelector('[data-ok]').onclick = () => { v = true; api.close(); };
@@ -138,9 +137,9 @@ export function confirmBox(text, { ok = 'OK', danger = false, title = 'Confirm' 
  */
 export function lightbox(src, { title = '', sub = '' } = {}) {
   const d = document.createElement('div');
-  d.className = 'lightbox'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Photo');
-  d.innerHTML = `<div class="lb-top"><span class="lb-cap">${esc(title)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><button class="iconbtn" data-close aria-label="Close photo">${I.x}</button></div>
-    <div class="lb-stage"><img alt="${esc(title || 'Photo')}"></div><div class="lb-hint">Pinch or double-tap to zoom · swipe down to close</div>`;
+  d.className = 'lightbox'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', t('Photo'));
+  d.innerHTML = `<div class="lb-top"><span class="lb-cap">${esc(title)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><button class="iconbtn" data-close aria-label="${esc(t('Close photo'))}">${I.x}</button></div>
+    <div class="lb-stage"><img alt="${esc(title || t('Photo'))}"></div><div class="lb-hint">${esc(t('Pinch or double-tap to zoom · swipe down to close'))}</div>`;
   const img = d.querySelector('img'); img.src = src;
   document.body.appendChild(d);
   let s = 1, tx = 0, ty = 0;
@@ -197,7 +196,7 @@ export function lightbox(src, { title = '', sub = '' } = {}) {
 }
 
 /** Big centred "System" window, e.g. calorie warnings and rank-ups. */
-export function systemAlert({ tone = 'blue', title = 'Notification', big = '', text = '', btn = 'Understood', extraClass = '', bigHtml = '' }) {
+export function systemAlert({ tone = 'blue', title = t('Notification'), big = '', text = '', btn = t('Understood'), extraClass = '', bigHtml = '' }) {
   const d = document.createElement('div');
   d.className = 'sysalert ' + extraClass;
   const cls = tone === 'red' ? 'danger' : tone === 'amber' ? 'warn' : '';
@@ -232,7 +231,7 @@ export function setEmblem(shape) { emblemShape = EMBLEMS[shape] ? shape : 'hex';
 export function rankBadge(id, size = '', shape = emblemShape) {
   const [outer, inner] = EMBLEMS[shape] || EMBLEMS.hex;
   const art = EMBLEM_ART.has(shape) ? `<image href="img/looks/em-${shape}.webp" x="0" y="0" width="52" height="52"/>` : '';
-  return `<span class="rankb ${size} rk-${esc(id)} em-${shape}" aria-label="Rank ${esc(id)}"><svg viewBox="0 0 52 52" aria-hidden="true">
+  return `<span class="rankb ${size} rk-${esc(id)} em-${shape}" aria-label="${esc(t('Rank {id}', { id }))}"><svg viewBox="0 0 52 52" aria-hidden="true">
     ${art}${outer} fill="rgba(4,10,24,.85)" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
     ${inner} fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="1"/></svg>
     <b>${esc(id === 'N' ? 'N' : id)}</b></span>`;
@@ -242,7 +241,7 @@ export function rankBadge(id, size = '', shape = emblemShape) {
 /** Shrink a photo so it fits comfortably in the database (≈ 50–150 KB). */
 export function compressImage(file, max = 900, q = 0.72) {
   return new Promise((res, rej) => {
-    if (!file || !/^image\//.test(file.type || 'image/')) return rej(new Error('That file is not a photo.'));
+    if (!file || !/^image\//.test(file.type || 'image/')) return rej(new Error(t('That file is not a photo.')));
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
@@ -255,7 +254,7 @@ export function compressImage(file, max = 900, q = 0.72) {
       if (out.length > 700000) out = c.toDataURL('image/jpeg', 0.5);
       res(out);
     };
-    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('Could not read that photo.')); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error(t('Could not read that photo.'))); };
     img.src = url;
   });
 }
@@ -265,14 +264,14 @@ const col = (c) => (c && c.startsWith('var(') ? cssVar(c.slice(4, -1)) || '#4cc3
 const ms = (k) => parseKey(k).getTime();
 /** Tooltip + crosshair shared by line and bar charts. */
 function attachTip(el, svg, hit) {
-  const clear = () => { const t = el.querySelector('.tip'); if (t) t.remove(); const g = svg.querySelector('.hl'); if (g) g.innerHTML = ''; };
+  const clear = () => { const tip = el.querySelector('.tip'); if (tip) tip.remove(); const g = svg.querySelector('.hl'); if (g) g.innerHTML = ''; };
   const show = (clientX) => {
     const r = el.getBoundingClientRect(); const x = clientX - r.left;
     const h = hit(x); if (!h) return clear();
     svg.querySelector('.hl').innerHTML = h.svg;
-    let t = el.querySelector('.tip'); if (!t) { t = document.createElement('div'); t.className = 'tip'; t.setAttribute('role', 'status'); el.appendChild(t); }
-    t.innerHTML = h.html;
-    const w = t.offsetWidth; t.style.left = Math.max(w / 2, Math.min(r.width - w / 2, h.x)) + 'px'; t.style.top = (h.top ?? -6) - t.offsetHeight + 'px';
+    let tip = el.querySelector('.tip'); if (!tip) { tip = document.createElement('div'); tip.className = 'tip'; tip.setAttribute('role', 'status'); el.appendChild(tip); }
+    tip.innerHTML = h.html;
+    const w = tip.offsetWidth; tip.style.left = Math.max(w / 2, Math.min(r.width - w / 2, h.x)) + 'px'; tip.style.top = (h.top ?? -6) - tip.offsetHeight + 'px';
   };
   el.onpointerdown = (e) => { el._tipOn = true; show(e.clientX); };
   el.onpointermove = (e) => { if (el._tipOn || e.pointerType === 'mouse') show(e.clientX); };
@@ -291,7 +290,7 @@ document.addEventListener('pointerdown', (e) => {
  * The goal line only stretches the axis when it is near the visible values (or `goalFit`);
  * otherwise a small "Goal 70 kg ↓" note says where it is, so zoomed-in views stay readable.
  */
-export function lineChart(el, series, { goal = null, goalFit = false, from = null, to = null, dp = null, unit = '', empty = 'Nothing to show in this period.', marks = [] } = {}) {
+export function lineChart(el, series, { goal = null, goalFit = false, from = null, to = null, dp = null, unit = '', empty = t('Nothing to show in this period.'), marks = [] } = {}) {
   const draw = () => {
     const W = el.clientWidth || 320, H = el.clientHeight || 200;
     const S = series.map((s) => ({ ...s, c: col(s.color), pts: [...s.pts].filter((p) => isFinite(p.y) && p.x).sort((a, b) => (a.x > b.x ? 1 : a.x < b.x ? -1 : 0)) }));
@@ -329,17 +328,17 @@ export function lineChart(el, series, { goal = null, goalFit = false, from = nul
       g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="${grid}" stroke-opacity=".5"/><text x="${L - 6}" y="${y + 4}" text-anchor="end">${fmtN(v, step < 1 ? 1 : 0)}</text>`;
     }
     const gc = cssVar('--goal') || '#43e6a8';
-    if (goal !== null && goalShown) g += `<line x1="${L}" x2="${W - R}" y1="${Y(goal)}" y2="${Y(goal)}" stroke="${gc}" stroke-dasharray="4 3"/><text x="${L + 4}" y="${Y(goal) - 5}" style="fill:${gc}">goal ${fmtN(goal, 1)}${unit ? ' ' + esc(unit) : ''}</text>`;
-    else if (goal !== null) g += `<text x="${W - R}" y="${goal < y0 ? H - B - 6 : T + 10}" text-anchor="end" style="fill:${gc}">goal ${fmtN(goal, 1)}${unit ? ' ' + esc(unit) : ''} ${goal < y0 ? '↓' : '↑'}</text>`;
-    const ticks = timeTicks(k0, k1, W - L - R);
-    for (const { k, t } of ticks) {
-      const x = X(k); const w = t.length * 6.4;
+    if (goal !== null && goalShown) g += `<line x1="${L}" x2="${W - R}" y1="${Y(goal)}" y2="${Y(goal)}" stroke="${gc}" stroke-dasharray="4 3"/><text x="${L + 4}" y="${Y(goal) - 5}" style="fill:${gc}">${esc(t('goal'))} ${fmtN(goal, 1)}${unit ? ' ' + esc(unit) : ''}</text>`;
+    else if (goal !== null) g += `<text x="${W - R}" y="${goal < y0 ? H - B - 6 : T + 10}" text-anchor="end" style="fill:${gc}">${esc(t('goal'))} ${fmtN(goal, 1)}${unit ? ' ' + esc(unit) : ''} ${goal < y0 ? '↓' : '↑'}</text>`;
+    const ticks = timeTicks(k0, k1, W - L - R, { mons: months(), yr: yearOf });
+    for (const { k, t: lab } of ticks) {
+      const x = X(k); const w = lab.length * 6.4;
       const anchor = x - w / 2 < 2 ? 'start' : x + w / 2 > W - 2 ? 'end' : 'middle';
-      g += `<line x1="${x}" x2="${x}" y1="${T}" y2="${H - B}" stroke="${grid}" stroke-opacity=".25"/><text x="${x}" y="${H - 7}" text-anchor="${anchor}">${esc(t)}</text>`;
+      g += `<line x1="${x}" x2="${x}" y1="${T}" y2="${H - B}" stroke="${grid}" stroke-opacity=".25"/><text x="${x}" y="${H - 7}" text-anchor="${anchor}">${esc(lab)}</text>`;
     }
     const today = dateKey();
     // vertical date markers (today first; others step down a line if their labels would touch)
-    const vm = [{ k: today, label: 'today', color: 'rgba(255,255,255,.35)', text: null }, ...marks.map((m) => ({ ...m, color: col(m.color), text: col(m.color) }))]
+    const vm = [{ k: today, label: t('today'), color: 'rgba(255,255,255,.35)', text: null }, ...marks.map((m) => ({ ...m, color: col(m.color), text: col(m.color) }))]
       .filter((m) => m.k && m.k >= k0 && m.k <= k1);
     const placed = [];
     for (const m of vm) {
@@ -357,13 +356,13 @@ export function lineChart(el, series, { goal = null, goalFit = false, from = nul
       if (s.dots) for (const p of s.pts) if (p.x >= k0 && p.x <= k1) g += `<circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="4" fill="${s.c}" stroke="#000" stroke-opacity=".7" stroke-width="1.5"/>`;
     }
     g += '</g><g class="hl"></g>';
-    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Chart. Tap to read values.">${g}</svg>`;
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('Chart. Tap to read values.'))}">${g}</svg>`;
     // tap / hover readout: snaps to the nearest real data point (dots) if one is close, else reads the lines at that date
     const dotKeys = [...new Set(S.filter((s) => s.dots).flatMap((s) => s.pts.map((p) => p.x)).filter((k) => k >= k0 && k <= k1))];
     attachTip(el, el.querySelector('svg'), (px) => {
       if (px < L - 10 || px > W - R + 10) return null;
-      const t = x0 + ((Math.max(L, Math.min(W - R, px)) - L) / (W - L - R)) * (x1 - x0);
-      let k = dateKey(new Date(t + 12 * 3600e3)); // round to the nearest day
+      const tm = x0 + ((Math.max(L, Math.min(W - R, px)) - L) / (W - L - R)) * (x1 - x0);
+      let k = dateKey(new Date(tm + 12 * 3600e3)); // round to the nearest day
       if (k < k0) k = k0; if (k > k1) k = k1;
       let best = null; for (const dk of dotKeys) { const dx = Math.abs(X(dk) - px); if (dx < 22 && (!best || dx < best.dx)) best = { k: dk, dx }; }
       if (best) k = best.k;
@@ -379,7 +378,7 @@ export function lineChart(el, series, { goal = null, goalFit = false, from = nul
         top = Math.min(top, Y(v));
       }
       if (!rows.length) return null;
-      return { x: X(k), top: Math.max(0, top - 10), svg: hl, html: `<b>${esc(fmtDate(k, { dow: true, year: true }))}${k === today ? ' · today' : ''}</b>${rows.join('')}` };
+      return { x: X(k), top: Math.max(0, top - 10), svg: hl, html: `<b>${esc(fmtDate(k, { dow: true, year: true }))}${k === today ? ' · ' + esc(t('today')) : ''}</b>${rows.join('')}` };
     });
   };
   draw();
@@ -394,7 +393,7 @@ export function lineChart(el, series, { goal = null, goalFit = false, from = nul
 export function barChart(el, days, { statusText = {} } = {}) {
   const draw = () => {
     const W = el.clientWidth || 320, H = el.clientHeight || 170;
-    if (!days.length) { el.innerHTML = '<div class="empty">No data yet</div>'; return; }
+    if (!days.length) { el.innerHTML = `<div class="empty">${esc(t('No data yet'))}</div>`; return; }
     const L = 40, R = 8, T = 12, B = 22;
     const maxV = Math.max(...days.map((d) => Math.max(d.v || 0, (d.t || 0) * 1.15)), 100);
     const step = niceStep(maxV, 4);
@@ -417,14 +416,14 @@ export function barChart(el, days, { statusText = {} } = {}) {
     const every = Math.max(1, Math.ceil(n / Math.floor((W - L - R) / 44)));
     days.forEach((d, i) => { if ((n - 1 - i) % every === 0) g += `<text x="${(L + i * bw + bw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">${n > 14 ? esc(fmtDate(d.k)) : Number(d.k.slice(8))}</text>`; });
     g += '<g class="hl"></g>';
-    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Calories per day. Tap a bar to read it.">${g}</svg>`;
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('Calories per day. Tap a bar to read it.'))}">${g}</svg>`;
     attachTip(el, el.querySelector('svg'), (px) => {
       const i = Math.floor((px - L) / bw); if (i < 0 || i >= n) return null;
       const d = days[i]; const x = L + i * bw + bw / 2;
       return {
         x, top: Math.min(Y(d.v || 0), d.t ? Y(d.t) : H) - 6,
         svg: `<rect x="${(L + i * bw).toFixed(1)}" y="${T}" width="${bw.toFixed(1)}" height="${H - T - B}" fill="#fff" fill-opacity=".08"/>`,
-        html: `<b>${esc(fmtDate(d.k, { dow: true }))}</b><div>Eaten: <b style="display:inline">${d.v ? fmtN(d.v) + ' kcal' : 'nothing logged'}</b></div>${d.t ? `<div>Limit: ${fmtN(d.t)} kcal</div>` : ''}${statusText[d.st] ? `<div class="dim">${esc(statusText[d.st])}</div>` : ''}`,
+        html: `<b>${esc(fmtDate(d.k, { dow: true }))}</b><div>${esc(t('Eaten:'))} <b style="display:inline">${d.v ? fmtN(d.v) + ' kcal' : esc(t('nothing logged'))}</b></div>${d.t ? `<div>${esc(t('Limit: {n} kcal', { n: fmtN(d.t) }))}</div>` : ''}${statusText[d.st] ? `<div class="dim">${esc(statusText[d.st])}</div>` : ''}`,
       };
     });
   };

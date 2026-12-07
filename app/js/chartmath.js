@@ -29,12 +29,12 @@ const MONS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oc
  * month starts for months, years for long ranges. Labels always say enough
  * (the year appears whenever the range spans more than one year).
  */
-export function timeTicks(k0, k1, px) {
+export function timeTicks(k0, k1, px, { mons = MONS, yr = (y) => y } = {}) {
   const days = Math.max(1, diffDays(k0, k1));
   const y0 = Number(k0.slice(0, 4)), y1 = Number(k1.slice(0, 4));
   const multiYear = y0 !== y1;
-  const dayLabel = (k) => { const d = parseKey(k); return `${d.getDate()} ${MONS[d.getMonth()]}${multiYear ? ' ' + String(d.getFullYear()).slice(2) : ''}`; };
-  const monLabel = (k, i) => { const d = parseKey(k); return d.getMonth() === 0 || i === 0 ? `${MONS[d.getMonth()]} ${d.getFullYear()}` : MONS[d.getMonth()]; };
+  const dayLabel = (k) => { const d = parseKey(k); return `${d.getDate()} ${mons[d.getMonth()]}${multiYear ? ' ' + String(yr(d.getFullYear())).slice(2) : ''}`; };
+  const monLabel = (k, i) => { const d = parseKey(k); return d.getMonth() === 0 || i === 0 ? `${mons[d.getMonth()]} ${yr(d.getFullYear())}` : mons[d.getMonth()]; };
   const fits = (count, chars) => count * (chars * 6.4 + 14) <= px;
   for (const step of [1, 2, 3, 7, 14]) {
     if (days / step > 40) continue;
@@ -54,7 +54,7 @@ export function timeTicks(k0, k1, px) {
       mo += m;
     }
     if (!ks.length) continue;
-    if (m >= 12) { if (fits(ks.length, 4)) return ks.map((k) => ({ k, t: k.slice(0, 4) })); continue; }
+    if (m >= 12) { if (fits(ks.length, 4)) return ks.map((k) => ({ k, t: String(yr(Number(k.slice(0, 4)))) })); continue; }
     if (fits(ks.length, 8)) return ks.map((k, i) => ({ k, t: monLabel(k, i) }));
   }
   return [{ k: k0, t: dayLabel(k0) }, { k: k1, t: dayLabel(k1) }];

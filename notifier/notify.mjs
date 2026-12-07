@@ -36,10 +36,11 @@ async function tokensFor(to) {
 async function send(n) {
   const d = await tokensFor(n.to);
   if (d.prefs && d.prefs[n.kind] === false) return;
+  const text = d.lang === 'th' && n.th ? n.th : n; // 1.10: the language the person picked in the app
   for (const [id, t] of Object.entries(d.tokens || {})) {
     if (!t || typeof t.t !== 'string') continue;
-    const msg = { token: t.t, data: { title: n.title, body: n.body, tag: n.tag, url: n.url }, webpush: { headers: { Urgency: 'high', TTL: String(12 * 3600) } } };
-    if (DRY) { console.log('[dry]', n.to, n.title, '|', n.body); sent++; continue; }
+    const msg = { token: t.t, data: { title: text.title, body: text.body, tag: n.tag, url: n.url }, webpush: { headers: { Urgency: 'high', TTL: String(12 * 3600) } } };
+    if (DRY) { console.log('[dry]', n.to, text.title, '|', text.body); sent++; continue; }
     try { await fcm.send(msg); sent++; }
     catch (e) {
       const code = e && (e.code || (e.errorInfo && e.errorInfo.code));
@@ -66,7 +67,7 @@ if (process.env.HEALTH === '1') {
   console.log(`health: phones with alerts on: coach ${coachDev}, clients ${clientDev}`);
 }
 if (process.env.TEST_PUSH === 'coach') {
-  await send({ to: 'coach', kind: 'test', title: 'Gatebreaker test', body: 'Closed-app notifications work. You can close this.', tag: 'test', url: '#home' });
+  await send({ to: 'coach', kind: 'test', title: 'Gatebreaker test', body: 'Closed-app notifications work. You can close this.', th: { title: 'ทดสอบ Gatebreaker', body: 'การแจ้งเตือนตอนปิดแอปใช้งานได้ ปิดข้อความนี้ได้เลย' }, tag: 'test', url: '#home' });
   console.log('test notification sent to the coach\'s phones');
 }
 

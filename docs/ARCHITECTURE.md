@@ -25,6 +25,9 @@ app/js/config.js        ONLY per-install file: firebase config + coachEmail + ve
 app/js/calc.js          ALL formulas (pure, unit-tested): TDEE, limits, alerts, schedules, forecast, XP/rank
 app/js/foods.js         built-in food list (Thai + common foods): kcal/protein/carbs/fat per 100 g, serving, fibre per 100 g. kcal = UPPER end of the usual range, protein and fibre = lower end (Pytt's rule)
 app/js/guide.js         Food guide content: 6 essentials (tier 'main': basics, protein, carbs, fat, fibre, food groups) + 7 good-to-know (tier 'extra': eating out, satiety index, drinks, labels, FODMAP, GI, salt); 'rank' blocks (SATIETY 38 measured scores; FILL = app foods ranked by grams per 100 kcal, drinks excluded); per-topic goal picks (goals.lose/maintain/gain: good, easy, why); search, daily tip, food tags. Imports only foods.js (pure), so it is unit-tested in Node
+app/js/i18n.js          1.10 English/Thai: t('English text', {vars}), tn() plurals, N_() marks catalogue strings, loadLang() (imports lang/th.js once), Thai months/weekdays/Buddhist-era year. Pure (no DOM at load)
+app/js/lang/th.js       Thai for every UI line, keyed by the English text (+ lang/th-guide.js for the Food guide). Loaded only when Thai is picked
+app/js/foods-th.js      Thai name for every built-in food (TH_FOOD, keyed by the English name); foods.js uses it for Thai display + Thai search (thKey: no spaces/tone marks, กระเพรา→กะเพรา)
 app/js/theme.js         colour themes (Blue default, Rose default for female clients, Violet, Silver + 8 earned ones, incl. Celestial 1.7); applyTheme(id,{save:false}) for try-ons; theme-boot.js applies the saved theme AND saved look before first paint
 app/js/looks.js         Appearance rewards (1.6/1.7): catalogue of 105 looks in 9 parts, unlock rules, cleaning saved data, applyLook (data-bg/frame/bar/fx on <html>), effects. No imports (unit-tested in Node)
 app/img/looks/          RENDERED WebP art (1.8): frame pieces f-<frame>-<corner>, ring-*, em-*, bg-*, fx-*, nm-, bar-; CREDITS.txt (openclipart.org, CC0)
@@ -61,7 +64,7 @@ clients/{uid}/photos/{id}         {data(JPEG data URL ≤~150 KB),kind,date,at}
 clients/{uid}/messages/{id}       {from:'coach'|'client',text,ph?,at,broadcast?,re?{id,from,text≤200,ph?}(reply quote),rx?{coach,client}(reactions),edited?}
 clients/{uid}/notes/{id}          {title,body,pinned,by,createdAt,updatedAt}   shared coach + client
 clients/{uid}/meta/foods          {items:{hash:{name,kcal100,p100,c100,f100,fb100,g | kcalServ,pServ,cServ,fServ,fbServ (per serving),at,count}}}  "My foods", max 150
-clients/{uid}/meta/push           {tokens:{id:{t,at,ua}},prefs:{chat,notes,checkins,food,logRemind,plan}}  push devices + choices
+clients/{uid}/meta/push           {tokens:{id:{t,at,ua}},prefs:{chat,notes,checkins,food,logRemind,plan},lang?('en'|'th', 1.10)}  push devices + choices + language
 coachPrivate/push                 same, for the coach (prefs: chat, notes, food)
 pushq/{id}                        {uid,kind:'msg'|'note'|'est-req'|'est-done'|'plan',from,at,ref?,date?}  create-only markers for the notifier
 pushState/run                     {last:{morning,evening}}  notifier bookkeeping (server only)
@@ -117,6 +120,15 @@ Year-chunked docs keep reads cheap (free tier: 50k reads/day). Coach roster uses
 - **Scroll positions (1.7):** `render()` replaces the whole screen, so `saveScroll()`/`restoreScroll()` (app.js) remember every element the user scrolled (captured `scroll` events) and the page position, and put them back when the route is the same. The selected option (`.on`, `aria-selected`) is then nudged into view if it's off-screen. Works for any scroll row without extra code; don't add per-row fixes.
 - Food guide (1.7): Essentials = numbered 3×2 tile grid (`.gmain .gtile`), Good to know = swipe row of small cards (`.gextra .gx`, 1.9: icon, one-line reason to open from `HOOK`, reading time from `readMins()`, ✓ Read), quieter than the numbered Essentials. Goal card (`.ggoal`) opens on `goalOf(profile)`; `S.ui.guideGoal` holds a switch. Topics opened are remembered on the device (`pt-guide-read`). The Food log card (`guideNudge`, views.js) picks: protein gap ≥ 20 g → fibre gap ≥ 8 g → near/over the limit (not when gaining) → tip of the day.
 
+## 6d. Languages: English / Thai (1.10)
+- **English text in the code is the key.** Write every user-facing string as `t('English', { vars })` (placeholders `{n}`; values that come from users must already be `esc()`aped when the string goes into HTML). Plurals: `tn(n, '{n} day', '{n} days')`. Strings defined in a list and shown later: wrap with `N_('…')` so the test finds them, and show with `t(x)`. Catalogue values stored in data/modules (rank names, titles, activity, look names, guide lines, weekdays…) are shown with `t(value)`.
+- **Add the Thai** to `app/js/lang/th.js` (guide lines: `lang/th-guide.js`). `tests/i18n.test.mjs` fails if any line is missing or stale, if `{placeholders}`/HTML tags differ, if a "Thai" line has no Thai letters, or if a built-in food lacks a Thai name in `foods-th.js`. Missing lines fall back to English at run time, never to blank.
+- **Never shadow `t`.** Don't name a local variable `t` in a file that imports it (1.10 renamed them: a shadowed `t` broke chart readouts during testing).
+- **Data stays as typed.** Plans keep English preset labels (`Weight`…); `mLabel()`/`mUnit()` translate presets only, custom names show as the coach typed them. Logged food names are stored as picked; `localName()` shows a built-in English name in Thai when Thai is on. Demo data is English.
+- **Where the choice lives:** `localStorage pt-lang` on the device (read by `theme-boot.js` to set `<html lang>` before first paint; default = phone language), and `lang` on the person's push doc (`syncLang()` in views.js writes it; a device with no choice yet adopts it). The notifier sends `n.th` (title/body) when `lang === 'th'` (notifier/plan.mjs builds both).
+- **Thai typography:** body Thai glyphs come from IBM Plex Sans Thai Looped (unicode-range Thai only, so English never loads it); headings keep Chakra Petch (has Thai). CSS rules under `html:lang(th)` remove wide letter-spacing and add line height; English screens are untouched (pixel-compare English after any change).
+- **Wording (Thai):** everyday words a beginner understands; game words as Thai gamers say them (เควสต์, แรงก์, เลเวล, ฉายา, ลุค); client = ลูกเทรน; units kcal/g/kg as on Thai labels; no ครับ/ค่ะ in UI text (messages written as Pytt, e.g. the reminder and invite, use ครับ). Thai has no spaces between words: keep a space around Latin names placed next to Thai.
+
 ## 6c. Appearance rewards (1.6)
 - Item id = `part:value` (e.g. `ring:segments`). Requirements: `{lv}`, `{rank}` or `{title}`; none = free. `isUnlocked` = coach, or already in `got`, or requirement met now. **Never remove an id** from the catalogue (it would vanish from people's collections); retire looks by leaving them in.
 - `afterClientRender` adds newly earned ids to `got` (saved with `D.saveLook`). First time with ≥3 ids → one "Reward" message; otherwise a toast. Unseen ids → Profile tab badge (`pt-look-seen-<uid>` on the device).
@@ -136,12 +148,12 @@ Year-chunked docs keep reads cheap (free tier: 50k reads/day). Coach roster uses
 
 ## 7. Regression checklist (all automated)
 ```
-node --test tests/calc.test.mjs tests/notifier.test.mjs tests/design.test.mjs tests/looks.test.mjs   # formulas, notifier, food list, Food guide (+goals, satiety), macro-colour distances, Appearance catalogue + art files
+node --test tests/calc.test.mjs tests/notifier.test.mjs tests/design.test.mjs tests/looks.test.mjs tests/i18n.test.mjs   # formulas, notifier (+Thai), food list, Food guide (+goals, satiety), macro-colour distances, Appearance catalogue + art files, every line translated + Thai food search
 npx firebase emulators:start --only firestore,auth   # then:
-node tests/rules.test.mjs                            # 96 security rules
+node tests/rules.test.mjs                            # 98 security rules
 cd app && python3 -m http.server 5173                # then:
-node tests/e2e-demo.mjs                              # 319 phone-size UI scenarios + 360px overflow + iPhone-app top-blur (L), fibre (M), Food guide (N), forecast periods (O), offline/updates/SHELL completeness (P), navigation/polish (Q), Appearance rewards (R), 1.7 scroll keeping / guide rows + goals / fantasy looks (S)
-node tests/e2e-firebase.mjs                          # 43 real-backend scenarios incl. privacy probes, deletion, chat edits/reactions, estimates, fibre, saved looks
+node tests/e2e-demo.mjs                              # 375 phone-size UI scenarios + 360px overflow + iPhone-app top-blur (L), fibre (M), Food guide (N), forecast periods (O), offline/updates/SHELL completeness (P), navigation/polish (Q), Appearance rewards (R), 1.7 scroll keeping / guide rows + goals / fantasy looks (S), English/Thai on every screen (T)
+node tests/e2e-firebase.mjs                          # 47 real-backend scenarios incl. privacy probes, deletion, chat edits/reactions, estimates, fibre, saved looks, Thai
 ```
 
 ### Wording rules (keep the app clear for beginners)
@@ -166,4 +178,4 @@ node tests/e2e-firebase.mjs                          # 43 real-backend scenarios
 - Food search (foods.js `searchFoods`) matches exact words first, then a spelling-tolerant skeleton (`skel`: kh→k, g→k, oo→u, pad/phat, kaprao/kra pao…) and a few synonyms (`SAME`: prawn→shrimp…), so Thai dishes are found however they are spelled.
 - Food guide content is static (guide.js), the same for every client. Sources are listed at the bottom of the guide. Not medical advice; it tells people with conditions to follow their doctor.
 - Art credits (1.8): openclipart.org artists (public domain, CC0) + Noto Sans Runic (OFL). Keep the credit line on the Appearance screen and `app/img/looks/CREDITS.txt` (not required by CC0, but right).
-- Ideas: barcode scan (Open Food Facts), weekly coach report, leaderboard with client opt-in, workout logging, Thai language UI, typing indicator in chat, coach-editable guide notes, macro/fibre history chart.
+- Ideas: barcode scan (Open Food Facts), weekly coach report, leaderboard with client opt-in, workout logging, typing indicator in chat, coach-editable guide notes, macro/fibre history chart.

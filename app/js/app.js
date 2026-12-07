@@ -11,6 +11,7 @@ import * as K from './coach.js';
 import { applyTheme, themeFor, coachTheme, currentTheme } from './theme.js';
 import { guideView, goalOf } from './guide.js';
 import * as L from './looks.js';
+import { t, tn, lang, loadLang } from './i18n.js';
 
 const { ACTIONS, INPUTS } = V;
 
@@ -18,6 +19,8 @@ const { ACTIONS, INPUTS } = V;
 // boot
 // ---------------------------------------------------------------------------
 async function boot() {
+  // 1.10: English or Thai, before anything is drawn (this device's choice, else the phone's language)
+  try { await loadLang(V.deviceLang() || V.guessLang()); } catch (e) { console.warn('language', e); }
   const params = new URLSearchParams(location.search);
   const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   let cfg = { ...CONFIG };
@@ -30,13 +33,13 @@ async function boot() {
   } catch (e) {
     console.error(e);
     setTimeout(() => { const b = $('#reloadBtn'); if (b) b.onclick = () => location.reload(); }, 0);
-    $('#app').innerHTML = `<div class="auth"><div class="win danger"><h2>Could not start</h2><p>${esc(e.message || e)}</p><p class="dim">Check your internet connection and reload.</p><button class="btn primary block" id="reloadBtn">Reload</button></div></div>`;
+    $('#app').innerHTML = `<div class="auth"><div class="win danger"><h2>${esc(t('Could not start'))}</h2><p>${esc(e.message || e)}</p><p class="dim">${esc(t('Check your internet connection and reload.'))}</p><button class="btn primary block" id="reloadBtn">${esc(t('Reload'))}</button></div></div>`;
     return;
   }
   setRenderer(render);
   S.store.onAuth(onAuth);
   // a new day starts while the app is open
-  setInterval(() => { const t = C.dateKey(); if (t !== S.today) { S.today = t; if (S.ui.foodDate && S.ui.foodDate > t) S.ui.foodDate = t; if (S.ch) D.watchDay(S.ch, t); rerender(); } }, 30000);
+  setInterval(() => { const tk = C.dateKey(); if (tk !== S.today) { S.today = tk; if (S.ui.foodDate && S.ui.foodDate > tk) S.ui.foodDate = tk; if (S.ch) D.watchDay(S.ch, tk); rerender(); } }, 30000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { S.today = C.dateKey(); if (S.ch) { D.watchDay(S.ch, S.today); D.touchActive(S.ch); } rerender(); } });
   window.addEventListener('hashchange', onRoute);
   window.addEventListener('scroll', () => { // "jump to latest" in chat
@@ -173,7 +176,7 @@ function render() {
   const nearBottom = !chatEl || (window.innerHeight + window.scrollY >= document.body.scrollHeight - 140);
   let html = '';
   document.body.classList.remove('has-composer', 'has-qr', 'has-reply', 'has-fab');
-  try { html = screen(); } catch (e) { console.error(e); html = `<div class="auth"><div class="win danger"><h2>Something broke</h2><p class="dim">${esc(e.message)}</p><button class="btn primary block" id="reloadBtn">Reload</button></div></div>`; }
+  try { html = screen(); } catch (e) { console.error(e); html = `<div class="auth"><div class="win danger"><h2>${esc(t('Something broke'))}</h2><p class="dim">${esc(e.message)}</p><button class="btn primary block" id="reloadBtn">${esc(t('Reload'))}</button></div></div>`; }
   app.innerHTML = html;
   if (app.querySelector('.fab')) document.body.classList.add('has-fab');
   const rb = $('#reloadBtn'); if (rb) rb.onclick = () => location.reload();
@@ -189,6 +192,7 @@ function render() {
   }
   const f = $('#msgFile'); if (f) f.onchange = (e) => { const file = e.target.files[0]; e.target.value = ''; if (file) V.onChatFile(file); };
   afterClientRender();
+  V.syncLang();
   if (S.user && 'Notification' in window && Notification.permission === 'granted') registerPush(false);
 }
 function saveInputs(root) {
@@ -206,7 +210,7 @@ function restoreInputs(root, k) {
 }
 
 function screen() {
-  if (!S.authReady) return '<div class="boot"><div class="boot-mark">GATEBREAKER</div><div class="boot-line">Connecting…</div></div>';
+  if (!S.authReady) return `<div class="boot"><div class="boot-mark">GATEBREAKER</div><div class="boot-line">${esc(t('Connecting…'))}</div></div>`;
   const u = S.user;
   if (!u) return S.store.mode === 'demo' ? demoPicker() : authView();
   if (u.isCoach) return coachScreen();
@@ -216,21 +220,21 @@ function screen() {
 // ---------------- client ----------------
 function clientScreen() {
   const ch = S.ch;
-  if (!ch.loaded.profile) return `${V.demoBar()}<div class="boot"><div class="boot-mark">GATEBREAKER</div><div class="boot-line">${ch.slow ? 'Still connecting… check your internet.' : 'Loading your status…'}</div></div>`;
+  if (!ch.loaded.profile) return `${V.demoBar()}<div class="boot"><div class="boot-mark">GATEBREAKER</div><div class="boot-line">${esc(ch.slow ? t('Still connecting… check your internet.') : t('Loading your status…'))}</div></div>`;
   if (!ch.profile || (S.draft.ob && S.draft.ob.saving)) return V.demoBar() + V.onboardingView(); // stay here until the server confirms
   const r = CLIENT_ROUTES.includes(S.route.name) ? S.route.name : 'home';
   const d = ch.loaded.summary && ch.loaded.plan && ch.loaded.progress ? derive(ch) : null;
   let top, body;
-  const coachT = (S.coachCard && S.coachCard.name) || 'Coach';
-  const titles = { food: 'Food log', progress: 'Progress', chat: coachT, notes: coachT, rank: 'Hunter rank', me: 'Profile', guide: 'Food guide', look: 'Appearance' };
+  const coachT = (S.coachCard && S.coachCard.name) || t('Coach');
+  const titles = { food: t('Food log'), progress: t('Progress'), chat: coachT, notes: coachT, rank: t('Hunter rank'), me: t('Profile'), guide: t('Food guide'), look: t('Appearance') };
   if (r === 'home') {
-    top = `<header class="topbar">${d ? `<button data-act="go-rank" aria-label="Open rank" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${rankBadge(d.j.rank.id)}</button>` : ''}
+    top = `<header class="topbar">${d ? `<button data-act="go-rank" aria-label="${esc(t('Open rank'))}" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${rankBadge(d.j.rank.id)}</button>` : ''}
       <div style="flex:1;display:grid;gap:4px"><h1 style="font-size:19px" class="h-name">${V.nameHtml(ch.profile.name)}</h1>
-      ${d ? `<div class="row" style="gap:8px;flex-wrap:nowrap"><span class="small num c-blue nowrap">Lv ${d.j.level}</span><div class="meter xp grow" style="height:6px;flex:1"><i style="width:${(d.j.frac * 100).toFixed(1)}%"></i></div><span class="tiny dim nowrap">${esc(d.j.rank.name)}</span></div>` : ''}</div></header>`;
+      ${d ? `<div class="row" style="gap:8px;flex-wrap:nowrap"><span class="small num c-blue nowrap">Lv ${d.j.level}</span><div class="meter xp grow" style="height:6px;flex:1"><i style="width:${(d.j.frac * 100).toFixed(1)}%"></i></div><span class="tiny dim nowrap">${esc(t(d.j.rank.name))}</span></div>` : ''}</div></header>`;
     body = V.clientHome();
   } else {
     const left = r === 'rank' ? backBtn(S.ui.rankFrom, 'me') : r === 'look' ? backBtn(S.ui.lookFrom, 'me') : r === 'guide' ? guideBack('food') : '';
-    const book = r === 'food' ? `<a class="txtbtn gpill" href="#guide" aria-label="Food guide: what to eat">${I.book}Guide</a>` : '';
+    const book = r === 'food' ? `<a class="txtbtn gpill" href="#guide" aria-label="${esc(t('Food guide: what to eat'))}">${I.book}${esc(t('Guide'))}</a>` : '';
     // Chat and Notes share the Coach tab; the switch sits in the header so it's always in reach (chat opens scrolled to the bottom)
     top = V.topbar({ title: titles[r] || '', left, right: r === 'chat' || r === 'notes' ? V.coachSubnav(r) : book });
     body = r === 'look' ? V.lookView() : r === 'guide' ? guideView(S.route.parts[1], S.ui.guideQ, { mine: goalOf(ch.profile), goal: S.ui.guideGoal, read: guideRead(S.route.parts[1]) }) : r === 'food' ? V.foodView(ch) : r === 'progress' ? V.progressView(ch) : r === 'chat' ? V.chatView(ch) : r === 'notes' ? V.notesView(ch) : r === 'rank' ? V.rankView(ch) : r === 'me' ? V.meView(ch) : '';
@@ -242,12 +246,12 @@ function clientScreen() {
 /** Back button: to the screen this one was opened from. */
 function backBtn(from, fallback) {
   const to = from && from !== 'rank' && !from.startsWith('guide') ? from : fallback;
-  return `<a class="iconbtn" href="#${esc(to)}" aria-label="Back">${I.back}</a>`;
+  return `<a class="iconbtn" href="#${esc(to)}" aria-label="${esc(t('Back'))}">${I.back}</a>`;
 }
 /** Back button for the Food guide: to the screen it was opened from. */
 function guideBack(fallback) {
   const from = S.ui.guideFrom && !S.ui.guideFrom.startsWith('guide') ? S.ui.guideFrom : fallback;
-  return `<a class="iconbtn" href="#${esc(from)}" aria-label="Back">${I.back}</a>`;
+  return `<a class="iconbtn" href="#${esc(from)}" aria-label="${esc(t('Back'))}">${I.back}</a>`;
 }
 
 /** Rank-up, level-up and new-title celebrations (client only, once per device). */
@@ -266,10 +270,10 @@ function afterClientRender() {
     ch.profile = { ...ch.profile, look: nl };
     D.fire(D.saveLook(ch, nl));
     // existing clients get one explanation; a brand-new client's first unlock is just a toast (no pop-up mid-log)
-    if (firstTime && fresh.length >= 3) setTimeout(() => systemAlert({ title: 'Reward', big: `${fresh.length} look${fresh.length === 1 ? "" : "s"}`, text: `Your level, rank and titles now unlock new looks for the app: colours, backgrounds, frames, the calorie ring, titles and more. You've already earned ${fresh.length}, on top of the free starter looks. Open Profile → Appearance to mix your own.`, btn: 'Got it' }), 600);
+    if (firstTime && fresh.length >= 3) setTimeout(() => systemAlert({ title: t('Reward'), big: tn(fresh.length, '{n} look', '{n} looks'), text: t('Your level, rank and titles now unlock new looks for the app: colours, backgrounds, frames, the calorie ring, titles and more. You\'ve already earned {n}, on top of the free starter looks. Open Profile → Appearance to mix your own.', { n: fresh.length }), btn: t('Got it') }), 600);
     else {
-      const names = fresh.map((id) => (L.itemById(id) || {}).name).filter(Boolean);
-      setTimeout(() => toast(`New look unlocked: ${names.slice(0, 2).join(', ')}${names.length > 2 ? ` +${names.length - 2} more` : ''}. Profile → Appearance`), 900);
+      const names = fresh.map((id) => (L.itemById(id) || {}).name).filter(Boolean).map((x) => t(x));
+      setTimeout(() => toast(t('New look unlocked: {names}. Profile → Appearance', { names: names.slice(0, 2).join(', ') + (names.length > 2 ? ' ' + t('+{n} more', { n: names.length - 2 }) : '') })), 900);
     }
   }
   const now = { r: j.rankIndex, l: j.level, t: j.titles.filter((t) => t.unlocked).map((t) => t.id) };
@@ -278,74 +282,74 @@ function afterClientRender() {
   try { localStorage.setItem(key, JSON.stringify(now)); } catch (e) { /* ignore */ }
   if (now.r > seen.r || now.l > seen.l) L.playFx('big');
   if (now.r > seen.r) {
-    systemAlert({ title: 'Rank up', extraClass: 'rankup', bigHtml: `<div style="display:grid;justify-items:center;gap:8px">${rankBadge(j.rank.id, 'lg')}<div class="big c-blue">${esc(j.rank.name)}</div></div>`, text: `You have been promoted. New title: ${j.rank.title}.`, btn: 'Arise' });
-    notify('Rank up!', `You are now ${j.rank.name}.`, 'rank');
-  } else if (now.l > seen.l) toast(`LEVEL UP · Lv ${j.level}`);
-  for (const t of j.titles) if (t.unlocked && !seen.t.includes(t.id)) toast(`Title acquired: ${t.name}`);
+    systemAlert({ title: t('Rank up'), extraClass: 'rankup', bigHtml: `<div style="display:grid;justify-items:center;gap:8px">${rankBadge(j.rank.id, 'lg')}<div class="big c-blue">${esc(t(j.rank.name))}</div></div>`, text: t('You have been promoted. New title: {title}.', { title: t(j.rank.title) }), btn: t('Arise') });
+    notify(t('Rank up!'), t('You are now {rank}.', { rank: t(j.rank.name) }), 'rank');
+  } else if (now.l > seen.l) toast(t('LEVEL UP · Lv {n}', { n: j.level }));
+  for (const ti of j.titles) if (ti.unlocked && !seen.t.includes(ti.id)) toast(t('Title acquired: {name}', { name: t(ti.name) }));
 }
 
 // ---------------- coach ----------------
 function coachScreen() {
   const u = S.user;
   if (!u.verified) return verifyView();
-  if (!S.coachCardLoaded || !S.coach || S.coach.settings === undefined) return '<div class="boot"><div class="boot-mark">GATEBREAKER</div><div class="boot-line">Loading…</div></div>';
+  if (!S.coachCardLoaded || !S.coach || S.coach.settings === undefined) return `<div class="boot"><div class="boot-mark">GATEBREAKER</div><div class="boot-line">${esc(t('Loading…'))}</div></div>`;
   if (!S.coachCard || !S.coach.settings) return K.coachSetupView();
   const r = S.route.name;
   if (r === 'c') {
     const tab = S.route.parts[2] || 'overview';
     const ch = S.ch;
-    if (!ch) { setTimeout(() => { location.hash = 'clients'; }, 0); return '<div class="boot"><div class="boot-line">Loading…</div></div>'; }
+    if (!ch) { setTimeout(() => { location.hash = 'clients'; }, 0); return `<div class="boot"><div class="boot-line">${esc(t('Loading…'))}</div></div>`; }
     const comp = tab === 'chat' && ch && ch.profile ? V.composer(ch) : '';
     if (comp) { document.body.classList.add('has-composer'); if ((S.coach.settings.quickReplies || []).length) document.body.classList.add('has-qr'); }
     return `${V.demoBar()}<div class="shell">${K.clientHeader(ch)}${K.clientTabs(ch.uid, tab, ch)}<main class="view" id="view">${K.clientTabView(ch, tab)}</main></div>${comp}${K.coachNav('clients')}`;
   }
-  if (r === 'look') return `${V.demoBar()}<div class="shell">${V.topbar({ title: 'Appearance', sub: 'Every look is open to you', left: backBtn(S.ui.lookFrom, 'settings') })}<main class="view" id="view">${V.lookView()}</main></div>${K.coachNav('settings')}`;
-  if (r === 'guide') return `${V.demoBar()}<div class="shell">${V.topbar({ title: 'Food guide', sub: 'What your clients see', left: guideBack('settings') })}<main class="view" id="view">${guideView(S.route.parts[1], S.ui.guideQ, { goal: S.ui.guideGoal, read: guideRead(S.route.parts[1]) })}</main></div>${K.coachNav('settings')}`;
+  if (r === 'look') return `${V.demoBar()}<div class="shell">${V.topbar({ title: t('Appearance'), sub: esc(t('Every look is open to you')), left: backBtn(S.ui.lookFrom, 'settings') })}<main class="view" id="view">${V.lookView()}</main></div>${K.coachNav('settings')}`;
+  if (r === 'guide') return `${V.demoBar()}<div class="shell">${V.topbar({ title: t('Food guide'), sub: esc(t('What your clients see')), left: guideBack('settings') })}<main class="view" id="view">${guideView(S.route.parts[1], S.ui.guideQ, { goal: S.ui.guideGoal, read: guideRead(S.route.parts[1]) })}</main></div>${K.coachNav('settings')}`;
   const body = r === 'inbox' ? K.inboxView() : r === 'settings' ? K.settingsView() : K.rosterView();
-  const title = { clients: 'Clients', inbox: 'Inbox', settings: 'Settings' }[r];
+  const title = { clients: t('Clients'), inbox: t('Inbox'), settings: t('Settings') }[r];
   const sub = r === 'clients' && S.coachCard ? esc(S.coachCard.name) + (S.coachCard.gym ? ' · ' + esc(S.coachCard.gym) : '') : '';
   return `${V.demoBar()}<div class="shell">${V.topbar({ title, sub })}<main class="view" id="view">${body}</main></div>${K.coachNav(r)}`;
 }
 function verifyView() {
-  return `<div class="auth"><div class="brand"><div class="mark">GATEBREAKER</div><div class="dim">FITNESS</div></div>
-    <div class="win"><div class="win-h"><span class="tag">Verify</span></div>
-    <p style="margin:0 0 10px">You are signing in as the coach. To protect your clients' data, confirm this email first.</p>
-    <p class="dim" style="margin:0 0 14px">We sent a link to <b>${esc(S.user.email)}</b>. Open it (check spam), then come back and tap below.</p>
-    <div class="stack"><button class="btn primary block" data-act="verified">I've verified</button><button class="btn block" data-act="resend">Send the link again</button><button class="link" data-act="sign-out">Sign out</button></div></div></div>`;
+  return `<div class="auth">${V.langSwitch()}<div class="brand"><div class="mark">GATEBREAKER</div><div class="dim">FITNESS</div></div>
+    <div class="win"><div class="win-h"><span class="tag">${esc(t('Verify'))}</span></div>
+    <p style="margin:0 0 10px">${esc(t('You are signing in as the coach. To protect your clients\' data, confirm this email first.'))}</p>
+    <p class="dim" style="margin:0 0 14px">${t('We sent a link to <b>{email}</b>. Open it (check spam), then come back and tap below.', { email: esc(S.user.email) })}</p>
+    <div class="stack"><button class="btn primary block" data-act="verified">${esc(t('I\'ve verified'))}</button><button class="btn block" data-act="resend">${esc(t('Send the link again'))}</button><button class="link" data-act="sign-out">${esc(t('Sign out'))}</button></div></div></div>`;
 }
 ACTIONS.verified = async () => {
-  try { const u = await S.store.refreshUser(); if (u && u.verified) { onAuth(u); toast('Email verified. Welcome, coach.'); } else toast('Not verified yet. Open the link in your email first.', true); }
+  try { const u = await S.store.refreshUser(); if (u && u.verified) { onAuth(u); toast(t('Email verified. Welcome, coach.')); } else toast(t('Not verified yet. Open the link in your email first.'), true); }
   catch (e) { toast(D.errText(e), true); }
 };
-ACTIONS.resend = async () => { try { await S.store.sendVerify(); toast('Link sent. Check your inbox and spam.'); } catch (e) { toast(D.errText(e), true); } };
+ACTIONS.resend = async () => { try { await S.store.sendVerify(); toast(t('Link sent. Check your inbox and spam.')); } catch (e) { toast(D.errText(e), true); } };
 
 // ---------------- sign in ----------------
 function authView() {
   const mode = S.ui.authMode || 'in';
   let inv = ''; try { inv = new URLSearchParams(location.search).get('code') || localStorage.getItem('pt-invite') || ''; } catch (e) { /* ignore */ }
-  return `<div class="auth"><div class="brand"><div class="mark">GATEBREAKER</div><div class="dim">FITNESS</div></div>
-    <div class="seg" role="tablist"><button data-act="auth-mode" data-m="in" class="${mode === 'in' ? 'on' : ''}">Sign in</button><button data-act="auth-mode" data-m="up" class="${mode === 'up' ? 'on' : ''}">Create account</button></div>
+  return `<div class="auth">${V.langSwitch()}<div class="brand"><div class="mark">GATEBREAKER</div><div class="dim">FITNESS</div></div>
+    <div class="seg" role="tablist"><button data-act="auth-mode" data-m="in" class="${mode === 'in' ? 'on' : ''}">${esc(t('Sign in'))}</button><button data-act="auth-mode" data-m="up" class="${mode === 'up' ? 'on' : ''}">${esc(t('Create account'))}</button></div>
     <form class="win stack" id="authForm" novalidate>
-      <label class="f"><span>Email</span><input class="in" id="au-email" data-keep type="email" autocomplete="email" inputmode="email" required></label>
-      <label class="f"><span>Password</span><input class="in" id="au-pw" data-keep type="password" autocomplete="${mode === 'up' ? 'new-password' : 'current-password'}" minlength="6" required></label>
-      ${mode === 'up' ? `<label class="f"><span>Invite code from your coach</span><input class="in" id="au-inv" data-keep autocapitalize="characters" maxlength="20" value="${esc(inv)}"><span class="hint">Coach: leave this empty.</span></label>` : ''}
+      <label class="f"><span>${esc(t('Email'))}</span><input class="in" id="au-email" data-keep type="email" autocomplete="email" inputmode="email" required></label>
+      <label class="f"><span>${esc(t('Password'))}</span><input class="in" id="au-pw" data-keep type="password" autocomplete="${mode === 'up' ? 'new-password' : 'current-password'}" minlength="6" required></label>
+      ${mode === 'up' ? `<label class="f"><span>${esc(t('Invite code from your coach'))}</span><input class="in" id="au-inv" data-keep autocapitalize="characters" maxlength="20" value="${esc(inv)}"><span class="hint">${esc(t('Coach: leave this empty.'))}</span></label>` : ''}
       <p class="err hide" id="au-err"></p>
-      <button class="btn primary block" type="submit" id="au-go">${mode === 'up' ? 'Create account' : 'Sign in'}</button>
-      ${mode === 'in' ? '<button class="link" type="button" data-act="forgot">Forgot password?</button>' : ''}
+      <button class="btn primary block" type="submit" id="au-go">${esc(mode === 'up' ? t('Create account') : t('Sign in'))}</button>
+      ${mode === 'in' ? `<button class="link" type="button" data-act="forgot">${esc(t('Forgot password?'))}</button>` : ''}
     </form>
-    <p class="hint" style="text-align:center">Your data is private: only you and your coach can see it.</p></div>`;
+    <p class="hint" style="text-align:center">${esc(t('Your data is private: only you and your coach can see it.'))}</p></div>`;
 }
 ACTIONS['auth-mode'] = (el) => { S.ui.authMode = el.dataset.m; rerender(); };
 ACTIONS.forgot = async () => {
   const e = $('#au-email').value.trim();
-  if (!e) return showAuthErr('Type your email above first.');
-  try { await S.store.resetPassword(e); toast('Password reset link sent. Check your email.'); } catch (err) { showAuthErr(err.message); }
+  if (!e) return showAuthErr(t('Type your email above first.'));
+  try { await S.store.resetPassword(e); toast(t('Password reset link sent. Check your email.')); } catch (err) { showAuthErr(err.message); }
 };
 const showAuthErr = (m) => { const el = $('#au-err'); if (el) { el.textContent = m; el.classList.remove('hide'); } };
 async function submitAuth() {
   const email = $('#au-email').value.trim(), pw = $('#au-pw').value;
-  if (!/^\S+@\S+\.\S+$/.test(email)) return showAuthErr('Enter a valid email.');
-  if (pw.length < 6) return showAuthErr('Password must be at least 6 characters.');
+  if (!/^\S+@\S+\.\S+$/.test(email)) return showAuthErr(t('Enter a valid email.'));
+  if (pw.length < 6) return showAuthErr(t('Password must be at least 6 characters.'));
   const btn = $('#au-go'); btn.disabled = true;
   try {
     if (S.ui.authMode === 'up') {
@@ -357,19 +361,19 @@ async function submitAuth() {
 }
 function demoPicker() {
   const users = S.store.demoUsers();
-  return `<div class="auth"><div class="brand"><div class="mark">GATEBREAKER</div><div class="dim">FITNESS · demo</div></div>
-    <div class="win"><div class="win-h"><span class="tag">Demo mode</span></div>
-    <p style="margin:0 0 6px">Try every screen with sample data. Nothing leaves this device.</p>
-    <p class="dim small" style="margin:0">Tip: open a second tab as a client to watch chat and logs update live on the coach side.</p></div>
+  return `<div class="auth">${V.langSwitch()}<div class="brand"><div class="mark">GATEBREAKER</div><div class="dim">FITNESS · demo</div></div>
+    <div class="win"><div class="win-h"><span class="tag">${esc(t('Demo mode'))}</span></div>
+    <p style="margin:0 0 6px">${esc(t('Try every screen with sample data. Nothing leaves this device.'))}</p>
+    <p class="dim small" style="margin:0">${esc(t('Tip: open a second tab as a client to watch chat and logs update live on the coach side.'))}</p></div>
     <div class="demo-users">
-      <button class="cl" data-act="demo-login" data-id="coach"><i class="dav coach" aria-hidden="true">${I.user}</i><span class="t"><b>Coach</b><small>Roster, plans, chat, notes</small></span></button>
-      ${users.map((x) => `<button class="cl" data-act="demo-login" data-id="${esc(x.uid)}"><i class="dav" aria-hidden="true">${esc((x.name || '?').slice(0, 1).toUpperCase())}</i><span class="t"><b>${esc(x.name)}</b><small>Client</small></span></button>`).join('')}
-      <button class="btn block" data-act="demo-new">${I.plus} Try as a brand-new client</button>
-      <button class="link" data-act="demo-reset" style="justify-self:center">Reset demo data</button></div></div>`;
+      <button class="cl" data-act="demo-login" data-id="coach"><i class="dav coach" aria-hidden="true">${I.user}</i><span class="t"><b>${esc(t('Coach'))}</b><small>${esc(t('Roster, plans, chat, notes'))}</small></span></button>
+      ${users.map((x) => `<button class="cl" data-act="demo-login" data-id="${esc(x.uid)}"><i class="dav" aria-hidden="true">${esc((x.name || '?').slice(0, 1).toUpperCase())}</i><span class="t"><b>${esc(x.name)}</b><small>${esc(t('Client'))}</small></span></button>`).join('')}
+      <button class="btn block" data-act="demo-new">${I.plus} ${esc(t('Try as a brand-new client'))}</button>
+      <button class="link" data-act="demo-reset" style="justify-self:center">${esc(t('Reset demo data'))}</button></div></div>`;
 }
 ACTIONS['demo-login'] = (el) => { location.hash = ''; S.store.demoLogin(el.dataset.id); };
 ACTIONS['demo-new'] = () => { location.hash = ''; S.store.demoLogin('new' + Date.now().toString(36)); };
-ACTIONS['demo-reset'] = () => { S.store.demoReset(); for (const k of Object.keys(localStorage)) if (k.startsWith('pt-seen-')) localStorage.removeItem(k); toast('Demo data reset'); if (S.user) { const u = S.user.uid; S.store.signOut(); setTimeout(() => S.store.demoLogin(u), 50); } };
+ACTIONS['demo-reset'] = () => { S.store.demoReset(); for (const k of Object.keys(localStorage)) if (k.startsWith('pt-seen-')) localStorage.removeItem(k); toast(t('Demo data reset')); if (S.user) { const u = S.user.uid; S.store.signOut(); setTimeout(() => S.store.demoLogin(u), 50); } };
 ACTIONS['demo-switch'] = () => S.store.signOut();
 ACTIONS['sign-out'] = async () => { closeAllSheets(); await unregisterPush(); S.store.signOut(); location.hash = ''; };
 ACTIONS['go-rank'] = () => { location.hash = 'rank'; };
@@ -383,16 +387,16 @@ S.onKcalChange = (ch, before, after) => {
   if (!hit) return;
   const left = d.ep.target - after;
   const msg = hit.level === 'over'
-    ? { tone: 'red', title: 'Limit exceeded', big: `+${fmtN(-left)} kcal`, text: 'You went over today\'s limit. No panic: one day doesn\'t decide your journey. Log the rest honestly and get back on track tomorrow.' }
-    : { tone: hit.pct <= 10 ? 'red' : hit.pct <= 20 ? 'amber' : 'blue', title: 'Warning', big: `${hit.pct}% left`, text: `${fmtN(left)} kcal remain for today. ${hit.pct <= 10 ? 'Choose light, high-protein food for the rest of the day.' : 'Plan your next meal to fit.'}` };
+    ? { tone: 'red', title: t('Limit exceeded'), big: `+${fmtN(-left)} kcal`, text: t('You went over today\'s limit. No panic: one day doesn\'t decide your journey. Log the rest honestly and get back on track tomorrow.') }
+    : { tone: hit.pct <= 10 ? 'red' : hit.pct <= 20 ? 'amber' : 'blue', title: t('Warning'), big: t('{n}% left', { n: hit.pct }), text: t('{n} kcal remain for today.', { n: fmtN(left) }) + ' ' + (hit.pct <= 10 ? t('Choose light, high-protein food for the rest of the day.') : t('Plan your next meal to fit.')) };
   setTimeout(() => systemAlert(msg), 250);
-  notify(hit.level === 'over' ? 'Daily limit exceeded' : `${hit.pct}% of today's calories left`, hit.level === 'over' ? `${fmtN(-left)} kcal over your ${fmtN(d.ep.target)} kcal limit.` : `${fmtN(left)} kcal left of ${fmtN(d.ep.target)}.`, 'kcal-' + S.today);
+  notify(hit.level === 'over' ? t('Daily limit exceeded') : t('{n}% of today\'s calories left', { n: hit.pct }), hit.level === 'over' ? t('{n} kcal over your {limit} kcal limit.', { n: fmtN(-left), limit: fmtN(d.ep.target) }) : t('{n} kcal left of {limit}.', { n: fmtN(left), limit: fmtN(d.ep.target) }), 'kcal-' + S.today);
 };
 S.onIncoming = (ch, m) => {
-  const who = ch.role === 'client' ? ((S.coachCard && S.coachCard.name) || 'Coach') : ((ch.profile && ch.profile.name) || 'Client');
+  const who = ch.role === 'client' ? ((S.coachCard && S.coachCard.name) || t('Coach')) : ((ch.profile && ch.profile.name) || t('Client'));
   const onChat = (S.route.name === 'chat') || (S.route.name === 'c' && S.route.parts[2] === 'chat');
-  if (document.hidden) notify(who, m.text || 'Photo', 'chat-' + ch.uid);
-  else if (!onChat) toast(`New message from ${who}`);
+  if (document.hidden) notify(who, m.text || t('Photo'), 'chat-' + ch.uid);
+  else if (!onChat) toast(t('New message from {who}', { who }));
 };
 async function notify(title, body, tag) {
   try {
@@ -405,12 +409,12 @@ async function notify(title, body, tag) {
 ACTIONS['notif-on'] = async () => {
   const st = V.notifState();
   if (st === 'install') return installGuide();
-  if (st === 'unsupported') return toast('This browser can\'t show alerts. You will still see them in the app.', true);
+  if (st === 'unsupported') return toast(t('This browser can\'t show alerts. You will still see them in the app.'), true);
   try {
     const p = await Notification.requestPermission();
-    if (p === 'granted') { toast('Alerts on'); notify('Alerts are on', S.user && S.user.isCoach ? 'You will be told about new client messages and requests.' : 'You will be warned at 30%, 20%, 10% and 5% calories left.', 'hello'); registerPush(true); }
-    else toast('Alerts were not allowed. You can turn them on later in settings.', true);
-  } catch (e) { toast('Could not turn on alerts here.', true); }
+    if (p === 'granted') { toast(t('Alerts on')); notify(t('Alerts are on'), S.user && S.user.isCoach ? t('You will be told about new client messages and requests.') : t('You will be warned at 30%, 20%, 10% and 5% calories left.'), 'hello'); registerPush(true); }
+    else toast(t('Alerts were not allowed. You can turn them on later in settings.'), true);
+  } catch (e) { toast(t('Could not turn on alerts here.'), true); }
   rerender();
 };
 // ---------------------------------------------------------------------------
@@ -427,10 +431,10 @@ async function registerPush(force) {
   if (!force && last && Date.now() - last.at < 864e5) return;
   pushBusy = true;
   try {
-    const t = await S.store.pushToken(CONFIG.vapidKey); if (!t) return;
-    const id = tokenId(t);
+    const tk = await S.store.pushToken(CONFIG.vapidKey); if (!tk) return;
+    const id = tokenId(tk);
     const ua = /iphone|ipad/i.test(navigator.userAgent) ? 'iPhone' : /android/i.test(navigator.userAgent) ? 'Android' : 'Computer';
-    const upd = { tokens: { [id]: { t, at: Date.now(), ua } } };
+    const upd = { tokens: { [id]: { t: tk, at: Date.now(), ua } }, lang: lang() };
     if (last && last.id && last.id !== id) upd.tokens[last.id] = S.store.DEL;
     await S.store.merge(D.pushDoc(), upd);
     try { localStorage.setItem(pushKey(), JSON.stringify({ id, at: Date.now() })); } catch (e) { /* ignore */ }
@@ -442,7 +446,7 @@ async function unregisterPush() {
   let last = null; try { last = JSON.parse(localStorage.getItem(pushKey()) || 'null'); localStorage.removeItem(pushKey()); } catch (e) { /* ignore */ }
   if (last && last.id && D.pushReady()) { try { await S.store.merge(D.pushDoc(), { tokens: { [last.id]: S.store.DEL } }); } catch (e) { /* offline: the notifier drops dead tokens itself */ } }
 }
-ACTIONS['notif-test'] = () => notify('Test alert', 'Alerts work. You will be warned as your calories run low.', 'test');
+ACTIONS['notif-test'] = () => notify(t('Test alert'), t('Alerts work. You will be warned as your calories run low.'), 'test');
 INPUTS.guideQ = (el) => { S.ui.guideQ = el.value.slice(0, 40); rerender(); };
 ACTIONS['notif-later'] = () => { try { localStorage.setItem('pt-notif-dismiss', '1'); } catch (e) { /* ignore */ } rerender(); };
 ACTIONS['install-guide'] = () => installGuide();
@@ -457,10 +461,10 @@ function guideRead(cur) {
 ACTIONS['guide-goal'] = (el) => { S.ui.guideGoal = el.dataset.g; rerender(); };
 function installGuide() {
   sheet({
-    title: 'Install the app',
-    html: `<div class="stack"><p style="margin:0">Install once and it opens full-screen from your Home Screen, like a normal app.</p>
-      <div class="win"><div class="win-h"><span class="tag">iPhone</span></div><ol style="margin:0;padding-left:20px;line-height:1.8"><li>Open this page in <b>Safari</b></li><li>Tap the <b>Share</b> button (square with arrow)</li><li>Tap <b>Add to Home Screen</b> → <b>Add</b></li><li>Open the app from your Home Screen, then turn on alerts</li></ol></div>
-      <div class="win"><div class="win-h"><span class="tag">Android</span></div><ol style="margin:0;padding-left:20px;line-height:1.8"><li>Open this page in <b>Chrome</b></li><li>Tap the <b>⋮</b> menu</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b></li></ol></div></div>`,
+    title: t('Install the app'),
+    html: `<div class="stack"><p style="margin:0">${esc(t('Install once and it opens full-screen from your Home Screen, like a normal app.'))}</p>
+      <div class="win"><div class="win-h"><span class="tag">iPhone</span></div><ol style="margin:0;padding-left:20px;line-height:1.8"><li>${t('Open this page in <b>Safari</b>')}</li><li>${t('Tap the <b>Share</b> button (square with arrow)')}</li><li>${t('Tap <b>Add to Home Screen</b> → <b>Add</b>')}</li><li>${t('Open the app from your Home Screen, then turn on alerts')}</li></ol></div>
+      <div class="win"><div class="win-h"><span class="tag">Android</span></div><ol style="margin:0;padding-left:20px;line-height:1.8"><li>${t('Open this page in <b>Chrome</b>')}</li><li>${t('Tap the <b>⋮</b> menu')}</li><li>${t('Tap <b>Install app</b> or <b>Add to Home screen</b>')}</li></ol></div></div>`,
   });
 }
 
@@ -510,7 +514,7 @@ function registerSW() {
   navigator.serviceWorker.addEventListener('controllerchange', async () => {
     if (!hadController) return; // first install: this page is already the newest version
     let build = null;
-    try { const t = await (await fetch('js/config.js', { cache: 'no-store' })).text(); build = (t.match(/build:\s*'([^']*)'/) || [])[1] || null; } catch (e) { /* offline */ }
+    try { const src = await (await fetch('js/config.js', { cache: 'no-store' })).text(); build = (src.match(/build:\s*'([^']*)'/) || [])[1] || null; } catch (e) { /* offline */ }
     if (!build || build === CONFIG.build) return;
     const busy = () => anySheetOpen() || (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
     if (performance.now() < 15000 && !busy() && !document.hidden) { location.reload(); return; }

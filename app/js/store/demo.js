@@ -5,6 +5,7 @@
 // ============================================================================
 import * as C from '../calc.js';
 import { FOODS } from '../foods.js';
+import { t } from '../i18n.js';
 
 const KEY = 'pt-demo-db-v4'; // v4: sample foods carry fibre
 const SKEY = 'pt-demo-user';
@@ -56,10 +57,10 @@ export function createDemoStore() {
     else if (op.op === 'update') {
       if (!data[path]) throw Object.assign(new Error('Document does not exist'), { code: 'invalid_argument' });
       for (const [k, v] of Object.entries(op.data)) {
-        const parts = k.split('.'); let t = data[path];
-        for (let i = 0; i < parts.length - 1; i++) { if (!isObj(t[parts[i]])) t[parts[i]] = {}; t = t[parts[i]]; }
+        const parts = k.split('.'); let tgt = data[path];
+        for (let i = 0; i < parts.length - 1; i++) { if (!isObj(tgt[parts[i]])) tgt[parts[i]] = {}; tgt = tgt[parts[i]]; }
         const last = parts[parts.length - 1];
-        if (v && v.__del) delete t[last]; else t[last] = strip(v); // Firestore: update on a field path REPLACES the value
+        if (v && v.__del) delete tgt[last]; else tgt[last] = strip(v); // Firestore: update on a field path REPLACES the value
       }
     } else if (op.op === 'delete') delete data[path];
   }
@@ -95,8 +96,8 @@ export function createDemoStore() {
       setTimeout(() => { if (uid && !user) store.demoLogin(uid); else cb(user); }, 0);
       return () => authSubs.delete(cb);
     },
-    async signIn() { throw new Error('Demo mode: pick a demo account below.'); },
-    async signUp() { throw new Error('Demo mode: pick a demo account below.'); },
+    async signIn() { throw new Error(t('Demo mode: pick a demo account below.')); },
+    async signUp() { throw new Error(t('Demo mode: pick a demo account below.')); },
     async signOut() { user = null; try { sessionStorage.removeItem(SKEY); } catch (e) { /* ignore */ } for (const f of authSubs) f(null); },
     async resetPassword() {}, async sendVerify() {}, async refreshUser() { return user; },
     // --- data ---

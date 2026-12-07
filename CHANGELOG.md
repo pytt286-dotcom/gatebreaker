@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.10.0 — 2026-12-07
+Pytt: "some clients aren't fluent in English: give the app English and Thai, switchable any time, with natural, easy Thai that still says exactly the right thing".
+- **Every screen in English or Thai (ไทย).** Client and coach screens, sign-in, onboarding, pop-ups and toasts, alerts, error messages, charts (Thai months, Buddhist-era years, 24-hour times), Appearance names, ranks and titles, and the whole Food guide (about 550 lines, with Thai dish names in Thai script). About 1,650 lines translated.
+- **Switch any time, one tap.** English | ไทย on the sign-in screen and the first onboarding screen (top right), and a "Language · ภาษา" card near the top of Profile (clients) and Settings (coach). Each option is written in its own language, so anyone can find theirs. The choice is remembered on the phone; a phone set to Thai opens in Thai the first time.
+- **Thai food search.** All 181 built-in foods have Thai names. Typing Thai finds them with or without spaces and forgives the usual misspellings and tone marks (กระเพรา → กะเพรา, ก๊วยเตี๋ยว → ก๋วยเตี๋ยว). English search still works in Thai and shows the Thai name. Foods logged before (in English) show their Thai names in Thai; the saved name is unchanged.
+- **Notifications in your language.** The language is saved with the person's notification settings, so closed-app notifications (chat, notes, estimates, plan changes, check-in and logging reminders) come in Thai or English to match, and a new phone picks the choice up.
+- **Coach messages that reach the client's language.** "Send a reminder" writes the reminder in the client's language. The copied invite message is in Thai and English.
+- **Readable Thai.** Thai text uses IBM Plex Sans Thai Looped (looped letters are easier to read for most Thai readers; self-hosted, works offline, about 42 KB), headings keep Chakra Petch. Letter spacing and line heights are adjusted for Thai only, so tone marks never collide.
+- Also: the protein quest now says "Builds muscle with your training" for muscle-gain clients and "Keeps the muscle you have" when maintaining (it always said "while you lose fat").
+- English is unchanged: every English screen was pixel-compared with 1.9.1 (only the new language switch and card differ). Tests: 39 unit (incl. a translation check: every line has Thai, same placeholders and HTML tags, every food has a Thai name, Thai search), 98 rules, 375 demo UI (new section T: Thai on every screen, no English left, fits 360 px, switching both ways, phone in Thai), 47 real-backend (Thai sign-in errors, language saved in Firestore). No console errors.
+
 ## 1.9.1 — 2026-12-02
 Pytt reviewed the art preview and chose only the Effects.
 - **Sparks:** bright four-pointed star glints (artist drawing, filled in white with a glow in your colour) instead of plain dots.

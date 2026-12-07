@@ -1000,6 +1000,101 @@ const rmc = await rq2.evaluate(() => [getComputedStyle(document.body, '::before'
 ok(rmc[0] === 'none' && rmc[1] !== 'none', '"Reduce motion": the magic circle shows but stays still');
 await rm2.close();
 
+// ---------- T. v1.10: English / Thai ----------
+console.log('T. English and Thai');
+{
+  const EN_UI = ['Daily limit', 'Sign out', 'Food guide', 'Log food', 'Settings', 'Check-ins', 'Save', 'Delete', 'Breakfast', 'Daily quest', 'Forecast', 'Loading'];
+  const leftovers = (s) => EN_UI.filter((w) => new RegExp(`\\b${w}\\b`).test(s));
+  const tx = await browser.newContext({ ...devices['iPhone 13'] }); const tp = await tx.newPage(); watch(tp, '[th]');
+  await tp.goto(B); await tp.evaluate(() => localStorage.clear()); await tp.reload(); await wait(tp, 600);
+  ok(await tp.evaluate(() => document.documentElement.lang) === 'en' && await tp.locator('.langsw [data-l=th]').count() === 1, 'sign-in screen offers English | ไทย (English phone → English)');
+  await tp.click('.langsw [data-l=th]'); await wait(tp, 500);
+  ok(await tp.evaluate(() => document.documentElement.lang) === 'th' && (await txt(tp)).includes('โหมดทดลอง'), 'one tap switches the whole screen to Thai');
+  ok(await tp.evaluate(() => localStorage.getItem('pt-lang')) === 'th', 'the choice is remembered on this device');
+  await tp.reload(); await wait(tp, 700);
+  ok((await txt(tp)).includes('ลองเป็นลูกเทรนใหม่'), 'Thai stays after reopening the app');
+  await tp.click('[data-act=demo-login][data-id=mint]'); await wait(tp, 900); await clearAlerts(tp);
+  let s = await txt(tp);
+  ok(s.includes('สถานะ') && s.includes('ลิมิตต่อวัน') && s.includes('เควสต์ประจำวัน'), 'Status in Thai');
+  ok(/[จอพศส]\.? ?\d{1,2} [ก-ฮ]+\.[ก-ฮ]+\./.test(s) || /\d{1,2} (ม\.ค|ก\.พ|มี\.ค|เม\.ย|พ\.ค|มิ\.ย|ก\.ค|ส\.ค|ก\.ย|ต\.ค|พ\.ย|ธ\.ค)\./.test(s), 'dates use Thai month names');
+  ok(!leftovers(s).length, `no English left on Status (${leftovers(s).join(', ') || 'none'})`);
+  const navT = await tp.locator('.nav a > span:not(.badge)').allInnerTexts();
+  ok(JSON.stringify(navT) === JSON.stringify(['สถานะ', 'อาหาร', 'พัฒนาการ', 'โค้ช', 'โปรไฟล์']), 'bottom tabs in Thai: ' + navT.join(' · '));
+  ok(await tp.evaluate(() => [...document.querySelectorAll('.nav a > span:not(.badge)')].every((e) => e.scrollWidth <= e.clientWidth + 1 && e.getBoundingClientRect().height < 22)), 'tab names fit on one line');
+  ok(await tp.evaluate(() => { const e = document.querySelector('.statgrid .kpis span'); return getComputedStyle(e).fontFamily.includes('IBM Plex Sans Thai Looped'); }), 'Thai body text uses the Thai font');
+  ok(await tp.evaluate(() => document.fonts.check('16px "IBM Plex Sans Thai Looped"', 'กิน')), 'Thai font is loaded (self-hosted)');
+  // food: search in Thai, log, toast in Thai
+  await tp.goto(B + '#food'); await wait(tp, 600);
+  s = await txt(tp); ok(s.includes('มื้อเช้า') && !leftovers(s).length, `Food log in Thai (${leftovers(s).join(', ') || 'no English left'})`);
+  ok((await tp.locator('.meal .fi b').allInnerTexts()).some((n) => /[ก-ฮ]/.test(n)), 'built-in foods logged earlier show their Thai names');
+  await tp.click('[data-act=add-food][data-meal=snack]'); await wait(tp, 400);
+  await tp.fill('#fs-name', 'กระเพรา'); await wait(tp, 300);
+  const sug = await tp.locator('#fs-sugg button span').allInnerTexts();
+  ok(sug.length >= 3 && sug.every((x) => x.includes('กะเพรา')), 'typing กระเพรา (common misspelling) finds every กะเพรา dish');
+  await tp.fill('#fs-name', 'egg'); await wait(tp, 300);
+  ok((await tp.locator('#fs-sugg button span').first().innerText()).includes('ไข่'), 'English search still works and shows Thai names');
+  await tp.fill('#fs-name', 'อกไก่'); await wait(tp, 300); await tp.click('#fs-sugg button[data-i="0"]'); await wait(tp, 250);
+  ok((await tp.locator('#fs-per').innerText()).includes('ต่อ 100 g'), 'per-100 g line in Thai');
+  await tp.click('#fs-save'); await wait(tp, 300);
+  ok((await tp.locator('.toast').last().innerText()).includes('บันทึก'), 'logged toast in Thai');
+  await clearAlerts(tp);
+  // progress, chat, guide, profile, rank, look
+  for (const [r, word] of [['progress', 'เช็กอิน'], ['chat', 'ข้อความ'], ['notes', 'โน้ต'], ['rank', 'แรงก์'], ['look', 'รูปลักษณ์'], ['guide/protein', 'โปรตีน'], ['guide/satiety', 'ดัชนีความอิ่ม']]) {
+    await tp.goto(B + '#' + r); await wait(tp, 500); s = await txt(tp);
+    ok(s.includes(word) && !leftovers(s).length, `#${r} in Thai (${leftovers(s).join(', ') || 'no English left'})`);
+  }
+  await tp.goto(B + '#look'); await wait(tp, 400);
+  ok((await tp.locator('.lslots .chip').allInnerTexts()).every((x) => /[ก-ฮ]/.test(x)), 'Appearance part names in Thai');
+  await tp.goto(B + '#guide'); await wait(tp, 300); await tp.fill('#guideQ', 'ไข่'); await wait(tp, 400);
+  ok(await tp.locator('.gblock').count() > 3, 'guide search works in Thai (ไข่)');
+  await tp.fill('#guideQ', 'oats'); await wait(tp, 400);
+  ok(await tp.locator('.gblock').count() > 1 && /ข้าวโอ๊ต/.test(await txt(tp)), 'guide search with an English word finds the Thai text');
+  // switch back and forth from Profile, no reload
+  await tp.goto(B + '#me'); await wait(tp, 500);
+  ok(await tp.locator('.langsw.wide').count() === 1 && /ภาษา · language/i.test(await txt(tp)), 'Profile has the language card (title in both languages)');
+  await tp.click('.langsw.wide [data-l=en]'); await wait(tp, 500);
+  s = await txt(tp); ok(/language · ภาษา/i.test(s) && s.includes('Daily burn (TDEE)') && await tp.evaluate(() => document.documentElement.lang) === 'en', 'back to English in one tap');
+  await tp.click('.langsw.wide [data-l=th]'); await wait(tp, 500);
+  ok((await txt(tp)).includes('เผาผลาญต่อวัน (TDEE)'), 'and to Thai again');
+  ok(await tp.evaluate(() => { const db = JSON.parse(localStorage.getItem('pt-demo-db-v4')); return db['clients/mint/meta/push'] && db['clients/mint/meta/push'].lang; }) === 'th', 'language saved for closed-app notifications');
+  // calorie alert in Thai
+  await tp.goto(B + '#food'); await wait(tp, 400);
+  await tp.click('[data-act=add-food][data-meal=dinner]'); await wait(tp, 300);
+  await tp.fill('#fs-name', 'Big test meal'); await tp.fill('#fs-k', '3000'); await tp.click('#fs-save'); await wait(tp, 700);
+  ok(/เกินลิมิต/.test(await tp.locator('.sysalert').innerText().catch(() => '')), 'over-limit warning in Thai'); await clearAlerts(tp);
+  // coach in Thai
+  await tp.click('[data-act=demo-switch]'); await wait(tp, 300); await tp.click('[data-act=demo-login][data-id=coach]'); await wait(tp, 800); await clearAlerts(tp);
+  for (const [r, word] of [['clients', 'ลูกเทรน'], ['inbox', 'ส่งข้อความถึงลูกเทรนทุกคน'], ['settings', 'รหัสเชิญ'], ['c/mint/overview', 'ภาพรวม'], ['c/mint/plan', 'สิ่งที่ติดตาม'], ['c/mint/progress', 'เช็กอิน']]) {
+    await tp.goto(B + '#' + r); await wait(tp, 600); s = await txt(tp);
+    ok(s.includes(word) && !leftovers(s).length, `coach #${r} in Thai (${leftovers(s).join(', ') || 'no English left'})`);
+  }
+  await tp.goto(B + '#c/mint/progress'); await wait(tp, 500);
+  ok((await txt(tp)).includes('น้ำหนัก'), 'preset check-ins (Weight) show in Thai');
+  const tabsT = await tp.evaluate(() => [...document.querySelectorAll('.tabs a')].map((a) => a.getBoundingClientRect().height));
+  ok(Math.max(...tabsT) - Math.min(...tabsT) < 2, 'coach client tabs all the same height in Thai');
+  await tx.close();
+  // a phone set to Thai opens in Thai; 360 px wide screens fit
+  const tx2 = await browser.newContext({ viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, locale: 'th-TH' }); const tq = await tx2.newPage(); watch(tq, '[th-360]');
+  await tq.goto(B); await tq.evaluate(() => localStorage.clear()); await tq.reload(); await wait(tq, 700);
+  ok(await tq.evaluate(() => document.documentElement.lang) === 'th' && (await txt(tq)).includes('โหมดทดลอง'), 'a phone set to Thai opens in Thai');
+  await tq.click('[data-act=demo-login][data-id=mint]'); await wait(tq, 800); await clearAlerts(tq);
+  for (const r of ['home', 'food', 'progress', 'chat', 'notes', 'rank', 'me', 'look', 'guide']) {
+    await tq.goto(B + '#' + r); await wait(tq, 400);
+    ok(await tq.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth) <= 0, `Thai #${r} fits 360px`);
+  }
+  await tq.click('[data-act=demo-switch]'); await wait(tq, 300); await tq.click('[data-act=demo-login][data-id=coach]'); await wait(tq, 800);
+  for (const r of ['clients', 'settings', 'c/mint/overview', 'c/mint/plan']) {
+    await tq.goto(B + '#' + r); await wait(tq, 500);
+    ok(await tq.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth) <= 0, `Thai coach #${r} fits 360px`);
+  }
+  // onboarding in Thai with the switch on the first screen
+  await tq.click('[data-act=demo-switch]'); await wait(tq, 300); await tq.click('[data-act=demo-new]'); await wait(tq, 600);
+  ok(await tq.locator('.langsw').count() === 1 && (await txt(tq)).includes('ผู้เล่น'), 'new client sees the language switch on the first screen');
+  await tq.click('[data-act=ob-next]'); await wait(tq, 300); await tq.click('[data-act=ob-next]'); await wait(tq, 300);
+  ok((await txt(tq)).includes('กรอกชื่อของคุณ'), 'onboarding errors in Thai');
+  await tx2.close();
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 console.log(errs.length ? 'CONSOLE ERRORS:\n' + errs.join('\n') : 'no console errors');
 await browser.close();

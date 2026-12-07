@@ -188,6 +188,20 @@ ok((await txt(A)).includes('incorrect'), 'wrong password message');
 await A.fill('#au-pw', 'secret123'); await A.click('#au-go'); await wait(A, 3500);
 ok((await txt(A)).includes('Alice'), 'sign back in');
 
+console.log('Thai (1.10)');
+await A.goto(B + 'me'); await wait(A, 1500);
+await A.click('.langsw.wide [data-l=th]'); await wait(A, 2500);
+ok((await txt(A)).includes('ออกจากระบบ'), 'switch to Thai with the real backend');
+// the choice is stored on her push settings (the notifier uses it); read with the emulator's admin bypass
+const uidA = await A.evaluate(() => Object.keys(localStorage).find((k) => k.startsWith('pt-seen-')).slice(8));
+const pd = await (await fetch(`http://127.0.0.1:8080/v1/projects/${PROJ}/databases/(default)/documents/clients/${uidA}/meta/push`, { headers: { Authorization: 'Bearer owner' } })).json();
+ok(pd.fields && pd.fields.lang && pd.fields.lang.stringValue === 'th', 'language saved on her push settings in Firestore');
+await A.click('[data-act=sign-out]'); await wait(A, 2000);
+await A.fill('#au-email', 'a@x.com'); await A.fill('#au-pw', 'wrongpass'); await A.click('#au-go'); await wait(A, 2000);
+ok((await txt(A)).includes('อีเมลหรือรหัสผ่านไม่ถูกต้อง'), 'sign-in errors from Firebase in Thai');
+await A.fill('#au-pw', 'secret123'); await A.click('#au-go'); await wait(A, 3500);
+ok((await txt(A)).includes('สถานะ'), 'signed in again, still in Thai');
+
 console.log(`\n${pass} passed, ${fail} failed`);
 console.log(errs.length ? 'CONSOLE ERRORS:\n' + errs.join('\n') : 'no console errors');
 await browser.close();

@@ -13,6 +13,12 @@
       if (ios26) document.documentElement.classList.add('ios-app');
     }
   } catch (e) { /* ignore */ }
+  // 1.10: the language chosen on this device (or the phone's), so Thai text gets the Thai font from the first frame
+  try {
+    var lg = localStorage.getItem('pt-lang');
+    if (lg !== 'en' && lg !== 'th') { var ls = navigator.languages || [navigator.language || '']; lg = 'en'; for (var i = 0; i < ls.length; i++) if (/^th\b/i.test(String(ls[i]))) { lg = 'th'; break; } }
+    document.documentElement.lang = lg;
+  } catch (e) { /* ignore */ }
   try {
     var t = localStorage.getItem('pt-theme');
     if (t && /^(blue|rose|violet|silver|frost|abyss|nebula|sakura|monarch|eclipse|obsidian|celestial)$/.test(t)) document.documentElement.setAttribute('data-theme', t);

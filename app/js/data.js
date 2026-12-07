@@ -9,14 +9,15 @@ import * as C from './calc.js';
 import { S, rerender, mergeYears, derive } from './state.js';
 import { toast } from './ui.js';
 import { CONFIG } from './config.js';
+import { t, N_ } from './i18n.js';
 
 const st = () => S.store;
 export const errText = (e) => {
   const c = e && e.code;
-  if (c === 'permission-denied') return 'Not allowed. Your account may not have access.';
-  if (c === 'quota_exceeded' || c === 'resource-exhausted' || c === 'resource_exhausted') return 'Storage limit reached. Tell your coach.';
-  if (c === 'unavailable') return 'No connection. It will sync when you are back online.';
-  return (e && e.message) || 'Something went wrong.';
+  if (c === 'permission-denied') return t('Not allowed. Your account may not have access.');
+  if (c === 'quota_exceeded' || c === 'resource-exhausted' || c === 'resource_exhausted') return t('Storage limit reached. Tell your coach.');
+  if (c === 'unavailable') return t('No connection. It will sync when you are back online.');
+  return (e && e.message) || t('Something went wrong.');
 };
 /** Fire a write without blocking the UI (Firestore queues writes while offline). */
 export function fire(p, ok) {
@@ -48,7 +49,8 @@ export function openChannel(uid, role) {
   on(s.watchDoc(`${base}/meta/foods`, (d) => { ch.foods = (d && d.items) || {}; rerender(); }));
   on(s.watchCol(`${base}/status`, null, (docs) => { ch.status = Object.fromEntries(docs.map((d) => [d.id, d])); rerender(); }));
   on(s.watchCol(`${base}/notes`, null, (docs) => { ch.notes = docs; rerender(); }));
-  if (role === 'client') on(s.watchDoc(`${base}/meta/push`, (d) => { ch.push = d || {}; rerender(); }));
+  // push settings (+ language): the client's own choices; the coach reads it to write reminders in the client's language
+  on(s.watchDoc(`${base}/meta/push`, (d) => { ch.push = d || {}; rerender(); }, () => { ch.push = {}; }));
   if (role === 'coach') on(s.watchDoc(`coachNotes/${uid}`, (d) => { ch.coachNote = d || { body: '' }; rerender(); }));
   watchMessages(ch);
   watchDay(ch, S.today);
@@ -96,11 +98,11 @@ export function watchDay(ch, date) {
 function remoteFoodChange(ch, date, prev, now) {
   if (ch.role !== 'client' || date !== S.today) return;
   const estimated = Object.entries(now).filter(([id, e]) => e && prev[id] && prev[id].est && !e.est);
-  for (const [, e] of estimated) toast(`${coachName()} estimated ${e.name}: ${Math.round(Number(e.kcal) || 0).toLocaleString('en-US')} kcal`);
+  for (const [, e] of estimated) toast(t('{coach} estimated {food}: {n} kcal', { coach: coachName(), food: e.name, n: Math.round(Number(e.kcal) || 0).toLocaleString('en-US') }));
   const b = C.dayTotals(prev).k, a = C.dayTotals(now).k;
   if (a > b && S.onKcalChange) S.onKcalChange(ch, b, a);
 }
-const coachName = () => (S.coachCard && S.coachCard.name) || 'Your coach';
+const coachName = () => (S.coachCard && S.coachCard.name) || t('Your coach');
 export function unwatchOtherDays(ch, keep) {
   for (const k of Object.keys(ch.daySubs)) {
     if (k === S.today || keep.includes(k)) continue;
@@ -256,7 +258,7 @@ export function deleteFood(ch, date, id) {
   ];
   if (old.ph) ops.push({ op: 'delete', path: `${ch.base}/photos/${old.ph}` });
   ch.dayDocs[date] = entries; rerender();
-  return fire(s.batch(ops), 'Deleted');
+  return fire(s.batch(ops), t('Deleted'));
 }
 
 export async function saveCheckin(ch, item, { photo } = {}) {
@@ -281,7 +283,7 @@ export function deleteCheckin(ch, it) {
   const s = st();
   const ops = [{ op: 'update', path: `${ch.base}/progress/${it.year || it.d.slice(0, 4)}`, data: { [`items.${it.id}`]: s.DEL } }];
   if (it.ph) ops.push({ op: 'delete', path: `${ch.base}/photos/${it.ph}` });
-  return fire(s.batch(ops), 'Deleted');
+  return fire(s.batch(ops), t('Deleted'));
 }
 
 /** Short quote of a message, stored inside a reply so it still shows if the original is deleted. */
@@ -324,7 +326,7 @@ export function reactMessage(ch, m, emoji) {
 export function deleteMessage(ch, m) {
   const ops = [{ op: 'delete', path: `${ch.base}/messages/${m.id}` }];
   if (m.ph) ops.push({ op: 'delete', path: `${ch.base}/photos/${m.ph}` });
-  return fire(st().batch(ops), 'Message deleted');
+  return fire(st().batch(ops), t('Message deleted'));
 }
 export function markRead(ch) {
   const side = ch.role === 'coach' ? 'coach' : 'client';
@@ -358,7 +360,7 @@ export function saveNote(ch, id, note) {
   const ops = [id ? { op: 'merge', path, data: { ...note, updatedAt: now, editedBy: ch.role } } : { op: 'set', path, data: { ...note, by: ch.role, createdAt: now, updatedAt: now } }];
   return st().batch(ops).then(() => queuePush(ch, 'note', { ref: nid }));
 }
-export const deleteNote = (ch, id) => fire(st().del(`${ch.base}/notes/${id}`), 'Note deleted');
+export const deleteNote = (ch, id) => fire(st().del(`${ch.base}/notes/${id}`), t('Note deleted'));
 
 // ---------------------------------------------------------------------------
 // Push notifications while the app is closed.
@@ -386,8 +388,8 @@ export function queuePush(ch, kind, extra) {
 }
 /** Where this device's push token and the person's notification choices are stored. */
 export const pushDoc = () => (S.user && S.user.isCoach ? 'coachPrivate/push' : `clients/${S.user.uid}/meta/push`);
-export const PUSH_KINDS_CLIENT = [['chat', 'Messages from your coach'], ['notes', 'New or updated notes'], ['checkins', 'Check-in reminders (the evening before and on the day)'], ['food', 'Coach estimated your food'], ['logRemind', 'Evening reminder if nothing is logged today'], ['plan', 'Coach changed your plan']];
-export const PUSH_KINDS_COACH = [['chat', 'Messages from clients'], ['notes', 'New notes from clients'], ['food', 'Clients asking you to estimate food']];
+export const PUSH_KINDS_CLIENT = [['chat', N_('Messages from your coach')], ['notes', N_('New or updated notes')], ['checkins', N_('Check-in reminders (the evening before and on the day)')], ['food', N_('Coach estimated your food')], ['logRemind', N_('Evening reminder if nothing is logged today')], ['plan', N_('Coach changed your plan')]];
+export const PUSH_KINDS_COACH = [['chat', N_('Messages from clients')], ['notes', N_('New notes from clients')], ['food', N_('Clients asking you to estimate food')]];
 
 // ---------------------------------------------------------------------------
 // Theme (saved on the client profile so it follows them to every device)

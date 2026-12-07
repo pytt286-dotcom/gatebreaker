@@ -76,7 +76,18 @@ export const FOODS = [
   ['Protein shake (whey + water)', 42, 7.5, 1, 0.6, 300, 0], ['Protein shake (whey + milk)', 70, 5.5, 4.5, 2.8, 350, 0], ['Smoothie, fruit', 70, 0.8, 16, 0.4, 400, 0.8],
   ['Sports drink', 26, 0, 6.4, 0, 500, 0],
 ];
+import { TH_FOOD } from './foods-th.js';
+import { isTh } from './i18n.js';
+
 const BUILTIN = new Map(FOODS.map((f) => [f[0].toLowerCase(), f]));
+const BUILTIN_TH = new Map(FOODS.filter((f) => TH_FOOD[f[0]]).map((f) => [TH_FOOD[f[0]], f]));
+/** A built-in food's name in the app's language (1.10: Thai names in foods-th.js). */
+export const foodName = (en) => (isTh() && TH_FOOD[en]) || en;
+/** A logged food's name to show: built-in foods logged in English show their Thai name in Thai (the stored name is unchanged). */
+export const localName = (name) => (isTh() && typeof name === 'string' && TH_FOOD[name]) || name;
+const HAS_TH = /[\u0E00-\u0E7F]/;
+/** Thai search key: no spaces or tone marks, and the usual misspellings folded (กระเพรา → กะเพรา). */
+export const thKey = (s) => String(s || '').replace(/[\s\u0E47-\u0E4E]/g, '').replace(/ก[ระ]+เพ?รา|กะเพา|กระเพา/g, 'กะเพรา').replace(/ผัดไท(?!ย)/g, 'ผัดไทย').replace(/ไอติม/g, 'ไอศกรีม').replace(/โปรตีนเชค/g, 'เวย์โปรตีน');
 const fromRow = ([name, kcal100, p100, c100, f100, serving, fb100]) => ({ name, kcal100, p100, c100, f100, fb100: fb100 ?? null, serving });
 
 /**
@@ -90,6 +101,8 @@ const fromRow = ([name, kcal100, p100, c100, f100, serving, fb100]) => ({ name, 
 export function mineItem(m) {
   const b = BUILTIN.get(String(m.name || '').toLowerCase());
   if (b) return { ...fromRow(b), serving: m.g || b[5], mine: true };
+  const bt = BUILTIN_TH.get(String(m.name || '').trim()); // logged with its Thai name
+  if (bt) return { ...fromRow(bt), name: String(m.name).trim(), serving: m.g || bt[5], mine: true };
   const k100 = Number(m.kcal100);
   if (m.kcalServ !== undefined && m.kcalServ !== null) return { name: m.name, kcalServ: m.kcalServ, pServ: m.pServ ?? null, cServ: m.cServ ?? null, fServ: m.fServ ?? null, fbServ: m.fbServ ?? null, serving: null, mine: true };
   if (!isFinite(k100) || k100 > 900) {
@@ -110,16 +123,24 @@ export function skel(t) {
     .replace(/ow\b/g, 'ao').replace(/d\b/g, 't').replace(/([aeiou])r(?=[^aeiou]|\b)/g, '$1').replace(/([^aeiou\s])r/g, '$1').replace(/(.)\1+/g, '$1');
 }
 
-export function searchFoods(q, mine = [], max = 12) {
+export function searchFoods(q, mine = [], max = 12, opts = {}) {
   q = String(q || '').trim().toLowerCase();
-  const all = [...mine.map(mineItem), ...FOODS.map((r) => ({ ...fromRow(r), mine: false }))];
+  const thaiQ = HAS_TH.test(q);
+  // built-in foods show in Thai when the app is in Thai, or when the search is typed in Thai
+  const all = [...mine.map(mineItem).map((f) => (TH_FOOD[f.name] && (opts.th || thaiQ) ? { ...f, en: f.name, name: TH_FOOD[f.name] } : f)), ...FOODS.map((r) => { const f = { ...fromRow(r), mine: false }; const th = TH_FOOD[r[0]]; if (th && (opts.th || thaiQ)) { f.en = f.name; f.name = th; } else if (th) f.th = th; return f; })];
   const seen = new Set();
   const out = [];
   if (!q) return all.filter((f) => f.mine).slice(0, max);
   const words = q.split(/\s+/).map((w) => SAME[w] || w);
   const loose = words.map(skel);
-  const score = (n) => {
-    const s = n.toLowerCase();
+  const thWords = thaiQ ? q.split(/\s+/).map(thKey).filter(Boolean) : [];
+  const score = (n, f) => {
+    if (thaiQ) { // Thai has no spaces between words: match the letters anywhere in the Thai name
+      const k = thKey(HAS_TH.test(n) ? n : (f && f.th) || n);
+      if (!thWords.every((w) => k.includes(w))) return -1;
+      return 1 + (k.startsWith(thWords[0]) ? 3 : 0);
+    }
+    const s = (f && f.en ? f.en : n).toLowerCase();
     if (!words.every((w) => s.includes(w))) {
       // Thai dishes are spelled many ways (kao/khao, gai/kai, moo/mu, pad/phat):
       // match on a spelling-tolerant skeleton, ranked below exact matches.
@@ -129,9 +150,10 @@ export function searchFoods(q, mine = [], max = 12) {
     return 1 + (s.startsWith(q) ? 3 : 0) + (s.split(/[\s(,]+/).some((t) => t.startsWith(words[0])) ? 2 : 0);
   };
   for (const f of all) {
-    const sc = score(f.name); if (sc < 0) continue;
+    const sc = score(f.name, f); if (sc < 0) continue;
     const key = f.name.toLowerCase(); if (seen.has(key)) continue; seen.add(key);
-    out.push({ ...f, sc: sc + (f.mine ? 4 : 0) });
+    const o = { ...f, sc: sc + (f.mine ? 4 : 0) }; delete o.en; delete o.th;
+    out.push(o);
   }
   return out.sort((a, b) => b.sc - a.sc).slice(0, max);
 }

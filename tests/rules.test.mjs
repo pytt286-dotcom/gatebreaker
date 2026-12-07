@@ -129,6 +129,8 @@ await t('stranger without a profile CANNOT drop markers', assertFails(setDoc(doc
 await t('anon CANNOT drop markers', assertFails(setDoc(doc(anon, 'pushq/q8'), { uid: 'alice', kind: 'msg', from: 'client', at: 1 })));
 await t('alice saves her push token', assertSucceeds(setDoc(doc(A, 'clients/alice/meta/push'), { tokens: { t1: { t: 'tok', at: 1 } }, prefs: { chat: true } }, { merge: true })));
 await t('bob CANNOT read alice push token', assertFails(getDoc(doc(B, 'clients/alice/meta/push'))));
+await t('alice saves her language (1.10, for Thai notifications)', assertSucceeds(setDoc(doc(A, 'clients/alice/meta/push'), { lang: 'th' }, { merge: true })));
+await t('bob CANNOT change alice\'s language', assertFails(setDoc(doc(B, 'clients/alice/meta/push'), { lang: 'en' }, { merge: true })));
 await t('coach saves his push token', assertSucceeds(setDoc(doc(coach, 'coachPrivate/push'), { tokens: { t2: { t: 'tok2', at: 1 } } }, { merge: true })));
 await t('alice CANNOT read coach push token', assertFails(getDoc(doc(A, 'coachPrivate/push'))));
 await t('alice CANNOT write the notifier state', assertFails(setDoc(doc(A, 'pushState/run'), { last: {} })));

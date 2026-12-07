@@ -2,6 +2,8 @@
 // Firebase adapter — the real backend. Same interface as demo.js.
 // Security is enforced by firestore.rules on Google's servers.
 // ============================================================================
+import { t } from '../i18n.js';
+
 const V = '12.19.0';
 const base = `https://www.gstatic.com/firebasejs/${V}`;
 
@@ -50,16 +52,16 @@ export async function createFirebaseStore(cfg) {
   const authErr = (e) => {
     const c = (e && e.code) || '';
     const map = {
-      'auth/invalid-credential': 'Email or password is incorrect.',
-      'auth/wrong-password': 'Email or password is incorrect.',
-      'auth/user-not-found': 'No account with that email.',
-      'auth/email-already-in-use': 'That email already has an account. Try signing in.',
-      'auth/weak-password': 'Password must be at least 6 characters.',
-      'auth/invalid-email': 'That email address looks wrong.',
-      'auth/too-many-requests': 'Too many tries. Wait a minute and try again.',
-      'auth/network-request-failed': 'No connection. Check your internet.',
+      'auth/invalid-credential': t('Email or password is incorrect.'),
+      'auth/wrong-password': t('Email or password is incorrect.'),
+      'auth/user-not-found': t('No account with that email.'),
+      'auth/email-already-in-use': t('That email already has an account. Try signing in.'),
+      'auth/weak-password': t('Password must be at least 6 characters.'),
+      'auth/invalid-email': t('That email address looks wrong.'),
+      'auth/too-many-requests': t('Too many tries. Wait a minute and try again.'),
+      'auth/network-request-failed': t('No connection. Check your internet.'),
     };
-    return new Error(map[c] || (e && e.message) || 'Something went wrong.');
+    return new Error(map[c] || (e && e.message) || t('Something went wrong.'));
   };
   const snapToObj = (s) => ({ id: s.id, ...s.data() });
 

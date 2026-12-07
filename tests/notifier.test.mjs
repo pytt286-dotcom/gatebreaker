@@ -55,6 +55,14 @@ test('reminder slots and check-in reminders', () => {
   assert.equal(reminders({ ...c, plan: { ...c.plan, archived: true } }, '2026-11-23', 'morning').length, 0);
   const late = reminders(c, '2026-11-25', 'morning');
   assert.match(late[0].body, /Overdue: Weight \(2 days\)/);
+  // 1.10: every reminder also comes in Thai (sent when the client picked Thai in the app)
+  assert.equal(m[0].th.title, 'ถึงเวลาเช็กอิน'); assert.match(m[0].th.body, /ถึงกำหนดวันนี้: น้ำหนัก/); assert.match(m[0].th.body, /ชั่งหลังเข้าห้องน้ำ/);
+  assert.match(e.find((x) => x.kind === 'checkins').th.body, /ยังไม่ได้ทำ: น้ำหนัก · พรุ่งนี้: รอบเอว/);
+  assert.equal(e.find((x) => x.kind === 'logRemind').th.title, 'วันนี้ยังไม่ได้บันทึกอาหาร');
+  assert.match(late[0].th.body, /เลยกำหนด: น้ำหนัก \(2 วัน\)/);
+  const custom = reminders({ ...c, plan: { anchor: '2026-11-01', metrics: [{ id: 'cx', label: 'น้ำ', freq: 'daily' }] } }, '2026-11-23', 'morning');
+  assert.match(custom[0].th.body, /น้ำ/, 'a custom check-in keeps the name the coach typed');
+  for (const n of [...m, ...e, ...late]) assert.ok(n.th && n.th.title && n.th.body && !/[A-Za-z]{4}/.test(n.th.title), 'Thai title for ' + n.title);
 });
 
 test('food list: upper-bound calories, macros consistent, "My foods" repairs', () => {

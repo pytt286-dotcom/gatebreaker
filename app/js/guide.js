@@ -6,7 +6,8 @@
 // the sources listed at the bottom (or from the app's own food list).
 // ============================================================================
 // only pure imports: this file is also loaded by the unit tests (Node), which have no screen
-import { FOODS } from './foods.js';
+import { FOODS, foodName } from './foods.js';
+import { t, tn, N_, isTh } from './i18n.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /** The three goals (same keys as profile.mode). */
@@ -31,7 +32,8 @@ const DRINK = /\b(cola|soda|beer|wine|coffee|cappuccino|mocha|latte|tea|oliang|s
 export const FILL = FOODS.filter((f) => !DRINK.test(f[0]) && f[1] > 0)
   .map((f) => ({ name: f[0], g: Math.round(10000 / f[1]), p: f[2], fb: f[6] || 0, kcal: f[1] }))
   .sort((a, b) => b.g - a.g || a.name.localeCompare(b.name));
-const fillTag = (x) => [x.p * 4 / x.kcal >= 0.3 ? 'high protein' : '', x.fb >= 3 ? 'fibre' : ''].filter(Boolean).join(', ');
+const fillTag = (x) => [x.p * 4 / x.kcal >= 0.3 ? N_('high protein') : '', x.fb >= 3 ? N_('fibre') : ''].filter(Boolean).join(', ');
+const tagText = (tag) => String(tag).split(', ').map((x) => t(x)).join(', ');
 
 // kinds: good = choose more · limit = easy to overdo · swap = easy swaps · tip = how to · info = facts
 // tier: main = the essentials everyone should read · extra = good to know
@@ -578,9 +580,11 @@ export const GUIDE = [
       ] },
     },
     blocks: [
-      { kind: 'rank', h: 'Satiety index: 38 foods, measured (white bread = 100)', unit: '', rows: SATIETY, items: SATIETY.map(([n, v]) => `${n}: ${v}`) },
+      { kind: 'rank', h: 'Satiety index: 38 foods, measured (white bread = 100)', unit: '', rows: SATIETY, items: SATIETY.map(([n, v]) => `${n}: ${v}`),
+        itemOf: ([n, v]) => `${t(n)}: ${v}`, nameOf: (n) => t(n) },
       { kind: 'rank', h: 'Grams of food per 100 kcal: every solid food in the app', unit: ' g', show: 15,
-        rows: FILL.map((x) => [x.name, x.g, fillTag(x)]), items: FILL.map((x) => `${x.name}: ${x.g} g per 100 kcal${fillTag(x) ? ` (${fillTag(x)})` : ''}`) },
+        rows: FILL.map((x) => [x.name, x.g, fillTag(x)]), items: FILL.map((x) => `${x.name}: ${x.g} g per 100 kcal${fillTag(x) ? ` (${fillTag(x)})` : ''}`),
+        itemOf: ([n, g, tag]) => t('{food}: {g} g per 100 kcal', { food: foodName(n), g }) + (tag ? ` (${tagText(tag)})` : ''), nameOf: (n) => foodName(n) },
       { kind: 'info', h: 'What makes a food filling', items: [
         'Weight and water: in the study, the heavier the 240 kcal portion, the fuller people felt.',
         'Protein: the most filling nutrient (fish, beef and eggs all scored high).',
@@ -798,7 +802,7 @@ const goalName = (g) => (GOALS.find((x) => x.id === g) || GOALS[0]);
 export function goalBlocks(s, g) {
   const p = s.goals && s.goals[g]; if (!p) return [];
   const n = goalName(g).short;
-  return [{ kind: 'good', h: `Best picks for ${n}`, items: p.good }, ...(p.easy && p.easy.length ? [{ kind: 'limit', h: `Go easy on while ${n}`, items: p.easy }] : [])];
+  return [{ kind: 'good', h: t('Best picks for {goal}', { goal: t(n) }), items: p.good }, ...(p.easy && p.easy.length ? [{ kind: 'limit', h: t('Go easy on while {goal}', { goal: t(n) }), items: p.easy }] : [])];
 }
 
 const norm = (t) => String(t || '').toLowerCase();
@@ -810,8 +814,10 @@ export function searchGuide(q) {
   for (const s of GUIDE) {
     const all = [...s.blocks, ...GOALS.flatMap((g) => goalBlocks(s, g.id))];
     for (const b of all) {
-      const items = b.items.filter((it) => words.every((w) => norm(`${s.title} ${b.h} ${it}`).includes(w)));
-      if (items.length) out.push({ s, b: { ...b, items } });
+      // English and the reader's language both match (a Thai reader may type "egg" or "ไข่")
+      const loc = b.kind === 'rank' && b.itemOf ? b.rows.map(b.itemOf) : b.items.map((x) => t(x));
+      const items = loc.filter((it, i) => words.every((w) => norm(`${s.title} ${b.h} ${b.items[i]} ${t(s.title)} ${t(b.h)} ${it}`).includes(w)));
+      if (items.length) out.push({ s, b: { ...b, items, kind: b.kind === 'rank' ? 'info' : b.kind } });
     }
   }
   return out;
@@ -825,29 +831,29 @@ export function dailyTip(goal, dayKey) {
   return pool[h % pool.length];
 }
 
-function rankRows(rows, start, max, unit) {
-  return rows.map(([n, v, tag], i) => `<li><span class="rk-n">${start + i}</span><span class="rk-t">${esc(n)}${tag ? `<small>${esc(tag)}</small>` : ''}</span><span class="rk-bar"><i style="width:${Math.max(3, Math.round((v / max) * 100))}%"></i></span><b class="num">${esc(String(v))}${esc(unit)}</b></li>`).join('');
+function rankRows(rows, start, max, unit, nameOf = (n) => t(n)) {
+  return rows.map(([n, v, tag], i) => `<li><span class="rk-n">${start + i}</span><span class="rk-t">${esc(nameOf(n))}${tag ? `<small>${esc(tagText(tag))}</small>` : ''}</span><span class="rk-bar"><i style="width:${Math.max(3, Math.round((v / max) * 100))}%"></i></span><b class="num">${esc(String(v))}${esc(unit)}</b></li>`).join('');
 }
 function block(b, s) {
   if (b.kind === 'rank' && b.rows && b.items.length === b.rows.length) {
     const max = b.rows[0][1], n = b.show || b.rows.length;
-    const top = rankRows(b.rows.slice(0, n), 1, max, b.unit), rest = b.rows.slice(n);
-    return `<div class="gblock g-rank"><h3><span class="gmark" aria-hidden="true">#</span><span class="gt">${esc(b.h)}</span></h3>
-      <ol class="grank">${top}</ol>${rest.length ? `<details class="grank-more"><summary>Show all ${b.rows.length} foods</summary><ol class="grank" start="${n + 1}">${rankRows(rest, n + 1, max, b.unit)}</ol></details>` : ''}</div>`;
+    const top = rankRows(b.rows.slice(0, n), 1, max, b.unit, b.nameOf), rest = b.rows.slice(n);
+    return `<div class="gblock g-rank"><h3><span class="gmark" aria-hidden="true">#</span><span class="gt">${esc(t(b.h))}</span></h3>
+      <ol class="grank">${top}</ol>${rest.length ? `<details class="grank-more"><summary>${esc(t('Show all {n} foods', { n: b.rows.length }))}</summary><ol class="grank" start="${n + 1}">${rankRows(rest, n + 1, max, b.unit, b.nameOf)}</ol></details>` : ''}</div>`;
   }
   const k = KIND[b.kind] || KIND.info;
-  return `<div class="gblock ${k.cls}"><h3><span class="gmark" aria-hidden="true">${k.mark}</span><span class="gt">${esc(b.h)}</span>${s ? `<span class="gfrom">${esc(s.title)}</span>` : ''}</h3>
-    <ul>${b.items.map((it) => `<li>${esc(it)}</li>`).join('')}</ul></div>`;
+  return `<div class="gblock ${k.cls}"><h3><span class="gmark" aria-hidden="true">${k.mark}</span><span class="gt">${esc(t(b.h))}</span>${s ? `<span class="gfrom">${esc(t(s.title))}</span>` : ''}</h3>
+    <ul>${b.items.map((it) => `<li>${esc(t(it))}</li>`).join('')}</ul></div>`;
 }
 
 /** "For your goal" card: three goal buttons; the reader's own goal is marked and opens first. */
 function goalCard(s, goal, mine) {
   if (!s.goals) return '';
   const p = s.goals[goal];
-  return `<div class="ggoal" role="group" aria-label="For your goal">
-    <div class="ggoal-h"><span class="ggoal-t">For your goal</span><span class="dim small">${mine ? 'Yours is marked' : 'Pick a goal'}</span></div>
-    <div class="seg gseg" role="tablist">${GOALS.map((g) => `<button type="button" role="tab" class="${g.id === goal ? 'on' : ''}" aria-selected="${g.id === goal}" data-act="guide-goal" data-g="${g.id}">${esc(g.name)}${g.id === mine ? '<i class="gmine" aria-label="(your goal)">★</i>' : ''}</button>`).join('')}</div>
-    <p class="gwhy">${esc(p.why)}</p>
+  return `<div class="ggoal" role="group" aria-label="${esc(t('For your goal'))}">
+    <div class="ggoal-h"><span class="ggoal-t">${esc(t('For your goal'))}</span><span class="dim small">${esc(mine ? t('Yours is marked') : t('Pick a goal'))}</span></div>
+    <div class="seg gseg" role="tablist">${GOALS.map((g) => `<button type="button" role="tab" class="${g.id === goal ? 'on' : ''}" aria-selected="${g.id === goal}" data-act="guide-goal" data-g="${g.id}">${esc(t(g.name))}${g.id === mine ? `<i class="gmine" aria-label="${esc(t('(your goal)'))}">★</i>` : ''}</button>`).join('')}</div>
+    <p class="gwhy">${esc(t(p.why))}</p>
     ${goalBlocks(s, goal).map((b) => block(b)).join('')}</div>`;
 }
 
@@ -892,43 +898,44 @@ export function guideView(section, q, opts = {}) {
   const goal = GOALS.some((g) => g.id === opts.goal) ? opts.goal : (mine || 'lose');
   const read = new Set(opts.read || []);
   const on = (s) => !q && s.id === cur.id;
-  const mainChip = (s, i) => `<a class="gtile ${on(s) ? 'on' : ''}" role="tab" aria-selected="${on(s)}" href="#guide/${s.id}" style="--gc:${s.color}"><i class="gnum" aria-hidden="true">${read.has(s.id) && !on(s) ? '✓' : i + 1}</i><span>${esc(s.title)}</span></a>`;
+  const mainChip = (s, i) => `<a class="gtile ${on(s) ? 'on' : ''}" role="tab" aria-selected="${on(s)}" href="#guide/${s.id}" style="--gc:${s.color}"><i class="gnum" aria-hidden="true">${read.has(s.id) && !on(s) ? '✓' : i + 1}</i><span>${esc(t(s.title))}</span></a>`;
   const chip = (s) => {
     const [name, hook, ic] = HOOK[s.id] || [s.title, '', 'label'];
-    return `<a class="gx ${on(s) ? 'on' : ''}" role="tab" aria-selected="${on(s)}" aria-label="${esc(s.title)}" href="#guide/${s.id}" style="--gc:${s.color}">
+    return `<a class="gx ${on(s) ? 'on' : ''}" role="tab" aria-selected="${on(s)}" aria-label="${esc(t(s.title))}" href="#guide/${s.id}" style="--gc:${s.color}">
       <i class="gx-ic" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON[ic]}</svg></i>
-      <span class="gx-t"><b>${esc(name)}</b><small>${esc(hook)}</small></span>
-      <em class="gx-m ${read.has(s.id) && !on(s) ? 'rd' : ''}" aria-hidden="true">${read.has(s.id) && !on(s) ? '✓ Read' : `${readMins(s)} min`}</em></a>`;
+      <span class="gx-t"><b>${esc(t(name))}</b><small>${esc(t(hook))}</small></span>
+      <em class="gx-m ${read.has(s.id) && !on(s) ? 'rd' : ''}" aria-hidden="true">${esc(read.has(s.id) && !on(s) ? t('✓ Read') : t('{n} min', { n: readMins(s) }))}</em></a>`;
   };
   const nRead = MAIN.filter((s) => read.has(s.id)).length;
-  const chips = `<nav class="gnav" aria-label="Guide topics">
-    <div class="grow-h"><span>Essentials</span><small>${nRead ? `${nRead} of ${MAIN.length} read` : 'Read these first, in order'}</small></div>
-    <div class="gmain" role="tablist" aria-label="Essentials">${MAIN.map(mainChip).join('')}</div>
-    <div class="grow-h"><span>Good to know</span><small>${EXTRA.length} short reads · swipe</small></div>
-    <div class="gextra" role="tablist" aria-label="Good to know">${EXTRA.map(chip).join('')}</div></nav>`;
-  const search = `<label class="f gsearch"><input class="in" id="guideQ" aria-label="Search the food guide" data-keep type="search" autocomplete="off" placeholder="Search, e.g. mango, oats, beer, 7-Eleven" value="${esc(q || '')}" maxlength="40"></label>`;
+  const chips = `<nav class="gnav" aria-label="${esc(t('Guide topics'))}">
+    <div class="grow-h"><span>${esc(t('Essentials'))}</span><small>${esc(nRead ? t('{n} of {of} read', { n: nRead, of: MAIN.length }) : t('Read these first, in order'))}</small></div>
+    <div class="gmain" role="tablist" aria-label="${esc(t('Essentials'))}">${MAIN.map(mainChip).join('')}</div>
+    <div class="grow-h"><span>${esc(t('Good to know'))}</span><small>${esc(t('{n} short reads · swipe', { n: EXTRA.length }))}</small></div>
+    <div class="gextra" role="tablist" aria-label="${esc(t('Good to know'))}">${EXTRA.map(chip).join('')}</div></nav>`;
+  const search = `<label class="f gsearch"><input class="in" id="guideQ" aria-label="${esc(t('Search the food guide'))}" data-keep type="search" autocomplete="off" placeholder="${esc(t('Search, e.g. mango, oats, beer, 7-Eleven'))}" value="${esc(q || '')}" maxlength="40"></label>`;
   let body;
   if (q) {
     const hits = searchGuide(q);
-    body = hits.length ? `<section class="win"><div class="win-h"><span class="tag">Search</span><span class="grow"></span><span class="dim small">${hits.length} match${hits.length === 1 ? '' : 'es'}</span></div>${hits.map((h) => block(h.b, h.s)).join('')}</section>`
-      : `<section class="win"><p style="margin:0">Nothing about "${esc(q)}" in the guide yet. Ask your coach in Chat.</p></section>`;
+    body = hits.length ? `<section class="win"><div class="win-h"><span class="tag">${esc(t('Search'))}</span><span class="grow"></span><span class="dim small">${esc(tn(hits.length, '{n} match', '{n} matches'))}</span></div>${hits.map((h) => block(h.b, h.s)).join('')}</section>`
+      : `<section class="win"><p style="margin:0">${esc(t('Nothing about "{q}" in the guide yet. Ask your coach in Chat.', { q }))}</p></section>`;
   } else {
-    body = `<section class="win gsec" aria-label="${esc(cur.title)}" style="--gc:${cur.color}"><div class="win-h"><span class="tag">${esc(cur.title)}</span><span class="grow"></span><span class="gtier ${cur.tier}">${cur.tier === 'main' ? 'Essential' : 'Good to know'}</span></div>
-      <p class="gintro">${esc(cur.intro)}</p>${goalCard(cur, goal, mine)}${cur.blocks.map((b) => block(b)).join('')}</section>`;
+    body = `<section class="win gsec" aria-label="${esc(t(cur.title))}" style="--gc:${cur.color}"><div class="win-h"><span class="tag">${esc(t(cur.title))}</span><span class="grow"></span><span class="gtier ${cur.tier}">${esc(cur.tier === 'main' ? t('Essential') : t('Good to know'))}</span></div>
+      <p class="gintro">${esc(t(cur.intro))}</p>${goalCard(cur, goal, mine)}${cur.blocks.map((b) => block(b)).join('')}</section>`;
   }
   const i = GUIDE.indexOf(cur), nx = GUIDE[i + 1];
-  const next = !q && nx ? `<a class="btn block" href="#guide/${nx.id}">${cur.tier === 'main' && nx.tier === 'extra' ? 'Essentials done. Good to know' : 'Next'}: ${esc(nx.title)}</a>` : '';
+  const next = !q && nx ? `<a class="btn block" href="#guide/${nx.id}">${esc(cur.tier === 'main' && nx.tier === 'extra' ? t('Essentials done. Good to know: {topic}', { topic: t(nx.title) }) : t('Next: {topic}', { topic: t(nx.title) }))}</a>` : '';
   return `${search}${chips}${body}${next}
-    <details class="win gsrc"><summary class="dim small">Sources, and when to ask a professional</summary>
-      <p class="dim small">General guidance for healthy adults, not medical advice. If you are pregnant, have diabetes, kidney disease, an eating disorder or a gut condition, follow your doctor or dietitian first.</p>
-      <ul class="small">${SOURCES.map(([t, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a></li>`).join('')}</ul></details>`;
+    <details class="win gsrc"><summary class="dim small">${esc(t('Sources, and when to ask a professional'))}</summary>
+      <p class="dim small">${esc(t('General guidance for healthy adults, not medical advice. If you are pregnant, have diabetes, kidney disease, an eating disorder or a gut condition, follow your doctor or dietitian first.'))}</p>
+      ${isTh() ? `<p class="dim small">${esc(t('The sources are in English.'))}</p>` : ''}
+      <ul class="small">${SOURCES.map(([title, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a></li>`).join('')}</ul></details>`;
 }
 
 /** Short tags for a food from its per-100 g numbers (shown when logging). Thai/Codex claim rules for fibre. */
 export function foodTags(f) {
-  const t = [];
+  const tags = [];
   const k = Number(f.kcal100), p = Number(f.p100), fb = Number(f.fb100);
-  if (k > 0 && p >= 8 && (p * 4) / k >= 0.3) t.push('high in protein');
-  if (fb >= 6) t.push('high in fibre'); else if (fb >= 3) t.push('source of fibre');
-  return t;
+  if (k > 0 && p >= 8 && (p * 4) / k >= 0.3) tags.push(N_('high in protein'));
+  if (fb >= 6) tags.push(N_('high in fibre')); else if (fb >= 3) tags.push(N_('source of fibre'));
+  return tags;
 }

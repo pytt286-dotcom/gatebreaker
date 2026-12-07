@@ -13,12 +13,14 @@ const SHELL = [
   'index.html', 'styles.css', 'manifest.webmanifest',
   'js/app.js', 'js/calc.js', 'js/chartmath.js', 'js/coach.js', 'js/config.js', 'js/data.js', 'js/foods.js', 'js/guide.js', 'js/looks.js',
   'js/state.js', 'js/theme.js', 'js/theme-boot.js', 'js/ui.js', 'js/views.js', 'js/store/demo.js', 'js/store/firebase.js',
+  'js/i18n.js', 'js/foods-th.js', 'js/lang/th.js', 'js/lang/th-guide.js', // 1.10: English / Thai
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/badge-96.png',
   'fonts/barlow-400-latin.woff2', 'fonts/barlow-500-latin.woff2', 'fonts/barlow-600-latin.woff2',
   'fonts/barlow-400-latin-ext.woff2', 'fonts/barlow-500-latin-ext.woff2', 'fonts/barlow-600-latin-ext.woff2',
   'fonts/chakrapetch-500-latin.woff2', 'fonts/chakrapetch-600-latin.woff2', 'fonts/chakrapetch-700-latin.woff2',
   'fonts/chakrapetch-500-latin-ext.woff2', 'fonts/chakrapetch-600-latin-ext.woff2', 'fonts/chakrapetch-700-latin-ext.woff2',
   'fonts/chakrapetch-500-thai.woff2', 'fonts/chakrapetch-600-thai.woff2', 'fonts/chakrapetch-700-thai.woff2',
+  'fonts/plexthailooped-400-thai.woff2', 'fonts/plexthailooped-500-thai.woff2', 'fonts/plexthailooped-600-thai.woff2',
   // Appearance art (1.8): rendered by tools/looks-render.mjs from public-domain artwork
   'img/looks/bar-runes.webp', 'img/looks/bg-circle.webp', 'img/looks/bg-citadel.webp', 'img/looks/bg-runes.webp', 'img/looks/bg-wyrm.webp',
   'img/looks/fx-ring.webp', 'img/looks/fx-bolt.webp', 'img/looks/fx-spark.webp',
