@@ -202,13 +202,15 @@ function render() {
 }
 function saveInputs(root) {
   const out = { focus: document.activeElement && document.activeElement.id, vals: {} };
-  for (const el of $$('[data-keep]', root)) if (el.id) out.vals[el.id] = { v: el.value, s: el.selectionStart, e: el.selectionEnd };
+  // Workout set boxes save to the live workout on every keystroke, so the workout is the truth for them:
+  // keeping the old box value would undo changes made by buttons (Too easy, carry-over, warm-up rows).
+  for (const el of $$('[data-keep]', root)) if (el.id) out.vals[el.id] = { v: el.dataset.in === 'wk-set' ? undefined : el.value, s: el.selectionStart, e: el.selectionEnd };
   return out;
 }
 function restoreInputs(root, k) {
   for (const [id, o] of Object.entries(k.vals)) {
     const el = root.querySelector('#' + CSS.escape(id)); if (!el) continue;
-    el.value = o.v;
+    if (o.v !== undefined) el.value = o.v;
     if (id === 'msgText' && o.v) { el.style.height = 'auto'; el.style.height = Math.min(140, el.scrollHeight) + 'px'; }
   }
   if (k.focus) { const el = root.querySelector('#' + CSS.escape(k.focus)); if (el && !anySheetOpen()) { el.focus({ preventScroll: true }); const o = k.vals[k.focus]; if (o && el.setSelectionRange && o.s !== null) try { el.setSelectionRange(o.s, o.e); } catch (e) { /* ignore */ } } }

@@ -27,14 +27,15 @@ export const BASE = {
   f: { bench: [0.25, 0.45, 0.7, 1.0, 1.3], squat: [0.45, 0.75, 1.1, 1.5, 1.9], deadlift: [0.6, 0.95, 1.35, 1.8, 2.3], ohp: [0.2, 0.3, 0.45, 0.65, 0.85] },
 };
 /** The seven mythic tiers. Colours are fixed (like macro colours), always shown with the name. */
+// 1.12: Liftoff-style material ladder (Pytt's pick) — the higher, the more powerful the colour feels
 export const TIERS = [
-  { id: 'mortal', name: 'Mortal', color: '#8b93a1' },
-  { id: 'warrior', name: 'Warrior', color: '#c4803f' },
-  { id: 'knight', name: 'Knight', color: '#cfd8e6' },
-  { id: 'hero', name: 'Hero', color: '#f0c419' },
-  { id: 'legend', name: 'Legend', color: '#2fc77a' },
-  { id: 'demigod', name: 'Demigod', color: '#a77bff' },
-  { id: 'immortal', name: 'Immortal', color: '#4fe3ff' },
+  { id: 'mortal', name: 'Mortal', color: '#a87552', mat: 'wood' },
+  { id: 'warrior', name: 'Warrior', color: '#e08a3c', mat: 'bronze' },
+  { id: 'knight', name: 'Knight', color: '#cdd6e3', mat: 'silver' },
+  { id: 'hero', name: 'Hero', color: '#f2c335', mat: 'gold' },
+  { id: 'legend', name: 'Legend', color: '#3fd1c0', mat: 'platinum' },
+  { id: 'demigod', name: 'Demigod', color: '#4d8dff', mat: 'diamond' },
+  { id: 'immortal', name: 'Immortal', color: '#ff3b4f', mat: 'champion' },
 ];
 export const STEP_NAMES = ['III', 'II', 'I'];
 export const SECONDARY = 0.85;

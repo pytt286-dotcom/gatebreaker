@@ -1,0 +1,6 @@
+Strength-tier badges (1.12), rendered by tools/badges-render.mjs.
+Shapes (round shield, heater shield, chevrons, stars, gem, rays) are simple geometric forms.
+Artists' drawings used (openclipart.org, CC0 public domain):
+  Angel wings      https://openclipart.org/detail/232340
+  Crown            https://openclipart.org/detail/138205
+  Gold laurel wreath https://openclipart.org/detail/305565

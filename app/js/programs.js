@@ -1,5 +1,6 @@
 // ============================================================================
 // programs.js — gym workout plans (1.11): Full body, Upper/Lower, Push/Pull/Legs
+// (1.12: a focus — balanced, glutes & legs, or upper body & arms — and 20/30-minute sessions)
 // and the Upper/Lower + PPL hybrid, built for how many days a person can train,
 // their experience and how long they have per session. Pure (tested in Node).
 //
@@ -14,7 +15,15 @@ export const LEVELS = [
   { id: 'some', name: 'Some experience', desc: '6 months to 2 years' },
   { id: 'exp', name: 'Experienced', desc: 'More than 2 years' },
 ];
-export const LENGTHS = [45, 60, 75, 90]; // minutes per session
+export const LENGTHS = [20, 30, 45, 60, 75, 90]; // minutes per session (1.12: 20 and 30 for busy days)
+/** 1.12: what to give extra attention. Balanced = every muscle equally. */
+export const FOCUS = [
+  { id: 'bal', name: 'Balanced', desc: 'Every muscle the same' },
+  { id: 'lower', name: 'Glutes & legs', desc: 'Extra glute and leg work, upper body kept to the basics' },
+  { id: 'upper', name: 'Upper body & arms', desc: 'Extra chest, shoulder and arm work, legs kept to the basics' },
+];
+/** Sessions of 30 minutes or less: shorter rests and at most 2–3 sets per exercise. */
+export const isQuick = (len) => Number(len) > 0 && Number(len) <= 30;
 
 export const TYPES = [
   { id: 'fb', name: 'Full body', short: 'Full body', what: 'Every muscle, every session. The most efficient way to start and to train 2–3 days a week.', art: 'fb' },
@@ -51,7 +60,7 @@ const CYCLES = {
   hyb: ['upA', 'loA', 'pushB', 'pullB', 'legsB'],
 };
 /** New lifters learn the barbell squat and deadlift from a coach first: easier swaps in their plan. */
-const NEW_SWAP = { squat: 'goblet', deadlift: 'hipthrust', bbrow: 'cablerow', ohp: 'shpress', pullup: 'pulldown', bench: 'chestpress', incbench: 'incdb', dips: 'pushdown', legraise: 'cablecrunch', skull: 'ohext' };
+const NEW_SWAP = { bss: 'lunge', squat: 'goblet', deadlift: 'hipthrust', bbrow: 'cablerow', ohp: 'shpress', pullup: 'pulldown', bench: 'chestpress', incbench: 'incdb', dips: 'pushdown', legraise: 'cablecrunch', skull: 'ohext' };
 
 /** Which plans suit this many days a week (recommended first). */
 export function options(days, level = 'some') {
@@ -76,8 +85,20 @@ export function fitNote(type, days, level) {
 export function defaultWeekdays(days) {
   return ({ 2: [1, 4], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 5, 6], 6: [1, 2, 3, 4, 5, 6] })[Math.max(2, Math.min(6, days))] || [1, 3, 5];
 }
+// 1.12 focus: extra exercises added to a day (in this order) and which muscles count as "focus"
+const FOCUS_GROUPS = { lower: ['glutes', 'quads', 'hams', 'adductors'], upper: ['shoulders', 'biceps', 'triceps'] };
+const FOCUS_ADD = {
+  lower: { full: ['hipthrust', 'bss', 'abduct'], lower: ['hipthrust', 'bss', 'abduct'] },
+  upper: { full: ['latraise', 'dbcurl', 'pushdown'], upper: ['latraise', 'dbcurl', 'pushdown'], push: ['latraise', 'pushdown', 'ohext'], pull: ['dbcurl', 'hammer', 'reardelt'] },
+};
+const dayKind = (id) => (/^fb/.test(id) ? 'full' : /^(lo|legs)/.test(id) ? 'lower' : /^push/.test(id) ? 'push' : /^pull/.test(id) ? 'pull' : 'upper');
+const focusKind = (kind, focus) => (focus === 'lower' ? kind === 'lower' : ['upper', 'push', 'pull'].includes(kind));
+const isFocusEx = (x, focus) => { const g = FOCUS_GROUPS[focus]; return !!(g && EX[x] && EX[x].p.some((m) => g.includes(m))); };
+
 /** Build a full plan for one type. */
-export function buildPlan({ type, days, level = 'some', len = 60, wd = null, sex = 'male' }) {
+export function buildPlan({ type, days, level = 'some', len = 60, wd = null, sex = 'male', focus = 'bal' }) {
+  if (!FOCUS.some((f) => f.id === focus)) focus = 'bal';
+  const quick = isQuick(len);
   const L = Math.max(0, LEVELS.findIndex((l) => l.id === level));
   const cyc = CYCLES[type] || CYCLES.fb;
   const cycle = cyc.map((id) => {
@@ -89,14 +110,29 @@ export function buildPlan({ type, days, level = 'some', len = 60, wd = null, sex
     if (sex === 'female' && /^(loA|legsA)$/.test(id) && !slots.some((s) => s.x === 'hipthrust')) {
       const i = slots.findIndex((s) => s.x === 'calf'); if (i >= 0) slots[i] = { x: 'hipthrust', sets: slots[i].sets, lo: 8, hi: 12 };
     }
+    let list = slots;
+    if (focus !== 'bal') {
+      const kind = dayKind(id);
+      const extra = (FOCUS_ADD[focus][kind] || []).map((x) => (level === 'new' ? NEW_SWAP[x] || x : x)).filter((x) => EX[x] && !list.some((s) => s.x === x))
+        .map((x) => ({ x, sets: EX[x].iso ? 3 : 3, lo: EX[x].iso ? 12 : 8, hi: EX[x].iso ? 15 : 12 }));
+      const compound = list.filter((s) => !EX[s.x].iso), iso = list.filter((s) => EX[s.x].iso);
+      if (kind === 'full') {
+        // full-body days: focus lifts first, two other big lifts, then the extra focus work
+        const fComp = compound.filter((s) => isFocusEx(s.x, focus)), oComp = compound.filter((s) => !isFocusEx(s.x, focus));
+        list = [...fComp, ...oComp.slice(0, 2), ...extra, ...iso.filter((s) => isFocusEx(s.x, focus)), ...oComp.slice(2), ...iso.filter((s) => !isFocusEx(s.x, focus))];
+      } else if (focusKind(kind, focus)) list = [...compound.slice(0, 2), ...extra, ...compound.slice(2).filter((s) => isFocusEx(s.x, focus)), ...iso.filter((s) => isFocusEx(s.x, focus)), ...compound.slice(2).filter((s) => !isFocusEx(s.x, focus)), ...iso.filter((s) => !isFocusEx(s.x, focus))]; // focus day: extra work right after the main lifts
+      else list = [...compound, ...iso.slice(0, 1)]; // the other days: just the basics
+    }
+    // short sessions: 2 sets each (3 for the first lift at 30 min)
+    if (quick) list = list.map((s, i) => ({ ...s, sets: Math.min(s.sets, len <= 20 || i > 0 ? 2 : 3) }));
     const seen = new Set();
-    const uniq = slots.filter((s) => (seen.has(s.x) ? false : seen.add(s.x)));
-    // fill the session up to its time (about 2.6 min per set + warm-up), never fewer than 3 or more than 8 exercises
+    const uniq = list.filter((s) => (seen.has(s.x) ? false : seen.add(s.x)));
+    // fill the session up to its time, never fewer than 3 or more than 8 exercises
     const keep = [];
-    for (const sl of uniq) { if (keep.length >= 3 && (keep.length >= 8 || dayMinutes({ slots: [...keep, sl] }) > len + 3)) break; keep.push(sl); }
+    for (const sl of uniq) { if (keep.length >= 3 && (keep.length >= 8 || dayMinutes({ slots: [...keep, sl] }, len) > len)) break; keep.push(sl); }
     return { id, name: day.name, slots: keep.map(({ x, sets, lo, hi }) => ({ x, sets, lo, hi })) };
   });
-  return { type, days: Math.max(2, Math.min(6, days)), level, len, wd: wd && wd.length ? wd.slice() : defaultWeekdays(days), cycle, next: 0 };
+  return { type, days: Math.max(2, Math.min(6, days)), level, len, focus, wd: wd && wd.length ? wd.slice() : defaultWeekdays(days), cycle, next: 0 };
 }
 /** Today's planned day (or the next one in the cycle). */
 export const nextDay = (plan) => (plan && plan.cycle && plan.cycle.length ? plan.cycle[(Number(plan.next) || 0) % plan.cycle.length] : null);
@@ -108,8 +144,9 @@ export function cleanPlan(p) {
     slots: d.slots.filter((s) => s && EX[s.x]).slice(0, 12).map((s) => ({ x: s.x, sets: clampInt(s.sets, 1, 10, 3), lo: clampInt(s.lo, 1, 50, 8), hi: Math.max(clampInt(s.lo, 1, 50, 8), clampInt(s.hi, 1, 50, 12)) })),
   }));
   if (!cycle.length) return null;
-  return { ...p, cycle, days: clampInt(p.days, 1, 7, 3), wd: Array.isArray(p.wd) ? p.wd.filter((x) => Number.isInteger(x) && x >= 0 && x <= 6) : [], next: clampInt(p.next, 0, 999, 0) % cycle.length };
+  return { ...p, cycle, focus: FOCUS.some((f) => f.id === p.focus) ? p.focus : 'bal', len: LENGTHS.includes(Number(p.len)) ? Number(p.len) : 60, days: clampInt(p.days, 1, 7, 3), wd: Array.isArray(p.wd) ? p.wd.filter((x) => Number.isInteger(x) && x >= 0 && x <= 6) : [], next: clampInt(p.next, 0, 999, 0) % cycle.length };
 }
 const clampInt = (v, lo, hi, def) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : def; };
-/** Rough session time (minutes) for a day: ~2.5 min per set incl. rest, + 8 min warm-up. */
-export const dayMinutes = (day) => Math.round(8 + (day ? day.slots.reduce((a, s) => a + s.sets, 0) : 0) * 2.6);
+/** Rough session time (minutes) for a day: ~2.6 min per set incl. rest + 8 min warm-up;
+ *  quick sessions (≤ 30 min plans): ~2 min per set (shorter rests) + 4 min warm-up. */
+export const dayMinutes = (day, len = 0) => { const n = day ? day.slots.reduce((a, s) => a + s.sets, 0) : 0; return Math.round(isQuick(len) ? 4 + n * 2 : 8 + n * 2.6); };

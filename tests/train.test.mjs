@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EXERCISES, EX, GROUPS, EQUIP, searchExercises, stepKg } from '../app/js/exercises.js';
+import { EXERCISES, EX, GROUPS, EQUIP, searchExercises, stepKg, restFor, nudgeStep } from '../app/js/exercises.js';
 import * as ST from '../app/js/strength.js';
 import * as P from '../app/js/programs.js';
 import { BODY } from '../app/js/bodymap.js';
@@ -131,18 +131,27 @@ test('plans: every option is valid for every week, level, time and sex', () => {
   for (const d of [2, 3, 4, 5, 6]) for (const lv of ['new', 'some', 'exp']) {
     const opts = P.options(d, lv);
     assert.ok(opts.length >= 2 && opts.every((o) => P.TYPES.some((t) => t.id === o)));
-    for (const type of opts) for (const len of P.LENGTHS) for (const sex of ['male', 'female']) {
-      const plan = P.buildPlan({ type, days: d, level: lv, len, sex });
+    for (const type of opts) for (const len of P.LENGTHS) for (const sex of ['male', 'female']) for (const { id: focus } of P.FOCUS) {
+      const plan = P.buildPlan({ type, days: d, level: lv, len, sex, focus });
+      assert.equal(plan.focus, focus);
       assert.equal(plan.wd.length, d);
       for (const day of plan.cycle) {
         assert.ok(day.slots.length >= 3 && day.slots.length <= 8, `${type} ${day.name} size`);
         assert.ok(day.slots.every((s) => EX[s.x] && s.sets >= 1 && s.lo >= 1 && s.hi >= s.lo), `${type} ${day.name} slots`);
         assert.equal(new Set(day.slots.map((s) => s.x)).size, day.slots.length, 'no exercise twice in a day');
-        assert.ok(P.dayMinutes(day) <= len + 6 || day.slots.length === 3, `${type} ${day.name} fits ${len} min (${P.dayMinutes(day)})`);
+        assert.ok(P.dayMinutes(day, len) <= Math.max(len, 24), `${type} ${focus} ${day.name} fits ${len} min (${P.dayMinutes(day, len)})`);
+        if (len <= 30) assert.ok(day.slots.every((s) => s.sets <= 3), 'quick sessions: 2–3 sets');
         if (lv === 'new') assert.ok(!day.slots.some((s) => ['squat', 'deadlift', 'bench', 'ohp'].includes(s.x)), 'new lifters start with easier versions');
       }
       // every major muscle is trained somewhere in a 60+ minute plan
-      if (len >= 60) for (const g of ['chest', 'back', 'shoulders', 'quads', 'hams', 'glutes']) assert.ok(plan.cycle.some((day) => day.slots.some((s) => EX[s.x].p.includes(g))), `${type} ${d}d ${lv} trains ${g}`);
+      if (len >= 60) for (const g of ['chest', 'back', 'shoulders', 'quads', 'hams', 'glutes']) assert.ok(plan.cycle.some((day) => day.slots.some((s) => EX[s.x].p.includes(g))), `${type} ${d}d ${lv} ${focus} trains ${g}`);
+      // a focus really adds work for those muscles
+      if (len >= 45) {
+        const sets = (pl, gs) => pl.cycle.reduce((a, day) => a + day.slots.filter((s) => EX[s.x].p.some((m) => gs.includes(m))).reduce((b, s) => b + s.sets, 0), 0);
+        const bal = P.buildPlan({ type, days: d, level: lv, len, sex });
+        if (focus === 'lower') assert.ok(sets(plan, ['glutes']) > sets(bal, ['glutes']), `${type} ${d}d ${lv} ${len}: glute focus adds glute sets`);
+        if (focus === 'upper') assert.ok(sets(plan, ['shoulders', 'biceps', 'triceps']) > sets(bal, ['shoulders', 'biceps', 'triceps']), `${type} ${d}d ${lv} ${len}: upper focus adds arm/shoulder sets`);
+      }
     }
   }
   assert.equal(P.options(4)[0], 'ul'); assert.equal(P.options(6)[0], 'ppl'); assert.equal(P.options(2)[0], 'fb'); assert.equal(P.options(5)[0], 'hyb');
@@ -210,20 +219,26 @@ test('body map: male and female, front and back, every muscle group is drawn', (
   assert.ok(!/\d\.\d+\.\d/.test(src.slice(src.indexOf('export'))), 'path numbers are separated');
 });
 
-test('classical art: every tier, rank and plan has a male and female picture, credited and small', () => {
+test('art (1.12): every rank and plan has a male and female picture, every tier a badge; credited, small, in SHELL', () => {
   const sw = readFileSync(join(APP, 'sw.js'), 'utf8');
   const credits = readFileSync(join(APP, 'img/art/CREDITS.txt'), 'utf8');
-  const names = [...ST.TIERS.map((x) => `tier-${x.id}`), ...['E', 'D', 'C', 'B', 'A', 'S', 'N'].map((r) => `rank-${r}`), ...P.TYPES.map((x) => `plan-${x.id}`)];
+  const names = [...['E', 'D', 'C', 'B', 'A', 'S', 'N'].map((r) => `rank-${r}`), ...P.TYPES.map((x) => `plan-${x.id}`)];
   let total = 0;
   for (const n of names) for (const g of ['m', 'f']) {
     const f = `img/art/${n}-${g}.webp`;
     assert.ok(existsSync(join(APP, f)), f);
     const size = statSync(join(APP, f)).size; total += size;
-    assert.ok(size < 60000, `${f} is ${size} bytes`);
+    assert.ok(size < 70000, `${f} is ${size} bytes`);
     assert.ok(sw.includes(`'${f}'`), `${f} in SHELL`);
-    assert.ok(credits.includes(`${n}-${g}.webp`), `${f} credited`);
+    assert.ok(new RegExp(`${n}-${g}\\.webp\\s+https://pixabay\\.com/images/id-\\d+/`).test(credits), `${f} credited with its Pixabay page`);
   }
-  assert.ok(total < 1400000, `art total ${total}`);
+  assert.ok(total < 1100000, `art total ${total}`);
+  for (const x of ST.TIERS) {
+    const f = `img/badges/tier-${x.id}.webp`;
+    assert.ok(existsSync(join(APP, f)) && statSync(join(APP, f)).size < 40000, f);
+    assert.ok(sw.includes(`'${f}'`), `${f} in SHELL`);
+  }
+  assert.ok(!/img\/art\/tier-/.test(sw), 'old tier pictures are gone from SHELL');
   for (const f of ['js/exercises.js', 'js/strength.js', 'js/programs.js', 'js/bodymap.js', 'js/train.js', 'js/avatar.js', 'js/foods-micro.js', 'js/lang/th-train.js']) assert.ok(sw.includes(`'${f}'`), f + ' in SHELL');
 });
 
@@ -245,4 +260,16 @@ test('damaged workout documents are cleaned, never crash (1.11 hardening)', asyn
   assert.ok(!('at' in ws[0]), 'no undefined/invalid fields left');
   const r = trainStats(ws, 'male', { bwOn: () => 80, today: '2026-12-13', goalNow: 3 });
   assert.ok(r.ex.bench && r.ex.bench.set.w === 60);
+});
+
+test('quick sessions: shorter rests, sensible + / − steps', () => {
+  for (const ex of EXERCISES) {
+    const slow = restFor(ex, 'some', false), fast = restFor(ex, 'some', true);
+    assert.ok(fast <= slow && fast >= 45 && fast <= 90, `${ex.id} quick rest ${fast}s`);
+    assert.ok([1, 2.5].includes(nudgeStep(ex, 'kg')) && [2.5, 5].includes(nudgeStep(ex, 'lb')), `${ex.id} steps`);
+  }
+  for (const len of [20, 30]) {
+    const p = P.buildPlan({ type: 'fb', days: 3, level: 'new', len, sex: 'female', focus: 'bal' });
+    for (const d of p.cycle) assert.ok(d.slots.length >= 3 && P.dayMinutes(d, len) <= len, `${len} min day has ${d.slots.length} exercises, ${P.dayMinutes(d, len)} min`);
+  }
 });

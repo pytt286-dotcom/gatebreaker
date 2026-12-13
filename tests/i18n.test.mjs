@@ -86,6 +86,7 @@ for (const q of EQUIP) keys.add(q.name);
 for (const x of TIERS) keys.add(x.name);
 for (const l of PR.LEVELS) { keys.add(l.name); keys.add(l.desc); }
 for (const ty of PR.TYPES) { keys.add(ty.name); keys.add(ty.short); keys.add(ty.what); }
+for (const f of PR.FOCUS) { keys.add(f.name); keys.add(f.desc); }
 for (const ty of PR.TYPES) for (const d of [2, 3, 4, 5, 6]) for (const lv of ['new', 'some', 'exp']) { keys.add(PR.fitNote(ty.id, d, lv)); for (const day of PR.buildPlan({ type: ty.id, days: d, level: lv }).cycle) keys.add(day.name); }
 for (const m of MICROS) keys.add(m.name);
 

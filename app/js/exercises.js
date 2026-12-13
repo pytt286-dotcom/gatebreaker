@@ -120,8 +120,10 @@ export function stepKg(ex) {
   if (ex.eq === 'machine' || ex.eq === 'cable') return ex.lower ? 10 : 5;
   return ex.lower ? 5 : 2.5;
 }
-/** Rest between sets (seconds). */
-export const restFor = (ex, level) => (!ex ? 90 : ex.iso ? 75 : ex.big ? (level === 'exp' ? 180 : 150) : 120);
+/** Rest between sets (seconds). quick = a 20–30 minute plan: shorter rests. */
+export const restFor = (ex, level, quick = false) => (quick ? (!ex ? 60 : ex.iso ? 45 : ex.big ? 90 : 60) : !ex ? 90 : ex.iso ? 75 : ex.big ? (level === 'exp' ? 180 : 150) : 120);
+/** 1.12 guided logger: the + / − step for the weight (kg, or lb). Smaller than the progression step. */
+export const nudgeStep = (ex, unit = 'kg') => (unit === 'lb' ? (ex && ex.eq === 'dumbbell' ? 2.5 : 5) : !ex || ex.bw ? 2.5 : ex.eq === 'dumbbell' ? 1 : 2.5);
 
 /** Search by name (English and Thai), optionally only one muscle group or equipment. */
 export function searchExercises(q, { group = '', eq = '', th = null } = {}) {

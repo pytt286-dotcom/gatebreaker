@@ -35,65 +35,95 @@ ok(await page.locator('.nav a[href="#train"]').count() === 1, 'Train tab in the 
 ok(await page.locator('.nav a').count() === 6, 'bottom bar has 6 tabs');
 await hash(page, 'train');
 let T = await txt(page);
-ok(T.includes('Unranked') && T.includes('Finish a workout to get your first ranks'), 'new client: unranked with a clear first step');
-ok(T.includes('Choose my plan') && T.includes('Log a workout without a plan'), 'new client: choose a plan or log freely');
-ok(await page.locator('.bmap svg, .bpair svg').count() >= 2, 'body map shows front and back');
+ok(/unranked/i.test(T) && T.includes('Finish your first workout'), 'new client: unranked with a clear first step');
+ok(T.includes('Build my plan') && T.includes('Log a workout without a plan'), 'new client (simple view): build a plan or log freely');
+ok(await page.locator('.strmini .tb.none').count() === 1, 'strength card shows a greyed badge before any workout');
+ok(await page.locator('.strhero').count() === 0 && await page.locator('[data-act=wk-view][data-v=simple].on').count() === 1, 'simple view is the default');
+await page.click('[data-act=mr-open]'); await wait(page, 600);
+ok(await page.locator('.ov .bmap').count() === 2 && await page.locator('.ov .bmap .hair path').count() > 0, 'muscle ranks sheet: female body map front and back, hair drawn as hair');
+await closeSheets(page);
 ok(await fits(page), 'Train fits the screen');
 
-// ---------- B. plan picker ----------
-console.log('B. Plan picker');
-await page.click('[data-act=plan-pick]'); await wait(page, 600);
-ok(await page.locator('.ov .plancard').count() >= 1, 'plan cards shown');
-ok(await page.locator('.ov .plancard img').count() >= 1, 'plan cards have art');
-await page.click('#pp-days [data-v="2"]'); await wait(page, 300);
-ok((await page.locator('.ov').innerText()).includes('Full body'), '2 days → Full body offered');
-await page.click('#pp-days [data-v="4"]'); await wait(page, 300);
-const opt4 = await page.locator('.ov').innerText();
-ok(opt4.includes('Upper / Lower') || opt4.includes('Upper/Lower'), '4 days → Upper/Lower offered');
-ok(opt4.includes('You picked') === false, 'weekday count follows the days chosen');
-await page.click('#pp-days [data-v="6"]'); await wait(page, 300);
-ok((await page.locator('.ov').innerText()).includes('Push'), '6 days → Push/Pull/Legs offered');
-await page.click('#pp-days [data-v="3"]'); await wait(page, 300);
-await page.click('#pp-lv [data-v="new"]'); await wait(page, 300);
-await page.locator('.ov [data-pick]').first().click(); await wait(page, 800);
-T = await txt(page);
-ok(T.includes('Plan set') || T.includes('Next workout'), 'plan saved');
+// ---------- B. plan wizard ----------
+console.log('B. Plan wizard');
+await page.click('[data-act=plan-wiz]'); await wait(page, 600);
+ok((await page.locator('.ov').innerText()).includes('How many days a week'), 'wizard asks one question at a time');
+await page.click('.ov [data-k=days][data-v="3"]'); await wait(page, 300);
+ok((await page.locator('.ov').innerText()).includes('Which days suit you'), 'picking an answer moves on');
+ok(await page.locator('.ov [data-wd].on').count() === 3, 'three spread-out weekdays preselected');
+await page.click('.ov [data-wd].on >> nth=0'); await wait(page, 200);
+ok((await page.locator('.ov').innerText()).includes('You picked 2 days'), 'warns when the days do not match');
+await page.click('.ov [data-wd]:not(.on) >> nth=0'); await wait(page, 200);
+await page.click('.ov [data-nav="1"]'); await wait(page, 300);
+ok((await page.locator('.ov').innerText()).includes('How long'), 'time question');
+await page.click('.ov [data-k=len][data-v="30"]'); await wait(page, 300);
+await page.click('.ov [data-nav="-1"]'); await wait(page, 300);
+ok((await page.locator('.ov').innerText()).includes('fewer sets and shorter rests'), 'Back works and 30 min is explained');
+await page.click('.ov [data-nav="1"]'); await wait(page, 300);
+await page.click('.ov [data-k=focus][data-v=lower]'); await wait(page, 300);
+await page.click('.ov [data-k=level][data-v=new]'); await wait(page, 400);
+let wz = await page.locator('.ov').innerText();
+ok(wz.includes('Your plan') && /best for you/i.test(wz) && wz.includes('Full body'), 'result: the best plan for 3 days is Full body');
+ok(wz.includes('Glutes & legs') && wz.includes('30 min'), 'result shows the focus and session length');
+ok(await page.locator('.ov .pwweek li').count() === 3, 'result shows the week day by day');
+ok(await fits(page), 'wizard fits the screen');
+await page.locator('.ov [data-use]').first().click(); await wait(page, 900);
 ok(await page.locator('.nextwk [data-act=wk-start]').count() === 1, 'next workout card shows');
 let d0 = await db(page);
 const tr0 = d0[`clients/${fernId}/meta/train`];
-ok(tr0 && tr0.plan && tr0.plan.days === 3 && tr0.plan.level === 'new', 'plan stored with days + level');
+ok(tr0 && tr0.plan && tr0.plan.days === 3 && tr0.plan.level === 'new' && tr0.plan.focus === 'lower' && tr0.plan.len === 30, 'plan stored with days, level, focus and time');
 ok(tr0.plan.cycle.every((c) => c.slots.every((s) => !['squat', 'deadlift', 'bbrow'].includes(s.x))), 'beginner plan uses easier-to-learn lifts');
+ok(tr0.plan.cycle.every((c) => c.slots.every((s) => s.sets <= 3)), '30-minute plan: 2–3 sets per exercise');
+ok(tr0.plan.cycle.some((c) => c.slots.some((s) => s.x === 'hipthrust')), 'glute focus adds hip thrusts');
 
-// ---------- C. logging a workout ----------
-console.log('C. Logger');
+// ---------- C. simple logger ----------
+console.log('C. Simple logger');
 await page.click('[data-act=wk-start]'); await wait(page, 800);
 ok(await page.evaluate(() => location.hash) === '#workout', 'opens the workout screen');
-const nEx = await page.locator('.wkex').count();
-ok(nEx >= 3, `planned exercises loaded (${nEx})`);
+ok(await page.locator('.gwcard').count() === 1 && await page.locator('.gwx').count() >= 3, 'one exercise at a time, with all exercises in a strip');
+ok(await page.locator('.gwtip').count() === 1, 'first-time tip explains reps and sets');
+await page.click('[data-act=gw-tipx]'); await wait(page, 300);
+ok(await page.locator('.gwtip').count() === 0, 'tip can be closed for good');
+ok((await page.locator('.gwcard').innerText()).includes('Most people start around'), 'first time: a starting weight is suggested');
+ok(await page.locator('.gwcard a[href*="youtube.com/results"][target=_blank][rel*=noopener]').count() === 1, 'video link opens safely in a new tab');
 ok(await fits(page), 'logger fits the screen');
+const w0 = Number(await page.inputValue('#wk-w-0-0'));
+await page.click('[data-act=gw-step][data-f=w][data-d="1"]'); await page.click('[data-act=gw-step][data-f=w][data-d="1"]');
+await page.click('[data-act=gw-step][data-f=r][data-d="-1"]');
+ok(Number(await page.inputValue('#wk-w-0-0')) > w0, 'weight + button works');
 await page.fill('#wk-r-0-0', '');
-await page.click('[data-act=wk-done][data-i="0"][data-j="0"]'); await wait(page, 300);
+await page.click('.gdone'); await wait(page, 300);
 ok((await txt(page)).includes('Enter the reps'), 'empty reps → clear error');
-const sets0 = await page.locator('.wkex').first().locator('[data-act=wk-done]').count();
-for (let j = 0; j < sets0; j++) {
-  await page.fill(`#wk-w-0-${j}`, '20'); await page.fill(`#wk-r-0-${j}`, '10');
-  await page.click(`[data-act=wk-done][data-i="0"][data-j="${j}"]`); await wait(page, 350);
-}
+await page.fill('#wk-w-0-0', '20'); await page.fill('#wk-r-0-0', '10');
+await page.click('.gdone'); await wait(page, 500);
 ok(await page.isVisible('#rest'), 'rest timer starts after a set');
+ok(await page.locator('.gdn').count() === 1 && (await page.locator('.gdn').innerText()).includes('20 kg × 10'), 'finished set listed');
+ok(await page.inputValue('#wk-w-0-1') === '20' && await page.inputValue('#wk-r-0-1') === '10', 'next set starts from what you just did');
+ok(await page.locator('[data-act=gw-feel]').count() === 3, 'asks how the set felt');
+await page.click('[data-act=gw-feel][data-v=easy]'); await wait(page, 400);
+ok(Number(await page.inputValue('#wk-w-0-1')) > 20, '"Too easy" raises the next sets');
+ok(await page.locator('[data-act=gw-feel]').count() === 0, 'asked once per set');
 await page.click('[data-act=rest-skip]'); await wait(page, 300);
 ok(!(await page.isVisible('#rest')), 'rest timer can be skipped');
+for (let k = 0; k < 6 && await page.locator('.gdone').count(); k++) { await page.click('.gdone'); await wait(page, 400); if (await page.locator('.ov button', { hasText: "Yes, it's right" }).count()) { await page.locator('.ov button', { hasText: "Yes, it's right" }).click(); await wait(page, 300); } }
+ok(await page.locator('.gwcomplete').count() === 1, 'all sets done screen');
+await page.click('.gwcomplete ~ [data-act=gw-go], .gwcard [data-act=gw-go]'); await wait(page, 500);
+ok((await page.locator('.gwx.on').innerText()).includes('2') || await page.locator('.gwx.ok').count() === 1, 'Next moves to exercise 2');
 // a typo-sized jump asks first
 await page.fill('#wk-w-1-0', '400'); await page.fill('#wk-r-1-0', '10');
-await page.click('[data-act=wk-done][data-i="1"][data-j="0"]'); await wait(page, 400);
+await page.click('.gdone'); await wait(page, 400);
 ok(await page.locator('.ov').count() > 0 && (await page.locator('.ov').innerText()).includes('Is it right'), 'huge weight asks "is it right?"');
 await page.locator('.ov button', { hasText: 'Cancel' }).first().click(); await wait(page, 300);
-ok(await page.locator('.wkex').nth(1).locator('.srow.done').count() === 0, 'cancel keeps the set open');
+ok(await page.locator('.gdn').count() === 0, 'cancel keeps the set open');
 await page.fill('#wk-w-1-0', '10'); await page.fill('#wk-r-1-0', '12');
-await page.click('[data-act=wk-done][data-i="1"][data-j="0"]'); await wait(page, 400);
-// reload mid-workout: nothing lost
-const doneBefore = await page.locator('.srow.done').count();
+await page.click('.gdone'); await wait(page, 400);
+// reload mid-workout: nothing lost, still on exercise 2
 await page.reload(); await wait(page, 1200); await clearAlerts(page);
-ok(await page.evaluate(() => location.hash) === '#workout' && await page.locator('.srow.done').count() === doneBefore, `reload keeps the workout (${doneBefore} sets)`);
+ok(await page.evaluate(() => location.hash) === '#workout' && await page.locator('.gdn').count() === 1 && (await page.locator('.gwx.on').innerText()).length > 0, 'reload keeps the workout and the exercise you were on');
+await page.click('[data-act=gw-table]'); await wait(page, 400);
+ok(await page.locator('.wkex').count() >= 3 && await page.locator('.srow.done').count() >= 2, 'table view shows every set');
+await page.click('[data-act=gw-simple]'); await wait(page, 400);
+ok(await page.locator('.gwcard').count() === 1, 'and back to one at a time');
 await hash(page, 'home');
 ok((await txt(page)).includes('Workout in progress') || await page.locator('.livebar').count() > 0, 'Status shows the workout in progress');
 await hash(page, 'train');
@@ -101,21 +131,25 @@ ok(await page.locator('.livebar').count() > 0, 'Train shows a resume bar');
 await page.click('[data-act=wk-start]'); await wait(page, 700);
 await page.click('[data-act=wk-finish]'); await wait(page, 1200);
 const cel = (await page.locator('.sysalert').innerText().catch(() => '')).toLowerCase();
-ok(cel.includes('xp'), 'finishing shows XP earned');
+ok(cel.includes('xp') && await page.locator('.sysalert .tb img').count() >= 1, 'finishing shows XP earned and the rank badge');
 await clearAlerts(page); await wait(page, 400);
 ok(await page.evaluate(() => location.hash) === '#train', 'back on Train after finishing');
 T = await txt(page);
-ok(!T.includes('Unranked'), 'first ranks given after a workout');
+ok(!/unranked/i.test(T), 'first ranks given after a workout');
+ok(await page.locator('.strmini .tb:not(.none) img[src*="badges/tier-"]').count() === 1, 'strength card shows the tier badge');
 ok(await page.locator('[data-act=wk-open]').count() === 1, 'history has the workout');
 d0 = await db(page);
 const yr = String(new Date().getFullYear());
 const wkDoc = d0[`clients/${fernId}/meta/wk${yr}`];
 ok(wkDoc && Object.keys(wkDoc.items).length === 1, 'workout saved under meta/wk{year}');
+const saved1 = Object.values(wkDoc.items)[0];
+ok(saved1.ex[0].s.length >= 2 && saved1.ex[0].s[0].w === 20 && saved1.ex[0].s[1].w > 20, 'sets saved as lifted (feel adjustment included)');
 ok(d0[`clients/${fernId}/meta/train`].plan.next === 1, 'plan moves on to the next day');
 const stW = (d0[`clients/${fernId}/status/client`] || {}).wk;
 ok(stW && stW.n === 1 && stW.xp > 0, 'coach summary (status.wk) updated');
 await hash(page, 'rank');
-ok(/workout/i.test(await txt(page)) && await page.locator('.art img, img[src*="art/rank-"]').count() >= 1, 'rank screen shows rank art and counts workouts for XP');
+ok(/workout/i.test(await txt(page)) && await page.locator('img[src*="art/rank-"]').count() >= 1, 'rank screen shows rank art and counts workouts for XP');
+ok(await page.locator('.art').first().evaluate((el) => getComputedStyle(el, '::after').mixBlendMode !== 'multiply'), 'rank pictures are not tinted');
 
 // ---------- D. free workout, lb, edit + delete ----------
 console.log('D. Free workout, lb, edit and delete');
@@ -125,23 +159,25 @@ ok(await page.locator('#xp-q').count() === 1, 'free workout opens the exercise p
 await page.fill('#xp-q', 'bench'); await wait(page, 300);
 ok((await page.locator('#xp-list').innerText()).includes('Bench press'), 'search finds Bench press');
 await page.locator('#xp-list [data-x=bench]').click(); await wait(page, 500);
-ok(await page.locator('.wkex').count() === 1, 'exercise added');
+ok(await page.locator('.gwcard').count() === 1 && (await page.locator('.gwname').innerText()).includes('Bench'), 'exercise added and shown');
 await page.click('[data-act=wk-exmenu][data-i="0"]'); await wait(page, 400);
 await page.locator('.ov [data-a=unit]').click(); await wait(page, 400);
-ok(/\blb\b/i.test(await page.locator('.wkex').first().innerText()), 'exercise switched to lb');
+ok(/\blb\b/i.test(await page.locator('.gwcard').innerText()), 'exercise switched to lb');
 await page.fill('#wk-w-0-0', '95'); await page.fill('#wk-r-0-0', '5');
-await page.click('[data-act=wk-done][data-i="0"][data-j="0"]'); await wait(page, 400);
+await page.click('.gdone'); await wait(page, 400);
 if (await page.locator('.ov button', { hasText: "Yes, it's right" }).count()) { await page.locator('.ov button', { hasText: "Yes, it's right" }).click(); await wait(page, 300); }
 await page.click('[data-act=wk-finish]'); await wait(page, 1200); await clearAlerts(page);
 ok(await page.locator('[data-act=wk-open]').count() === 2, 'free workout in history');
 d0 = await db(page);
 const free = Object.values(d0[`clients/${fernId}/meta/wk${yr}`].items).find((w) => w.ex.some((e) => e.x === 'bench'));
 ok(free && Math.abs(free.ex[0].s[0].w - 43.09) < 0.05 && free.ex[0].lb, 'lb saved as kg (95 lb = 43.09 kg) and remembered as lb');
+ok(free.ex[0].s.length === 1, 'only the finished set is saved (the pre-filled ones are not)');
 ok(d0[`clients/${fernId}/meta/train`].plan.next === 1, 'a free workout does not move the plan');
 await page.locator('[data-act=wk-open]').first().click(); await wait(page, 500);
 ok((await page.locator('.ov').innerText()).includes('95 lb'), 'history detail shows the lb the client typed');
 await page.click('#wd-edit'); await wait(page, 700);
 ok(await page.evaluate(() => location.hash) === '#workout', 'edit reopens it in the logger');
+await page.click('[data-act=gw-table]'); await wait(page, 400);
 await page.fill('#wk-r-0-0', '6'); await wait(page, 100);
 await page.click('[data-act=wk-finish]'); await wait(page, 1000); await clearAlerts(page);
 d0 = await db(page);
@@ -154,8 +190,9 @@ ok(await page.locator('[data-act=wk-open]').count() === 1, 'workout deleted');
 // discard needs a yes once sets are done
 await page.click('[data-act=wk-free]'); await wait(page, 900);
 await page.locator('#xp-list [data-x]').first().click(); await wait(page, 500);
+ok(await page.locator('.gwcard').count() === 1, 'a new workout opens in the simple view again');
 await page.fill('#wk-r-0-0', '10'); await page.fill('#wk-w-0-0', '10');
-await page.click('[data-act=wk-done][data-i="0"][data-j="0"]'); await wait(page, 400);
+await page.click('.gdone'); await wait(page, 400);
 if (await page.locator('.ov button', { hasText: "Yes, it's right" }).count()) { await page.locator('.ov button', { hasText: "Yes, it's right" }).click(); await wait(page, 300); }
 await page.click('[data-act=wk-discard]'); await wait(page, 400);
 ok((await page.locator('.ov').innerText()).includes('Discard this workout'), 'discard asks first');
@@ -163,8 +200,8 @@ await okBtn(page).click(); await wait(page, 700);
 ok(await page.evaluate(() => location.hash) === '#train' && await page.locator('.livebar').count() === 0, 'discarded, nothing saved');
 ok(await page.locator('[data-act=wk-open]').count() === 1, 'history unchanged after discard');
 
-// ---------- E. plan editor, library, sheets, units ----------
-console.log('E. Plan editor, library, muscle and exercise sheets, units');
+// ---------- E. plan editor, library, sheets, units, detailed view ----------
+console.log('E. Plan editor, library, muscle and exercise sheets, units, detailed view');
 await page.click('[data-act=plan-edit]'); await wait(page, 600);
 const setsTxt = await page.locator('.ov .stepper b').first().innerText();
 await page.locator('.ov [data-a="sets+"]').first().click(); await wait(page, 200);
@@ -176,6 +213,7 @@ await page.locator('.ov [data-lo]').first().fill('8'); await page.locator('.ov [
 await page.click('#pe-save'); await wait(page, 700);
 d0 = await db(page);
 ok(d0[`clients/${fernId}/meta/train`].plan.cycle[0].slots[0].sets === tr0.plan.cycle[0].slots[0].sets + 1, 'plan edit saved');
+ok(d0[`clients/${fernId}/meta/train`].plan.focus === 'lower' && d0[`clients/${fernId}/meta/train`].plan.len === 30, 'editing keeps the focus and time');
 await page.click('[data-act=ex-library]'); await wait(page, 500);
 ok(await page.locator('#xp-list [data-x]').count() >= 50, 'library lists the exercises');
 await page.click('#xp-g [data-g=glutes]'); await wait(page, 300);
@@ -183,13 +221,28 @@ ok((await page.locator('#xp-list').innerText()).includes('Hip thrust'), 'muscle 
 await page.locator('#xp-list [data-x=hipthrust]').click(); await wait(page, 600);
 ok(await page.locator('.ov', { hasText: 'How to do it' }).count() === 1, 'exercise sheet opens from the library');
 await closeSheets(page); await closeSheets(page);
-await page.locator('.mr').first().click(); await wait(page, 500);
-ok(await page.locator('.ov .mhero').count() === 1, 'muscle sheet opens');
-await closeSheets(page);
+await page.click('[data-act=mr-open]'); await wait(page, 500);
+await page.locator('.ov .mr').first().click(); await wait(page, 500);
+ok(await page.locator('.ov .mhero').count() === 1, 'muscle sheet opens from the muscle ranks sheet');
+await closeSheets(page); await closeSheets(page);
 await page.click('[data-act=wk-unit][data-u=lb]'); await wait(page, 500);
 ok((await txt(page)).includes(' lb'), 'whole app switches to lb');
 await page.click('[data-act=wk-unit][data-u=kg]'); await wait(page, 500);
 ok(!(await page.locator('.hist').first().innerText()).includes(' lb'), 'back to kg');
+// detailed view
+await page.click('[data-act=wk-view][data-v=adv]'); await wait(page, 600);
+ok(await page.locator('.strhero').count() === 1 && await page.locator('.strhero .tb.lg img').count() === 1, 'detailed view: big tier badge and body map');
+d0 = await db(page);
+ok(d0[`clients/${fernId}/meta/train`].view === 'adv', 'view choice saved');
+await page.click('[data-act=plan-pick]'); await wait(page, 600);
+ok(await page.locator('.ov #pp-focus .chip').count() === 3 && await page.locator('.ov #pp-len [data-v="20"]').count() === 1, 'detailed plan picker has focus and 20-minute sessions');
+await closeSheets(page);
+await page.click('[data-act=wk-start]'); await wait(page, 700);
+ok(await page.locator('.wkex').count() >= 3 && await page.locator('.gwcard').count() === 0, 'detailed view logs in the table');
+await page.click('[data-act=wk-discard]'); await wait(page, 500);
+await hash(page, 'train');
+await page.click('[data-act=wk-view][data-v=simple]'); await wait(page, 600);
+ok(await page.locator('.strmini').count() === 1, 'back to the simple view');
 await hash(page, 'me');
 ok((await txt(page)).includes('Train') || (await txt(page)).includes('Strength'), 'profile links to training');
 
@@ -271,8 +324,9 @@ await page.click('[data-act=demo-switch]').catch(() => {}); await wait(page, 400
 await page.locator(`[data-act=demo-login][data-id="${fernId}"]`).click().catch(() => {}); await wait(page, 900); await clearAlerts(page);
 if (await page.evaluate(() => sessionStorage.getItem('pt-demo-user')) === fernId) {
   await hash(page, 'train');
-  await page.click('[data-act=plan-pick]'); await wait(page, 500);
-  await page.locator('.ov [data-pick]').first().click(); await wait(page, 500);
+  await page.click('[data-act=plan-wiz]'); await wait(page, 500);
+  for (let k = 0; k < 5 && await page.locator('.ov [data-use]').count() === 0; k++) { await page.click('.ov [data-nav="1"]'); await wait(page, 300); }
+  await page.locator('.ov [data-use]').first().click(); await wait(page, 500);
   ok((await page.locator('.ov').last().innerText()).includes('adjusted your current plan'), 'replacing a coach-edited plan asks first');
   await page.locator('.ov button', { hasText: 'Cancel' }).last().click(); await wait(page, 300);
   await closeSheets(page);
@@ -287,15 +341,24 @@ console.log('J. Thai, small screens');
   await tp.click('[data-act=demo-login][data-id=mint]'); await wait(tp, 900); await clearAlerts(tp);
   await hash(tp, 'train');
   const th = await txt(tp);
-  ok(!/Next workout|Muscle ranks|This week|Strength rank/i.test(th), 'Train screen fully Thai');
+  ok(!/Next workout|Muscle ranks|This week|Your strength|Start workout/i.test(th), 'Train screen fully Thai');
   ok(await fits(tp), 'Thai Train fits 360px');
-  await tp.click('[data-act=wk-start]'); await wait(tp, 800);
-  ok(await fits(tp), 'Thai logger fits 360px');
-  ok(!/Add set|Finish|\bRest\b/i.test(await txt(tp)), 'logger fully Thai');
-  await tp.click('[data-act=wk-discard]'); await wait(tp, 500);
-  await tp.click('[data-act=plan-pick]'); await wait(tp, 600);
-  ok(await fits(tp), 'Thai plan picker fits 360px');
+  await tp.click('[data-act=mr-open]'); await wait(tp, 500);
+  ok(await fits(tp), 'Thai muscle ranks sheet fits 360px');
   await closeSheets(tp);
+  await tp.click('[data-act=wk-start]'); await wait(tp, 800);
+  ok(await fits(tp), 'Thai simple logger fits 360px');
+  ok(!/Add set|Finish|\bRest\b|\bDone\b|Set \d of|Exercise \d/i.test(await txt(tp)), 'simple logger fully Thai');
+  await tp.click('[data-act=gw-table]'); await wait(tp, 400);
+  ok(await fits(tp), 'Thai table logger fits 360px');
+  await tp.click('[data-act=wk-discard]'); await wait(tp, 500);
+  await hash(tp, 'train');
+  await tp.click('[data-act=plan-wiz]'); await wait(tp, 600);
+  for (let k = 0; k < 5; k++) { ok(await fits(tp), `Thai plan wizard step ${k + 1} fits 360px`); await tp.click('.ov [data-nav="1"]'); await wait(tp, 300); }
+  ok(await fits(tp) && (await tp.locator('.ov').innerText()).includes('แผนของคุณ'), 'Thai plan result fits 360px');
+  await closeSheets(tp);
+  await hash(tp, 'chat');
+  ok(await fits(tp) && await tp.locator('.topbar h1').evaluate((h) => h.scrollWidth <= h.clientWidth + 1), 'Thai chat header: coach name not cut off');
   await hash(tp, 'food');
   await tp.click('[data-act=micro-tog]'); await wait(tp, 300);
   ok(await fits(tp) && (await tp.locator('.micro').innerText()).includes('โซเดียม'), 'Thai More nutrients fits 360px');

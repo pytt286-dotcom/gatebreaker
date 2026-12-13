@@ -34,12 +34,13 @@ app/img/looks/          RENDERED WebP art (1.8): frame pieces f-<frame>-<corner>
 tools/looks-render.mjs  renders that art from public-domain openclipart drawings + metal-relief filter (npm i --no-save playwright@1 @fontsource/noto-sans-runic && node tools/looks-render.mjs [name-regex]); sources download to tools/.art-src (git-ignored)
 app/js/exercises.js     1.11 exercise library: 14 muscle GROUPS (with weights for the overall rank), 59 gym EXERCISES {id,name,eq,p (primary),s (secondary),how[3],std or bw,iso,big,lower}, search
 app/js/strength.js      1.11 strength maths (pure, unit-tested): e1RM, standards per sex/body weight, scores 0–7 → Mythic tiers, per-muscle best, overall, XP, streaks, suggestions, typo check, kg↔lb
-app/js/programs.js      1.11 plans: types (fb, ul, ppl, hyb), day templates, options(days, level), buildPlan, nextDay, cleanPlan, beginner swaps
-app/js/train.js         1.11 Train tab, workout logger, plan picker/editor, exercise/muscle sheets, body map, art helpers, coach roster/overview training bits
+app/js/programs.js      1.11 plans: types (fb, ul, ppl, hyb), day templates, options(days, level), buildPlan, nextDay, cleanPlan, beginner swaps. 1.12: LENGTHS 20/30/45/60/75/90 (≤ 30 = quick: 2–3 sets, shorter rests, dayMinutes ≤ len), FOCUS bal/lower (glutes & legs)/upper (upper body & arms) adds focus lifts on full-body and focus days. Arnold split deliberately not offered (same twice-a-week frequency as PPL, one more day)
+app/js/train.js         1.11 Train tab, workout logger, plan picker/editor, exercise/muscle sheets, body map, art helpers, coach roster/overview training bits. 1.12: Simple view (default for clients: plan wizard, one-exercise-at-a-time logger with +/− steppers, Done, Too easy/Just right/Too hard, first-time weight range, video search link, muscle ranks sheet) and Detailed view (the 1.11 screens; the coach always sees it); tierBadge()
 app/js/bodymap.js       GENERATED body outlines + muscle paths (male/female, front/back) by tools/bodymap-build.mjs from react-native-body-highlighter 3.2.0 (MIT)
 app/js/avatar.js        1.11 optional profile pictures: avatar() (photo or initials), avatarSheet() (crop to 320×320 JPEG)
 app/js/foods-micro.js   1.11 sugar g, sodium mg, potassium mg, saturated fat g, cholesterol mg per 100 g for every built-in food (MICRO) + MICROS display list
-app/img/art/            1.11 classical engravings (CC0 museums) as grey ink WebP 300×400: plan-*, tier-*, rank-* (-m/-f); tinted with CSS; CREDITS.txt; rebuilt by tools/art-render.py
+app/img/art/            1.12 Pixabay anime-style pictures (Pixabay Content License: free, no attribution needed; never redistributed as a pack), 480×640 WebP: plan-*, rank-* (-m/-f); untinted, framed in the rank colour, A/S/N glow; CREDITS.txt lists each Pixabay id; rebuilt by tools/px-art.py + tools/px-crops.json
+app/img/badges/         1.12 strength-tier badges tier-<id>.webp (wood → bronze → silver → gold → platinum → diamond → champion, Liftoff-style ladder, our own drawings): openclipart CC0 wings/crown/laurel + metal relief, rendered by tools/badges-render.mjs
 app/js/state.js         shared state S, rerender(), derive(channel) → every number a screen needs
 app/js/data.js          Firestore paths, live subscriptions, every write (batched)
 app/js/views.js         client screens + shared screens (food, progress, chat, notes, rank, profile, onboarding); Train lives in train.js
@@ -72,7 +73,7 @@ clients/{uid}/photos/{id}         {data(JPEG data URL ≤~150 KB),kind,date,at}
 clients/{uid}/messages/{id}       {from:'coach'|'client',text,ph?,at,broadcast?,re?{id,from,text≤200,ph?}(reply quote),rx?{coach,client}(reactions),edited?}
 clients/{uid}/notes/{id}          {title,body,pinned,by,createdAt,updatedAt}   shared coach + client
 clients/{uid}/meta/foods          {items:{hash:{name,kcal100,p100,c100,f100,fb100,g | kcalServ,pServ,cServ,fServ,fbServ (per serving),at,count}}}  "My foods", max 150
-clients/{uid}/meta/train          1.11 {plan:{type,days,level,len,wd[],cycle:[{id,name,slots:[{x,sets,lo,hi}]}],next,by,at,edited?}, unit:'kg'|'lb', years:{YYYY:true}}
+clients/{uid}/meta/train          1.11 {plan:{type,days,level,len,focus?(1.12: bal|lower|upper),wd[],cycle:[{id,name,slots:[{x,sets,lo,hi}]}],next,by,at,edited?}, unit:'kg'|'lb', view?(1.12: 'adv' = detailed, else simple), years:{YYYY:true}}
 clients/{uid}/meta/wk{YYYY}       1.11 {items:{id:{d,at,end,day,name,goal,bw,ex:[{x,s:[{w(kg),r,wu?}],lb?}],by}}}  one doc per year
 clients/{uid}/photos/avatar       1.11 optional profile picture (same photo rules); profile.av = time set.  coach/avatar = the coach's (readable by members, write: coach); coach/profile.av
 clients/{uid}/meta/push           {tokens:{id:{t,at,ua}},prefs:{chat,notes,checkins,food,logRemind,plan},lang?('en'|'th', 1.10)}  push devices + choices + language
@@ -134,7 +135,9 @@ Year-chunked docs keep reads cheap (free tier: 50k reads/day). Coach roster uses
 - Back buttons on sub-screens (`#rank`, `#guide`) return to where the screen was opened from (`S.ui.rankFrom`, `S.ui.guideFrom`, `S.ui.lookFrom`).
 - Coach client tabs: 7 equal columns with icons (`.tabs`: Overview, Food, Train, Progress, Chat, Notes, Plan), all visible at 360px (Thai uses a smaller font).
 - 1.11: client tabs Status · Food · Train (`#train`, logger `#workout`) · Progress · Coach · Profile. The workout in progress lives in localStorage `pt-wk-live-<signed-in uid>-<client uid>` (never shown to another account). `body.has-rest` reserves room for the rest timer.
-- 1.11 art: plan, strength-tier and Hunter-rank pictures are CC0 museum engravings, cropped head-to-chest (no nudity), grey ink tinted by CSS `mix-blend-mode`. Never use internet fan art; never draw art in code.
+- 1.12 art: plan and Hunter-rank pictures are Pixabay images (checked one by one: no lookalikes of known characters, nothing sexual), never tinted; rank colour only on the frame. Strength tiers use badges (`tierBadge`), not pictures. Never use internet fan art (Pinterest etc.); never draw art in code.
+- 1.12 rank colours (one ladder for Hunter ranks and strength tiers): E/Mortal wood #a87552, D/Warrior bronze #e08a3c, C/Knight silver #cdd6e3, B/Hero gold #f2c335, A/Legend platinum #3fd1c0, S/Demigod diamond #4d8dff, N/Immortal champion red #ff3b4f.
+- 1.12: workout set boxes (`data-in="wk-set"`) are NOT restored from the old screen on re-render (the live workout is the truth), so button changes (Too easy, carry-over, warm-ups) always show. Chat header: when the top bar has a Chat|Notes switch it wraps to its own row so the coach's name is never cut. Female body map hair is its own dark `.hair` layer.
 - Card titles: `.win-h .tag` is a plain title with a coloured bar (no boxed glow). Status marks are rings (`.quest .ck`), never checkbox-looking. On/off settings use `.toggle` switches. Chart period chips stay on one row (`.ranges`). Long history lists show 3 with "Show all".
 - The `+` button adds `body.has-fab`, which reserves space so it never covers the last card. Sticky bars (`.savebar`) are solid.
 - **Scroll positions (1.7):** `render()` replaces the whole screen, so `saveScroll()`/`restoreScroll()` (app.js) remember every element the user scrolled (captured `scroll` events) and the page position, and put them back when the route is the same. The selected option (`.on`, `aria-selected`) is then nudged into view if it's off-screen. Works for any scroll row without extra code; don't add per-row fixes.
@@ -173,7 +176,7 @@ npx firebase emulators:start --only firestore,auth   # then:
 node tests/rules.test.mjs                            # 121 security rules
 cd app && python3 -m http.server 5173                # then:
 node tests/e2e-demo.mjs                              # 375 phone-size UI scenarios + 360px overflow + iPhone-app top-blur (L), fibre (M), Food guide (N), forecast periods (O), offline/updates/SHELL completeness (P), navigation/polish (Q), Appearance rewards (R), 1.7 scroll keeping / guide rows + goals / fantasy looks (S), English/Thai on every screen (T)
-node tests/e2e-train.mjs                             # 93 training/picture/nutrient scenarios (1.11) incl. Thai at 360px
+node tests/e2e-train.mjs                             # 133 training/picture/nutrient scenarios (1.12: plan wizard, simple logger, detailed view) incl. Thai at 360px
 node tests/e2e-firebase.mjs                          # 61 real-backend scenarios incl. privacy probes, deletion, chat edits/reactions, estimates, fibre, saved looks, Thai, training + pictures
 ```
 
@@ -198,6 +201,6 @@ node tests/e2e-firebase.mjs                          # 61 real-backend scenarios
 - iPhone notifications need iOS 16.4+ and the app added to the Home Screen.
 - Food search (foods.js `searchFoods`) matches exact words first, then a spelling-tolerant skeleton (`skel`: kh→k, g→k, oo→u, pad/phat, kaprao/kra pao…) and a few synonyms (`SAME`: prawn→shrimp…), so Thai dishes are found however they are spelled. Typed in Thai script (1.10), it matches the Thai names in `foods-th.js` via `thKey` (spaces and tone marks ignored, กระเพรา→กะเพรา).
 - Food guide content is static (guide.js), the same for every client. Sources are listed at the bottom of the guide. Not medical advice; it tells people with conditions to follow their doctor.
-- Art credits (1.11): `app/img/art/CREDITS.txt` (Met, Cleveland, AIC open access, CC0). Body map: react-native-body-highlighter (MIT, © 2022 ELABBASSI Hicham), credited in bodymap.js and the Train tab's "How ranks work".
+- Art credits (1.12): `app/img/art/CREDITS.txt` (Pixabay ids), `app/img/badges/CREDITS.txt` (openclipart CC0). Body map: react-native-body-highlighter (MIT, © 2022 ELABBASSI Hicham), credited in bodymap.js and the Train tab's "How ranks work".
 - Art credits (1.8): openclipart.org artists (public domain, CC0) + Noto Sans Runic (OFL). Keep the credit line on the Appearance screen and `app/img/looks/CREDITS.txt` (not required by CC0, but right).
 - Ideas: barcode scan (Open Food Facts), weekly coach report, leaderboard with client opt-in, typing indicator in chat, coach-editable guide notes, macro/fibre history chart.
