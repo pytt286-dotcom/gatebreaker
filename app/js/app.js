@@ -8,12 +8,16 @@ import { I, esc, toast, sheet, systemAlert, rankBadge, fmtN, $, $$, closeAllShee
 import * as D from './data.js';
 import * as V from './views.js';
 import * as K from './coach.js';
+import * as T from './train.js';
+import { avatar, avatarSheet } from './avatar.js';
 import { applyTheme, themeFor, coachTheme, currentTheme } from './theme.js';
 import { guideView, goalOf } from './guide.js';
 import * as L from './looks.js';
 import { t, tn, lang, loadLang } from './i18n.js';
 
 const { ACTIONS, INPUTS } = V;
+Object.assign(ACTIONS, T.ACTIONS); Object.assign(INPUTS, T.INPUTS); // 1.11 Train tab
+S.trainHooks = { quest: T.trainQuest, banner: T.liveBanner, rankArt: T.rankArt };
 
 // ---------------------------------------------------------------------------
 // boot
@@ -53,7 +57,7 @@ let coachCardUnsub = null;
 function onAuth(user) {
   const prev = S.user;
   S.user = user; S.authReady = true;
-  if (!user || (prev && prev.uid !== user.uid)) { D.closeChannel(); D.closeCoach(); S.draft = {}; S.photoCache = {}; S.ui.foodDate = null; }
+  if (!user || (prev && prev.uid !== user.uid)) { D.closeChannel(); D.closeCoach(); S.draft = {}; S.photoCache = {}; S.avatars = {}; S.ui.foodDate = null; S.ui.wk = null; S.ui.rest = null; }
   if (coachCardUnsub) { coachCardUnsub(); coachCardUnsub = null; }
   if (user) {
     coachCardUnsub = S.store.watchDoc('coach/profile', (d) => { S.coachCard = d || null; S.coachCardLoaded = true; rerender(); }, () => { S.coachCardLoaded = true; rerender(); });
@@ -66,7 +70,7 @@ function onAuth(user) {
 // ---------------------------------------------------------------------------
 // routing (#home, #food … for clients; #clients, #inbox, #settings, #c/uid/tab for the coach)
 // ---------------------------------------------------------------------------
-const CLIENT_ROUTES = ['home', 'food', 'progress', 'chat', 'notes', 'rank', 'me', 'guide', 'look'];
+const CLIENT_ROUTES = ['home', 'food', 'train', 'workout', 'progress', 'chat', 'notes', 'rank', 'me', 'guide', 'look'];
 function onRoute() {
   const parts = location.hash.replace(/^#/, '').split('/').filter(Boolean);
   let name = parts[0] || '';
@@ -115,7 +119,7 @@ function syncTheme() {
     if (S.draft.ob && !S.ch.profile) t = themeFor({ sex: S.draft.ob.sex });
     else if (S.ch.profile) {
       t = themeFor(S.ch.profile);
-      const ch = S.ch, j = ch.loaded.summary && ch.loaded.plan && ch.loaded.progress ? derive(ch).j : null;
+      const ch = S.ch, j = ch.loaded.summary && ch.loaded.plan && ch.loaded.progress && ch.loaded.workouts ? derive(ch).j : null;
       eq = L.equipped(ch.profile.look, t, j);
     }
   }
@@ -175,10 +179,11 @@ function render() {
   const chatEl = $('#chatlist');
   const nearBottom = !chatEl || (window.innerHeight + window.scrollY >= document.body.scrollHeight - 140);
   let html = '';
-  document.body.classList.remove('has-composer', 'has-qr', 'has-reply', 'has-fab');
+  document.body.classList.remove('has-composer', 'has-qr', 'has-reply', 'has-fab', 'has-rest');
   try { html = screen(); } catch (e) { console.error(e); html = `<div class="auth"><div class="win danger"><h2>${esc(t('Something broke'))}</h2><p class="dim">${esc(e.message)}</p><button class="btn primary block" id="reloadBtn">${esc(t('Reload'))}</button></div></div>`; }
   app.innerHTML = html;
   if (app.querySelector('.fab')) document.body.classList.add('has-fab');
+  if (app.querySelector('#rest')) document.body.classList.add('has-rest'); // room so the rest timer never covers the last buttons
   const rb = $('#reloadBtn'); if (rb) rb.onclick = () => location.reload();
   app.oninput = null; // onboarding steps attach their own handler
   restoreInputs(app, keep);
@@ -223,12 +228,12 @@ function clientScreen() {
   if (!ch.loaded.profile) return `${V.demoBar()}<div class="boot"><div class="boot-mark">GATEBREAKER</div><div class="boot-line">${esc(ch.slow ? t('Still connecting… check your internet.') : t('Loading your status…'))}</div></div>`;
   if (!ch.profile || (S.draft.ob && S.draft.ob.saving)) return V.demoBar() + V.onboardingView(); // stay here until the server confirms
   const r = CLIENT_ROUTES.includes(S.route.name) ? S.route.name : 'home';
-  const d = ch.loaded.summary && ch.loaded.plan && ch.loaded.progress ? derive(ch) : null;
+  const d = ch.loaded.summary && ch.loaded.plan && ch.loaded.progress && ch.loaded.workouts ? derive(ch) : null;
   let top, body;
   const coachT = (S.coachCard && S.coachCard.name) || t('Coach');
-  const titles = { food: t('Food log'), progress: t('Progress'), chat: coachT, notes: coachT, rank: t('Hunter rank'), me: t('Profile'), guide: t('Food guide'), look: t('Appearance') };
+  const titles = { food: t('Food log'), train: t('Train'), progress: t('Progress'), chat: coachT, notes: coachT, rank: t('Hunter rank'), me: t('Profile'), guide: t('Food guide'), look: t('Appearance') };
   if (r === 'home') {
-    top = `<header class="topbar">${d ? `<button data-act="go-rank" aria-label="${esc(t('Open rank'))}" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${rankBadge(d.j.rank.id)}</button>` : ''}
+    top = `<header class="topbar">${d ? `<button data-act="go-rank" aria-label="${esc(t('Open rank'))}" class="hbadge">${ch.profile.av ? `${avatar(ch.uid, ch.profile.name, ch.profile.av, 44)}<span class="hb-rk">${rankBadge(d.j.rank.id, 'xs')}</span>` : rankBadge(d.j.rank.id)}</button>` : ''}
       <div style="flex:1;display:grid;gap:4px"><h1 style="font-size:19px" class="h-name">${V.nameHtml(ch.profile.name)}</h1>
       ${d ? `<div class="row" style="gap:8px;flex-wrap:nowrap"><span class="small num c-blue nowrap">Lv ${d.j.level}</span><div class="meter xp grow" style="height:6px;flex:1"><i style="width:${(d.j.frac * 100).toFixed(1)}%"></i></div><span class="tiny dim nowrap">${esc(t(d.j.rank.name))}</span></div>` : ''}</div></header>`;
     body = V.clientHome();
@@ -236,8 +241,10 @@ function clientScreen() {
     const left = r === 'rank' ? backBtn(S.ui.rankFrom, 'me') : r === 'look' ? backBtn(S.ui.lookFrom, 'me') : r === 'guide' ? guideBack('food') : '';
     const book = r === 'food' ? `<a class="txtbtn gpill" href="#guide" aria-label="${esc(t('Food guide: what to eat'))}">${I.book}${esc(t('Guide'))}</a>` : '';
     // Chat and Notes share the Coach tab; the switch sits in the header so it's always in reach (chat opens scrolled to the bottom)
-    top = V.topbar({ title: titles[r] || '', left, right: r === 'chat' || r === 'notes' ? V.coachSubnav(r) : book });
-    body = r === 'look' ? V.lookView() : r === 'guide' ? guideView(S.route.parts[1], S.ui.guideQ, { mine: goalOf(ch.profile), goal: S.ui.guideGoal, read: guideRead(S.route.parts[1]) }) : r === 'food' ? V.foodView(ch) : r === 'progress' ? V.progressView(ch) : r === 'chat' ? V.chatView(ch) : r === 'notes' ? V.notesView(ch) : r === 'rank' ? V.rankView(ch) : r === 'me' ? V.meView(ch) : '';
+    const cav = (r === 'chat' || r === 'notes') && S.coachCard && S.coachCard.av ? avatar('coach', S.coachCard.name, S.coachCard.av, 34) : ''; // 1.11 coach's picture
+    if (r !== 'workout') top = V.topbar({ title: titles[r] || '', left: left || cav, right: r === 'chat' || r === 'notes' ? V.coachSubnav(r) : book });
+    if (r === 'workout') top = T.workoutTop(ch);
+    body = r === 'train' ? T.trainView(ch) : r === 'workout' ? T.workoutView(ch) : r === 'look' ? V.lookView() : r === 'guide' ? guideView(S.route.parts[1], S.ui.guideQ, { mine: goalOf(ch.profile), goal: S.ui.guideGoal, read: guideRead(S.route.parts[1]) }) : r === 'food' ? V.foodView(ch) : r === 'progress' ? V.progressView(ch) : r === 'chat' ? V.chatView(ch) : r === 'notes' ? V.notesView(ch) : r === 'rank' ? V.rankView(ch) : r === 'me' ? V.meView(ch) : '';
   }
   const comp = r === 'chat' ? V.composer(ch) : '';
   if (comp) document.body.classList.add('has-composer');
@@ -257,8 +264,9 @@ function guideBack(fallback) {
 /** Rank-up, level-up and new-title celebrations (client only, once per device). */
 function afterClientRender() {
   const ch = S.ch, u = S.user;
-  if (!ch || !u || u.isCoach || !ch.profile || !(ch.loaded.summary && ch.loaded.plan && ch.loaded.progress)) return;
+  if (!ch || !u || u.isCoach || !ch.profile || !(ch.loaded.summary && ch.loaded.plan && ch.loaded.progress && ch.loaded.workouts)) return;
   const d = derive(ch); const j = d.j;
+  T.syncTrainStatus(ch); // 1.11: small training summary for the coach's roster
   const key = 'pt-seen-' + ch.uid;
   let seen = null; try { seen = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { /* ignore */ }
   // Appearance: save looks earned since last time (they're never taken away again)
@@ -282,7 +290,7 @@ function afterClientRender() {
   try { localStorage.setItem(key, JSON.stringify(now)); } catch (e) { /* ignore */ }
   if (now.r > seen.r || now.l > seen.l) L.playFx('big');
   if (now.r > seen.r) {
-    systemAlert({ title: t('Rank up'), extraClass: 'rankup', bigHtml: `<div style="display:grid;justify-items:center;gap:8px">${rankBadge(j.rank.id, 'lg')}<div class="big c-blue">${esc(t(j.rank.name))}</div></div>`, text: t('You have been promoted. New title: {title}.', { title: t(j.rank.title) }), btn: t('Arise') });
+    systemAlert({ title: t('Rank up'), extraClass: 'rankup', bigHtml: `<div style="display:grid;justify-items:center;gap:8px">${T.rankArt(j.rank.id, ch.profile.sex, 'lg')}${rankBadge(j.rank.id, 'lg')}<div class="big c-blue">${esc(t(j.rank.name))}</div></div>`, text: t('You have been promoted. New title: {title}.', { title: t(j.rank.title) }), btn: t('Arise') });
     notify(t('Rank up!'), t('You are now {rank}.', { rank: t(j.rank.name) }), 'rank');
   } else if (now.l > seen.l) toast(t('LEVEL UP · Lv {n}', { n: j.level }));
   for (const ti of j.titles) if (ti.unlocked && !seen.t.includes(ti.id)) toast(t('Title acquired: {name}', { name: t(ti.name) }));
@@ -299,6 +307,7 @@ function coachScreen() {
     const tab = S.route.parts[2] || 'overview';
     const ch = S.ch;
     if (!ch) { setTimeout(() => { location.hash = 'clients'; }, 0); return `<div class="boot"><div class="boot-line">${esc(t('Loading…'))}</div></div>`; }
+    if (tab === 'workout' && ch.profile) return `${V.demoBar()}<div class="shell">${T.workoutTop(ch)}<main class="view" id="view">${T.workoutView(ch)}</main></div>${K.coachNav('clients')}`;
     const comp = tab === 'chat' && ch && ch.profile ? V.composer(ch) : '';
     if (comp) { document.body.classList.add('has-composer'); if ((S.coach.settings.quickReplies || []).length) document.body.classList.add('has-qr'); }
     return `${V.demoBar()}<div class="shell">${K.clientHeader(ch)}${K.clientTabs(ch.uid, tab, ch)}<main class="view" id="view">${K.clientTabView(ch, tab)}</main></div>${comp}${K.coachNav('clients')}`;

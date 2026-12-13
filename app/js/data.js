@@ -6,6 +6,7 @@
 //   progress/{year} · photos/{id} · messages/{id} · notes/{id} · meta/foods · status/{client|coach|chat}
 // ============================================================================
 import * as C from './calc.js';
+import { cleanWorkout } from './strength.js';
 import { S, rerender, mergeYears, derive } from './state.js';
 import { toast } from './ui.js';
 import { CONFIG } from './config.js';
@@ -36,22 +37,24 @@ export function openChannel(uid, role) {
   const ch = {
     uid, role, base, unsubs: [], profile: undefined, plan: undefined, summary: undefined, items: undefined,
     summaryDocs: [], progressDocs: [], dayDocs: {}, daySubs: {}, foods: {}, messages: [], status: {}, notes: undefined,
-    coachNote: undefined, loaded: {}, slow: false,
+    coachNote: undefined, loaded: {}, slow: false, train: undefined, wkDocs: {}, wkSubs: {}, workouts: [],
   };
   S.ch = ch;
   const s = st();
   const on = (u) => ch.unsubs.push(u);
   const err = (what) => (e) => { console.warn(what, e); ch.error = errText(e); rerender(); };
-  on(s.watchDoc(base, (d, meta) => { ch.profile = d; ch.loaded.profile = true; if (d && !(meta && (meta.pending || meta.cache))) touchActive(ch); rerender(); }, err('profile')));
+  on(s.watchDoc(base, (d, meta) => { ch.profile = d; ch.loaded.profile = true; ch.profilePending = !!(meta && meta.pending); if (d && !(meta && (meta.pending || meta.cache))) touchActive(ch); rerender(); }, err('profile')));
   on(s.watchDoc(`plans/${uid}`, (d) => { ch.plan = d || {}; ch.loaded.plan = true; rerender(); }, () => { ch.plan = {}; ch.loaded.plan = true; rerender(); }));
   on(s.watchCol(`${base}/summary`, null, (docs) => { ch.summaryDocs = docs; ch.summary = mergeYears(docs, 'days'); ch.loaded.summary = true; rerender(); }, err('summary')));
   on(s.watchCol(`${base}/progress`, null, (docs) => { ch.progressDocs = docs; ch.items = mergeYears(docs, 'items'); ch.loaded.progress = true; rerender(); }, err('progress')));
   on(s.watchDoc(`${base}/meta/foods`, (d) => { ch.foods = (d && d.items) || {}; rerender(); }));
-  on(s.watchCol(`${base}/status`, null, (docs) => { ch.status = Object.fromEntries(docs.map((d) => [d.id, d])); rerender(); }));
+  on(s.watchCol(`${base}/status`, null, (docs) => { ch.status = Object.fromEntries(docs.map((d) => [d.id, d])); ch.loaded.status = true; rerender(); }));
   on(s.watchCol(`${base}/notes`, null, (docs) => { ch.notes = docs; rerender(); }));
   // push settings (+ language): the client's own choices; the coach reads it to write reminders in the client's language
   on(s.watchDoc(`${base}/meta/push`, (d) => { ch.push = d || {}; rerender(); }, () => { ch.push = {}; }));
   if (role === 'coach') on(s.watchDoc(`coachNotes/${uid}`, (d) => { ch.coachNote = d || { body: '' }; rerender(); }));
+  // 1.11 training: plan + settings, then one workout-log doc per year
+  on(s.watchDoc(`${base}/meta/train`, (d) => { ch.train = d || {}; ch.loaded.train = true; watchWorkoutYears(ch); rerender(); }, () => { if (ch.train === undefined) ch.train = {}; ch.loaded.train = true; ch.wkErr = true; watchWorkoutYears(ch); rerender(); })); // an error (e.g. while signing out) never wipes what is on screen
   watchMessages(ch);
   watchDay(ch, S.today);
   const timer = setTimeout(() => { if (!ch.loaded.profile) { ch.slow = true; rerender(); } }, 10000);
@@ -63,6 +66,7 @@ export function closeChannel() {
   ch.unsubs.forEach((u) => { try { u(); } catch (e) { /* ignore */ } });
   Object.values(ch.daySubs).forEach((u) => { try { u(); } catch (e) { /* ignore */ } });
   if (ch.msgUnsub) ch.msgUnsub();
+  Object.values(ch.wkSubs || {}).forEach((u) => { try { u(); } catch (e) { /* ignore */ } });
   S.ch = null;
 }
 function watchMessages(ch) {
@@ -81,6 +85,110 @@ function watchMessages(ch) {
     rerender();
   });
 }
+// ---------------------------------------------------------------------------
+// Training (1.11). meta/train = {plan, unit ('kg'|'lb'), years:{2026:true}, by, at};
+// meta/wk{YYYY} = {items:{id: workout}}. Lives under meta/ so the existing security
+// rules already cover it (only the client and the coach can read or write it).
+// workout = {d, at, end, day (cycle id), name, goal (days/week then), bw (kg), ex:[{x, s:[{w (kg), r, wu?}], lb?}], by}
+// ---------------------------------------------------------------------------
+export const wkYearsOf = (ch) => [...new Set([...Object.keys((ch.train && ch.train.years) || {}), S.today.slice(0, 4)])].filter((y) => /^\d{4}$/.test(y)).sort();
+function watchWorkoutYears(ch) {
+  for (const y of wkYearsOf(ch)) {
+    if (ch.wkSubs[y]) continue;
+    ch.wkSubs[y] = st().watchDoc(`${ch.base}/meta/wk${y}`, (d) => {
+      ch.wkDocs[y] = (d && d.items) || {};
+      ch.workouts = Object.values(ch.wkDocs).flatMap((m) => Object.entries(m).map(([id, w]) => cleanWorkout(w, id))).filter(Boolean);
+      ch.loaded.workouts = wkYearsOf(ch).every((yy) => ch.wkDocs[yy] !== undefined);
+      ch._tr = null; rerender();
+    }, () => { if (ch.wkDocs[y] === undefined) ch.wkDocs[y] = {}; ch.wkErr = true; ch.loaded.workouts = wkYearsOf(ch).every((yy) => ch.wkDocs[yy] !== undefined); rerender(); });
+  }
+}
+/** Save (or replace) one workout. advance = move the plan on to the next day of the cycle. */
+export function saveWorkout(ch, w, { advance = false } = {}) {
+  const s = st(); const id = w.id || newId(); const year = w.d.slice(0, 4);
+  const rec = { ...w }; delete rec.id;
+  const old = (ch.workouts || []).find((x) => x.id === id);
+  const ops = [];
+  if (old && old.d.slice(0, 4) !== year) ops.push({ op: 'update', path: `${ch.base}/meta/wk${old.d.slice(0, 4)}`, data: { [`items.${id}`]: s.DEL } });
+  ops.push(old && old.d.slice(0, 4) === year ? { op: 'update', path: `${ch.base}/meta/wk${year}`, data: { [`items.${id}`]: rec } } : { op: 'merge', path: `${ch.base}/meta/wk${year}`, data: { items: { [id]: rec } } });
+  const tr = { years: { [year]: true }, at: Date.now() };
+  if (advance && ch.train && ch.train.plan && ch.train.plan.cycle) tr.plan = { next: ((Number(ch.train.plan.next) || 0) + 1) % ch.train.plan.cycle.length };
+  ops.push({ op: 'merge', path: `${ch.base}/meta/train`, data: tr });
+  if (ch.role === 'client') ops.push({ op: 'merge', path: `${ch.base}/status/client`, data: { lastActive: Date.now(), lastWorkout: Date.now() } });
+  // optimistic: show it straight away
+  ch.wkDocs[year] = { ...(ch.wkDocs[year] || {}), [id]: rec };
+  if (old && old.d.slice(0, 4) !== year && ch.wkDocs[old.d.slice(0, 4)]) delete ch.wkDocs[old.d.slice(0, 4)][id];
+  ch.workouts = Object.values(ch.wkDocs).flatMap((m) => Object.entries(m).map(([i, x]) => ({ ...x, id: i })));
+  if (tr.plan && ch.train.plan) ch.train = { ...ch.train, plan: { ...ch.train.plan, next: tr.plan.next } };
+  ch._tr = null; rerender();
+  return s.batch(ops).then(() => id);
+}
+export function deleteWorkout(ch, w) {
+  const year = w.d.slice(0, 4);
+  if (ch.wkDocs[year]) { const m = { ...ch.wkDocs[year] }; delete m[w.id]; ch.wkDocs[year] = m; }
+  ch.workouts = (ch.workouts || []).filter((x) => x.id !== w.id); ch._tr = null; rerender();
+  return fire(st().update(`${ch.base}/meta/wk${year}`, { [`items.${w.id}`]: st().DEL }), t('Workout deleted'));
+}
+/** Plan, unit or other training settings. A whole new plan replaces the old one (set, not merge, for plan.cycle). */
+export function saveTrain(ch, patch, { replacePlan = false } = {}) {
+  const s = st();
+  if (replacePlan) {
+    const rest = { ...(ch.train || {}), ...patch, at: Date.now() };
+    ch.train = rest; rerender();
+    return s.set(`${ch.base}/meta/train`, rest);
+  }
+  ch.train = { ...(ch.train || {}), ...patch }; rerender();
+  return s.merge(`${ch.base}/meta/train`, { ...patch, at: Date.now() });
+}
+/** Small training summary on status/client so the coach's roster can show it without loading every log. */
+export function syncWkStatus(ch, tr) {
+  if (!ch || ch.role !== 'client' || !ch.profile || !tr) return;
+  // only from the client's own signed-in app, once the real data and the current summary are both in
+  if (!S.user || S.user.uid !== ch.uid || !ch.loaded.status || ch.wkErr || S.ch !== ch) return;
+  const last = tr.list.length ? tr.list[tr.list.length - 1].d : null;
+  const wk = { xp: tr.xp, n: tr.n, prs: tr.prs, best: tr.bestStreak, top: tr.top === null ? null : Math.round(tr.top * 100) / 100, ov: tr.overall === null ? null : Math.round(tr.overall * 100) / 100, last };
+  const cur = (ch.status.client || {}).wk || {};
+  if (!tr.n && !cur.n) return; // nothing to report yet (also: no write while a new profile is still being accepted)
+  if (ch.profilePending) return;
+  if (['xp', 'n', 'prs', 'best', 'top', 'ov', 'last'].every((k) => (cur[k] ?? null) === (wk[k] ?? null))) return;
+  fire(st().merge(`${ch.base}/status/client`, { wk }));
+}
+
+// ---------------------------------------------------------------------------
+// Profile pictures (1.11, optional). Client: clients/{uid}/photos/avatar (the photo rules
+// already allow only real images under 1 MB); coach: coach/avatar (readable by members).
+// The profile carries av = time it was set, so screens know there is one to load.
+// ---------------------------------------------------------------------------
+export const avatarPath = (uid) => (uid === 'coach' ? 'coach/avatar' : `clients/${uid}/photos/avatar`);
+export async function saveAvatar(uid, dataUrl) {
+  const s = st(), at = Date.now();
+  S.avatars[uid] = { at, src: dataUrl };
+  if (uid === 'coach') {
+    await s.batch([{ op: 'set', path: 'coach/avatar', data: { data: dataUrl, at } }, { op: 'merge', path: 'coach/profile', data: { av: at } }]);
+  } else {
+    await s.batch([{ op: 'set', path: `clients/${uid}/photos/avatar`, data: { data: dataUrl, kind: 'avatar', date: S.today, at } }, { op: 'merge', path: `clients/${uid}`, data: { av: at, updatedAt: at } }]);
+  }
+}
+export async function removeAvatar(uid) {
+  const s = st();
+  S.avatars[uid] = { at: 0, src: null };
+  if (uid === 'coach') await s.batch([{ op: 'delete', path: 'coach/avatar' }, { op: 'merge', path: 'coach/profile', data: { av: s.DEL } }]);
+  else await s.batch([{ op: 'delete', path: `clients/${uid}/photos/avatar` }, { op: 'merge', path: `clients/${uid}`, data: { av: s.DEL, updatedAt: Date.now() } }]);
+}
+/** The picture for a person if they have one (av = when it was set). Loads it once, then redraws. */
+export function avatarSrc(uid, av) {
+  if (!av || !safeId(uid)) return null;
+  const c = S.avatars[uid];
+  if (c && c.at === av) return c.src;
+  if (c && c.loading === av) return c.src || null;
+  S.avatars[uid] = { ...(c || {}), loading: av };
+  Promise.resolve(st().get(avatarPath(uid))).then((d) => {
+    const src = d && isImageData(d.data) ? d.data : null; // only real images are ever shown
+    S.avatars[uid] = { at: av, src }; rerender();
+  }).catch(() => { S.avatars[uid] = { at: av, src: null }; });
+  return c ? c.src : null;
+}
+
 export function loadMoreMessages() { if (!S.ch) return; S.ui.chatLimit += 60; watchMessages(S.ch); }
 
 /** Watch one day's food doc (today is always watched; plus the day being viewed). */
@@ -117,7 +225,8 @@ function healSummary(ch, date) {
   if (!cur && t.n === 0) return;
   const d = derive(ch);
   const today = date === S.today;
-  if (cur && cur.k === t.k && cur.n === t.n && cur.p === t.p && (cur.c || 0) === t.c && (cur.f || 0) === t.f && (cur.fb || 0) === t.fb && (cur.w || 0) === t.w && (!today || (cur.t === d.ep.target && cur.e === d.ep.tdee))) return;
+  const same = (k) => (cur[k] || 0) === (t[k] || 0);
+  if (cur && cur.k === t.k && cur.n === t.n && cur.p === t.p && ['c', 'f', 'fb', 'w', 'sg', 'na', 'po', 'sf', 'cl'].every(same) && (!today || (cur.t === d.ep.target && cur.e === d.ep.tdee))) return;
   const rec = { ...t, t: (!today && cur && cur.t) || d.ep.target, e: (!today && cur && cur.e) || d.ep.tdee };
   fire(st().merge(`${ch.base}/summary/${date.slice(0, 4)}`, { days: { [date]: rec } }));
 }
@@ -143,9 +252,9 @@ export function closeCoach() { if (!S.coach) return; S.coach.unsubs.forEach((u) 
 /** Lightweight derived numbers for a roster row. */
 export function rosterRow(cl) {
   const c = S.coach;
-  const ch = { profile: cl, plan: c.plans[cl.id] || {}, summary: c.summary[cl.id] || {}, items: c.progress[cl.id] || [], dayDocs: {} };
-  const d = derive(ch);
   const stt = c.status[cl.id] || {};
+  const ch = { profile: cl, plan: c.plans[cl.id] || {}, summary: c.summary[cl.id] || {}, items: c.progress[cl.id] || [], dayDocs: {}, wk: stt.client && stt.client.wk };
+  const d = derive(ch);
   const unread = stt.chat && stt.chat.lastFrom === 'client' && (stt.chat.lastAt || 0) > ((stt.coach && stt.coach.chatReadAt) || 0);
   return { cl, d, st: stt, unread, plan: c.plans[cl.id] };
 }
@@ -220,8 +329,9 @@ export async function saveFood(ch, date, id, entry, { photo, removePhoto } = {})
 /** What "My foods" remembers about a logged entry: per 100 g when weighed, else per serving. */
 export function foodMemory(e) {
   const per100 = (v, k100) => (k100 !== undefined && k100 !== null ? k100 : (e.g && v !== undefined && v !== null ? C.round((v / e.g) * 100, 1) : null));
-  if (e.g) return { name: e.name, kcal100: per100(e.kcal, e.k100), p100: per100(e.p, e.p100), c100: per100(e.c, e.c100), f100: per100(e.f, e.f100), fb100: per100(e.fb, e.fb100), g: e.g, kcalServ: s0().DEL, pServ: s0().DEL, cServ: s0().DEL, fServ: s0().DEL, fbServ: s0().DEL };
-  return { name: e.name, kcalServ: e.kcal, pServ: e.p ?? null, cServ: e.c ?? null, fServ: e.f ?? null, fbServ: e.fb ?? null, g: null, kcal100: s0().DEL, p100: s0().DEL, c100: s0().DEL, f100: s0().DEL, fb100: s0().DEL };
+  const MK = ['sg', 'na', 'po', 'sf', 'cl']; // 1.11 smaller nutrients ride along the same way
+  if (e.g) return { name: e.name, kcal100: per100(e.kcal, e.k100), p100: per100(e.p, e.p100), c100: per100(e.c, e.c100), f100: per100(e.f, e.f100), fb100: per100(e.fb, e.fb100), ...Object.fromEntries(MK.map((k) => [k + '100', per100(e[k], e[k + '100'])])), g: e.g, kcalServ: s0().DEL, pServ: s0().DEL, cServ: s0().DEL, fServ: s0().DEL, fbServ: s0().DEL, ...Object.fromEntries(MK.map((k) => [k + 'Serv', s0().DEL])) };
+  return { name: e.name, kcalServ: e.kcal, pServ: e.p ?? null, cServ: e.c ?? null, fServ: e.f ?? null, fbServ: e.fb ?? null, ...Object.fromEntries(MK.map((k) => [k + 'Serv', e[k] ?? null])), g: null, kcal100: s0().DEL, p100: s0().DEL, c100: s0().DEL, f100: s0().DEL, fb100: s0().DEL, ...Object.fromEntries(MK.map((k) => [k + '100', s0().DEL])) };
 }
 const s0 = () => st();
 

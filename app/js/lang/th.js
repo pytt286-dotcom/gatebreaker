@@ -6,9 +6,11 @@
 // as Thai gamers say them; numbers and units (kcal, g, kg) stay as on Thai food labels.
 // ============================================================================
 import { TH_GUIDE } from './th-guide.js';
+import { TH_TRAIN } from './th-train.js';
 
 export const TH = {
   ...TH_GUIDE,
+  ...TH_TRAIN,
   "Could not start": "เปิดแอปไม่สำเร็จ",
   "Check your internet connection and reload.": "ตรวจสอบอินเทอร์เน็ตแล้วลองโหลดใหม่",
   "Reload": "โหลดใหม่",
@@ -763,7 +765,6 @@ export const TH = {
   "Titles": "ฉายา",
   "Ranks": "แรงก์",
   "How XP works": "XP ได้มาอย่างไร",
-  "A day is cleared when you eat between {lo}% and {hi}% of your daily limit. Cleared day: +100 XP, plus +10 XP per streak day (up to +100). Any day you log food: +20 XP, so honest logging always pays, even on a bad day. Protein target hit: +20. Each check-in: +50. Goal milestones at 25/50/75/100%: +250/+500/+750/+1500. Ranks never go down.": "วันที่ผ่านคือวันที่กินอยู่ระหว่าง {lo}% ถึง {hi}% ของลิมิตต่อวัน ผ่านวัน: +100 XP บวกอีก +10 XP ต่อวันที่ต่อเนื่อง (สูงสุด +100) วันไหนบันทึกอาหาร: +20 XP การบันทึกตามจริงจึงได้ประโยชน์เสมอ แม้ในวันที่แย่ ทำโปรตีนถึงเป้า: +20 เช็กอินแต่ละครั้ง: +50 ถึงเป้าหมาย 25/50/75/100%: +250/+500/+750/+1500 แรงก์ไม่มีวันลดลง",
   "{n} cleared days": "ผ่าน {n} วัน",
   "{n}% of goal": "{n}% ของเป้าหมาย",
   "Where every hunter starts": "จุดเริ่มต้นของฮันเตอร์ทุกคน",

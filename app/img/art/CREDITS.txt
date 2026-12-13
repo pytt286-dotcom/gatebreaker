@@ -1,0 +1,40 @@
+Gatebreaker Fitness: classical art for workout plans, strength tiers and Hunter ranks (1.11).
+Every picture is a public-domain artwork released by its museum as CC0 (no rights reserved).
+Cropped to head and chest, converted to grey-scale ink by tools/art-render.py (sources in tools/art-pool.json, crops in tools/art-crops.json) and tinted by the app.
+
+tier-mortal-m.webp  Seated Male Nude — Ubaldo Gandolfi, 1728–81. The Metropolitan Museum of Art, Open Access (CC0). https://www.metmuseum.org/art/collection/search/338833
+tier-warrior-m.webp  Two Wrestlers, from Wrestlers, plate 4 — Dirck Volckertsz Coornhert, 1552. The Metropolitan Museum of Art, Open Access (CC0). https://www.metmuseum.org/art/collection/search/405602
+tier-knight-m.webp  Henri II, King of France, at the age of 28 — Nicolo della Casa (French, active 1543–48), 1547. The Cleveland Museum of Art, Open Access (CC0). https://clevelandart.org/art/124829
+tier-hero-m.webp  Farnese Hercules — Mario Cartaro, 1552–88. The Metropolitan Museum of Art, Open Access (CC0). https://www.metmuseum.org/art/collection/search/380631
+tier-legend-m.webp  Laocoon, from "Speculum Romanae Magnificentiae" — Marco Dente, 16th century. The Metropolitan Museum of Art, Open Access (CC0). https://www.metmuseum.org/art/collection/search/343605
+tier-demigod-m.webp  The Great Hercules — Hendrick Goltzius, 1589. The Metropolitan Museum of Art, Open Access (CC0). https://www.metmuseum.org/art/collection/search/343586
+tier-immortal-m.webp  Hercules and Atlas, from The Labors of Hercules — Heinrich Aldegrever, 1550. The Metropolitan Museum of Art, Open Access (CC0). https://www.metmuseum.org/art/collection/search/428683
+rank-E-m.webp  The Apollo Belvedere from the Vatican his left hand resting on the tree trunk around which coils a python — Marcantonio Raimondi, ca. 1510–27. The Metropolitan Museum of Art, Open Access (CC0). https://www.metmuseum.org/art/collection/search/342605
+rank-D-m.webp  Perseus, from "Speculum Romanae Magnificentiae" — Giacomo Lauri, late 16th century. The Metropolitan Museum of Art, Open Access (CC0). https://www.metmuseum.org/art/collection/search/402832
+rank-C-m.webp  Wrestlers, from Wrestlers, plate 3 — Dirck Volckertsz Coornhert, 1552. The Metropolitan Museum of Art, Open Access (CC0). https://www.metmuseum.org/art/collection/search/405624
+rank-B-m.webp  Farnese Hercules — Hendrick Goltzius, ca. 1592, dated 1617. The Metropolitan Museum of Art, Open Access (CC0). https://www.metmuseum.org/art/collection/search/343588
+rank-A-m.webp  Hercules Killing the Dragon Ladon, from "The Labors of Hercules" — Heinrich Aldegrever, 1550. The Metropolitan Museum of Art, Open Access (CC0). https://www.metmuseum.org/art/collection/search/428428
+rank-S-m.webp  Hercules, grasping Antaeus at the waist with both arms and lifting him off his feet, in background at right the ruins of a temple, at left a group of trees against which are posed a club and the skin of a lion — Marcantonio Raimondi, ca. 1500–50. The Metropolitan Museum of Art, Open Access (CC0). https://www.metmuseum.org/art/collection/search/342782
+rank-N-m.webp  Hercules with the apples of the Hesperides, from "Speculum Romanae Magnificentiae" — Diana Scultori, 1581. The Metropolitan Museum of Art, Open Access (CC0). https://www.metmuseum.org/art/collection/search/402701
+plan-fb-m.webp  A youth lower left drawing an ecorché of a standing man — Anonymous, Italian, 1550–1600. The Metropolitan Museum of Art, Open Access (CC0). https://www.metmuseum.org/art/collection/search/341993
+plan-ul-m.webp  Crouching Figure of Atlas — Baldassarre Tommaso Peruzzi, 1501–36. The Metropolitan Museum of Art, Open Access (CC0). https://www.metmuseum.org/art/collection/search/340471
+plan-ppl-m.webp  Amphion and Zethus Tying Dirce to a Wild Bull [The Farnese Bull], from "Speculum Romanae Magnificentiae" — Diana Scultori, 1581. The Metropolitan Museum of Art, Open Access (CC0). https://www.metmuseum.org/art/collection/search/402702
+plan-hyb-m.webp  The Emperor Commodus as Hercules — Hendrick Goltzius, 1592. The Metropolitan Museum of Art, Open Access (CC0). https://www.metmuseum.org/art/collection/search/390226
+tier-mortal-f.webp  Fortitude or Strength personified by a woman standing in a nice resting her arm on a column, from "The Virtues" — Marcantonio Raimondi, ca. 1515–25. The Metropolitan Museum of Art, Open Access (CC0). https://www.metmuseum.org/art/collection/search/342638
+tier-warrior-f.webp  Clorinda attacking Tancred with a spear, Tancred blocking her with his sword — Carlo Antonio Porporati, 1782. The Metropolitan Museum of Art, Open Access (CC0). https://www.metmuseum.org/art/collection/search/765404
+tier-knight-f.webp  La Pucelle d'Orléans — Gilles Rousselet, 1647. The Metropolitan Museum of Art, Open Access (CC0). https://www.metmuseum.org/art/collection/search/391432
+tier-hero-f.webp  Diana the huntress acompanied by her dogs standing in a niche — Giulio Bonasone, 16th century. The Metropolitan Museum of Art, Open Access (CC0). https://www.metmuseum.org/art/collection/search/392829
+tier-legend-f.webp  Sémiramis — Gilles Rousselet, ca. 1639–40. The Metropolitan Museum of Art, Open Access (CC0). https://www.metmuseum.org/art/collection/search/391438
+tier-demigod-f.webp  Winged Victory holding a trophy of arms in her right hand and a shield in her left — Cherubino Alberti (Zaccaria Mattia), 17th century. The Metropolitan Museum of Art, Open Access (CC0). https://www.metmuseum.org/art/collection/search/652084
+tier-immortal-f.webp  Britannia — Francesco Bartolozzi, 1775. The Metropolitan Museum of Art, Open Access (CC0). https://www.metmuseum.org/art/collection/search/377242
+rank-E-f.webp  L'art de la lithographie: Head of an Amazon — Alois Senefelder (German, 1771–1834), 1819. The Cleveland Museum of Art, Open Access (CC0). https://clevelandart.org/art/136817
+rank-D-f.webp  Diana (Diana Triuia in aedibus), from "Speculum Romanae Magnificentiae" — Anonymous, 16th century. The Metropolitan Museum of Art, Open Access (CC0). https://www.metmuseum.org/art/collection/search/403001
+rank-C-f.webp  The Knowledge of God and the Seven Cardinal Virtues:  Prudence - Prudencia — Hans Sebald Beham (German, 1500–1550), c. 1539. The Cleveland Museum of Art, Open Access (CC0). https://clevelandart.org/art/127830
+rank-B-f.webp  Drawing after the "Juno Cesi" — Anonymous, French, 18th century, 18th century. The Metropolitan Museum of Art, Open Access (CC0). https://www.metmuseum.org/art/collection/search/357055
+rank-A-f.webp  Bust of Bellona — Giulio Bonasone, ca. 1531–76. The Metropolitan Museum of Art, Open Access (CC0). https://www.metmuseum.org/art/collection/search/392800
+rank-S-f.webp  Two Warriors, One with a Winged Genie on His Helmet — School of Tommaso Finiguerra, 1475/1500. The Art Institute of Chicago, public domain (CC0). https://www.artic.edu/artworks/4220
+rank-N-f.webp  Sculpted head of Juno — Giulio Bonasone, ca. 1531–76. The Metropolitan Museum of Art, Open Access (CC0). https://www.metmuseum.org/art/collection/search/395427
+plan-fb-f.webp  Plate 19: Minerva at Envy's Cave (Pallas Invidiam in Aglaurum incitat), from Ovid's 'Metamorphoses' — Antonio Tempesta, 1606. The Metropolitan Museum of Art, Open Access (CC0). https://www.metmuseum.org/art/collection/search/401137
+plan-ul-f.webp  Bust of Minerva — Louis Léopold Boilly, ca. 1798. The Metropolitan Museum of Art, Open Access (CC0). https://www.metmuseum.org/art/collection/search/387526
+plan-ppl-f.webp  Pallas, from 'Game of Mythology' (Jeu de la Mythologie) — Stefano della Bella, 1644. The Metropolitan Museum of Art, Open Access (CC0). https://www.metmuseum.org/art/collection/search/376722
+plan-hyb-f.webp  The Sorcerer Atlante Abducting Pinabello's Lady (Ariosto, Orlando Furioso, canto II, 38) — Nicolas Poussin, ca. 1635–38. The Metropolitan Museum of Art, Open Access (CC0). https://www.metmuseum.org/art/collection/search/339655

@@ -24,6 +24,8 @@ const RANK_TITLES = { E: 'Awakened Hunter', D: 'Disciplined Hunter', C: 'Proven 
 const ACH_TITLES = [
   ['awakened', 'Awakened'], ['honest', 'Honest Hunter'], ['iron', 'Iron Will'], ['checkin', 'Reporter'], ['protein', 'Protein Hunter'],
   ['chronicler', 'Chronicler'], ['quarter', 'First Gate'], ['halfway', 'Halfway Gate'], ['unbreakable', 'Unbreakable'], ['goal', 'Gatebreaker'], ['centurion', 'Centurion'],
+  // 1.11 training titles
+  ['firstrep', 'First Rep'], ['regular', 'Gym Regular'], ['records', 'Record Breaker'], ['routine', 'Unbroken Routine'], ['heroic', 'Heroic'], ['legendary', 'Living Legend'],
 ];
 // titles earned by level (1.7): fantasy ranks for long-term players
 const LV_TITLES = [['gatewalker', 'Gatewalker', 12], ['runeseeker', 'Rune Seeker', 26], ['dragonrider', 'Dragon Rider', 45], ['mythic', 'Mythic Hunter', 55], ['ascendant', 'Ascendant', 60]];

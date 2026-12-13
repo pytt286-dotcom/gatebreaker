@@ -3,6 +3,8 @@
 // overview and the per-client tracking plan ("basis").
 // ============================================================================
 import * as C from './calc.js';
+import * as T from './train.js';
+import { avatar, avatarSheet } from './avatar.js';
 import { CONFIG } from './config.js';
 import { S, rerender, derive } from './state.js';
 import { I, esc, fmtN, fmtKg, signed, fmtDate, ago, toast, sheet, confirmBox, rankBadge, $, $$ } from './ui.js';
@@ -68,10 +70,12 @@ function rosterItem(r) {
   if (d.j.streak >= 3) flags.push(`<span class="flag green">${esc(t('{n}-day streak', { n: d.j.streak }))}</span>`);
   const lastAct = r.st.client && r.st.client.lastActive;
   const pct = Math.min(100, d.bud.pctUsed);
-  return `<button class="cl" data-act="open-client" data-id="${esc(cl.id)}">${rankBadge(d.j.rank.id, 'sm')}
+  const tl = T.rosterTrainLine(r.st.client && r.st.client.wk);
+  return `<button class="cl" data-act="open-client" data-id="${esc(cl.id)}"><span class="avrk">${avatar(cl.id, cl.name, cl.av, 42)}${rankBadge(d.j.rank.id, 'xs')}</span>
     <span class="t"><b>${esc(cl.name || t('Client'))}</b>
     <small>${esc(t('{a} / {b} kcal today · Lv {lv} · last seen {ago}', { a: fmtN(d.bud.used), b: fmtN(d.ep.target), lv: d.j.level, ago: ago(lastAct) }))}</small>
     <span class="meter ${d.bud.level === 'over' ? 'red' : pct >= 80 ? 'amber' : ''}"><i style="width:${pct.toFixed(1)}%"></i></span>
+    ${tl ? `<small class="trl">${I.dumbbell}${esc(tl)}</small>` : ''}
     ${flags.length ? `<span class="row" style="gap:6px">${flags.join('')}</span>` : ''}</span></button>`;
 }
 function inviteCard(first) {
@@ -84,6 +88,7 @@ function inviteCard(first) {
     ${S.store.mode === 'demo' ? `<p class="hint" style="margin:8px 0 0">${esc(t('In demo mode, new clients are added from the Switch user screen.'))}</p>` : ''}</section>`;
 }
 INPUTS.rosterQ = (el) => { S.ui.q = el.value; rerender(); };
+ACTIONS['coach-av'] = () => avatarSheet('coach', (S.coachCard && S.coachCard.name) || '', S.coachCard && S.coachCard.av);
 ACTIONS['toggle-archived'] = () => { S.ui.showArchived = !S.ui.showArchived; rerender(); };
 ACTIONS['open-client'] = (el) => { location.hash = `c/${el.dataset.id}/overview`; };
 ACTIONS['copy-invite'] = async () => {
@@ -109,7 +114,7 @@ export function inboxView() {
   <button class="btn primary block" data-act="broadcast">${I.megaphone} ${esc(t('Message all clients'))}</button>
   <div class="stack">${rows.map((r) => {
     const ch = r.st.chat;
-    return `<button class="cl" data-act="open-chat" data-id="${esc(r.cl.id)}">${rankBadge(r.d ? r.d.j.rank.id : 'E', 'sm')}
+    return `<button class="cl" data-act="open-chat" data-id="${esc(r.cl.id)}"><span class="avrk">${avatar(r.cl.id, r.cl.name, r.cl.av, 42)}${rankBadge(r.d ? r.d.j.rank.id : 'E', 'xs')}</span>
       <span class="t"><b>${esc(r.cl.name || t('Client'))}</b><small style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block">${ch ? `${ch.lastFrom === 'coach' ? esc(t('You:')) + ' ' : ''}${esc(ch.lastText === 'Photo' ? t('Photo') : ch.lastText || '')}` : esc(t('No messages yet'))}</small></span>
       <span style="display:grid;justify-items:end;gap:4px"><small class="dim nowrap">${ch ? esc(ago(ch.lastAt)) : ''}</small>${r.unread ? `<span class="badge">${esc(t('new'))}</span>` : ''}</span></button>`;
   }).join('') || `<div class="empty">${esc(t('No clients yet.'))}</div>`}</div>`;
@@ -148,6 +153,7 @@ export function settingsView() {
   const card = S.coachCard || {}, st = S.coach.settings || {};
   return `
   <section class="win"><div class="win-h"><span class="tag">${esc(t('Coach'))}</span></div><div class="stack">
+    <button class="avedit" data-act="coach-av" aria-label="${esc(t('Change your profile picture'))}">${avatar('coach', card.name, card.av, 64)}<span class="grow"><b>${esc(t('Profile picture'))}</b><small>${esc(card.av ? t('Tap to change or remove') : t('Optional. Clients see it in chat and on their Coach tab.'))}</small></span>${I.camera}</button>
     <label class="f"><span>${esc(t('Your name (clients see this)'))}</span><input class="in" id="cs-name" data-keep maxlength="40" value="${esc(card.name || '')}"></label>
     <label class="f"><span>${esc(t('Gym / business'))}</span><input class="in" id="cs-gym" data-keep maxlength="60" value="${esc(card.gym || '')}"></label>
     <button class="btn primary" data-act="save-coach">${esc(t('Save'))}</button></div></section>
@@ -221,20 +227,21 @@ ACTIONS['coach-setup'] = async () => {
 // ---------------------------------------------------------------------------
 // One client (coach view)
 // ---------------------------------------------------------------------------
-const TABS = [['overview', N_('Overview'), 'user'], ['food', N_('Food'), 'food'], ['progress', N_('Progress'), 'chart'], ['chat', N_('Chat'), 'chat'], ['notes', N_('Notes'), 'notes'], ['plan', N_('Plan'), 'gear']];
+const TABS = [['overview', N_('Overview'), 'user'], ['food', N_('Food'), 'food'], ['train', N_('Train'), 'dumbbell'], ['progress', N_('Progress'), 'chart'], ['chat', N_('Chat'), 'chat'], ['notes', N_('Notes'), 'notes'], ['plan', N_('Plan'), 'gear']];
 export function clientTabs(uid, tab, ch) {
   const unread = ch ? unreadFor(ch) : 0;
+  if (tab === 'workout') tab = 'train';
   return `<nav class="tabs" aria-label="${esc(t('Client sections'))}">${TABS.map(([id, l, ic]) => `<a href="#c/${esc(uid)}/${id}" class="${tab === id ? 'on' : ''}" ${tab === id ? 'aria-current="page"' : ''}>${I[ic]}<span>${esc(t(l))}</span>${id === 'chat' && unread ? `<span class="badge">${unread}</span>` : ''}</a>`).join('')}</nav>`;
 }
 export function clientHeader(ch) {
   const p = ch.profile;
-  const d = p && ch.loaded.summary && ch.loaded.plan && ch.loaded.progress ? derive(ch) : null;
+  const d = p && ch.loaded.summary && ch.loaded.plan && ch.loaded.progress && ch.loaded.workouts ? derive(ch) : null;
   const st = ch.status.client || {};
   return topbar({
     title: p ? p.name || t('Client') : t('Client'),
     sub: d ? esc(t('{rank} · Lv {lv} · last seen {ago}', { rank: t(d.j.rank.name), lv: d.j.level, ago: ago(st.lastActive) })) : '',
     left: `<a class="iconbtn" href="#clients" aria-label="${esc(t('Back to clients'))}">${I.back}</a>`,
-    right: d ? rankBadge(d.j.rank.id, 'sm') : '',
+    right: p ? `<span class="avrk">${avatar(ch.uid, p.name, p.av, 40)}${d ? rankBadge(d.j.rank.id, 'xs') : ''}</span>` : '',
   });
 }
 export function clientTabView(ch, tab) {
@@ -244,11 +251,12 @@ export function clientTabView(ch, tab) {
   if (tab === 'chat') return chatView(ch);
   if (tab === 'notes') return notesView(ch);
   if (tab === 'plan') return planView(ch);
+  if (tab === 'train') return T.trainView(ch);
   return overviewView(ch);
 }
 
 function overviewView(ch) {
-  if (!(ch.loaded.profile && ch.loaded.plan && ch.loaded.summary && ch.loaded.progress)) return `<div class="empty">${esc(t('Loading…'))}</div>`;
+  if (!(ch.loaded.profile && ch.loaded.plan && ch.loaded.summary && ch.loaded.progress && ch.loaded.workouts)) return `<div class="empty">${esc(t('Loading…'))}</div>`;
   const d = derive(ch), p = d.p, ep = d.ep, j = d.j;
   const pr = d.pr;
   const pend = Object.entries(d.days).filter(([k, r]) => r && r.w && k >= C.addDays(S.today, -30)).sort((x, y) => (x[0] < y[0] ? 1 : -1));
@@ -259,6 +267,7 @@ function overviewView(ch) {
     ${gauge(d.bud, { small: true })}
     <div class="kpis"><div><b class="num">${fmtN(d.bud.used)}</b><span>${esc(t('Eaten'))}</span></div><div><b class="num">${fmtN(ep.target)}</b><span>${esc(t('Daily limit'))}</span></div><div><b class="num">${d.today.n || 0}</b><span>${esc(t('Foods logged'))}</span></div></div>
     ${macroRow(d.today, ep)}</section>
+  ${T.overviewTrainCard(ch)}
   ${pend.length ? `<section class="win warn" aria-label="${esc(t('Waiting for your estimate'))}"><div class="win-h"><span class="tag">${esc(t('Estimate'))}</span></div>
     <p style="margin:0 0 10px">${esc(t('{name} logged food without calories and asked you to estimate.', { name: p.name || t('This client') }))}</p>
     <div class="chips">${pend.map(([k, r]) => `<button class="chip" data-act="coach-food-day" data-d="${esc(k)}">${esc(fmtDate(k, { rel: true, dow: true }))} · ${esc(tn(r.w, '{n} food', '{n} foods'))}</button>`).join('')}</div></section>` : ''}
@@ -335,6 +344,9 @@ function planView(ch) {
     <p class="hint" style="margin:-4px 0 0">${esc(macroHint(d, pl))}</p>
     <label class="f"><span>${esc(d ? t('Fibre target per day (blank = automatic, {n} g; 0 = no fibre target)', { n: C.fibreTarget(C.energyPlan(d.p, { ...pl, fibreG: null }, d.weight, S.today).target, {}) }) : t('Fibre target per day (blank = automatic; 0 = no fibre target)'))}</span><span class="unit" data-u="g"><input class="in" type="number" inputmode="numeric" min="0" max="80" data-ch="plan-top" data-f="fibreG" value="${esc(pl.fibreG ?? '')}" placeholder="${esc(t('Auto'))}"></span></label>
     <p class="hint" style="margin:-4px 0 0">${esc(t('Automatic = 14 g per 1,000 kcal of their daily limit, at least 25 g and at most 38 g (dietary guidelines). Raise fibre slowly with plenty of water; a sudden jump causes bloating.'))}</p>
+    <div class="grid2"><label class="f"><span>${esc(t('Sodium limit per day (blank = 2,000 mg)'))}</span><span class="unit" data-u="mg"><input class="in" type="number" inputmode="numeric" min="500" max="5000" step="50" data-ch="plan-top" data-f="naMax" value="${esc(pl.naMax ?? '')}" placeholder="2000"></span></label>
+    <label class="f"><span>${esc(t('Sugar limit per day (blank = automatic, {n} g)', { n: d ? C.microTargets(C.energyPlan(d.p, pl, d.weight, S.today).target, {}).sg.max : '–' }))}</span><span class="unit" data-u="g"><input class="in" type="number" inputmode="numeric" min="10" max="200" data-ch="plan-top" data-f="sgMax" value="${esc(pl.sgMax ?? '')}"></span></label></div>
+    <p class="hint" style="margin:-4px 0 0">${esc(t('Shown quietly under "More nutrients" in their Food log (no alerts, no XP). Lower sodium for clients with high blood pressure, as their doctor advises.'))}</p>
     <div class="grid2"><label class="f"><span>${esc(t('Day counts as cleared from'))}</span><span class="unit" data-u="%"><input class="in" type="number" min="50" max="100" data-ch="plan-top" data-f="clearLow" data-pct="1" value="${Math.round((pl.clearLow ?? C.DEFAULT_CLEAR.low) * 100)}"></span></label>
     <label class="f"><span>${esc(t('…to (% of daily limit)'))}</span><span class="unit" data-u="%"><input class="in" type="number" min="100" max="130" data-ch="plan-top" data-f="clearHigh" data-pct="1" value="${Math.round((pl.clearHigh ?? C.DEFAULT_CLEAR.high) * 100)}"></span></label></div>
     <p class="hint" style="margin:-4px 0 0">${esc(t('A day is "cleared" (earns XP and streak) when intake is inside this % of the daily limit.'))}</p></div></section>
@@ -402,6 +414,8 @@ ACTIONS['plan-save'] = async () => {
   if (out.proteinPerKg !== undefined && !(out.proteinPerKg >= 0.8 && out.proteinPerKg <= 3.5)) return toast(t('Protein must be 0.8–3.5 g/kg.'), true);
   if (out.fatPct !== undefined && !(out.fatPct >= 0.15 && out.fatPct <= 0.45)) return toast(t('Fat must be 15–45% of the daily limit.'), true);
   if (out.fibreG !== undefined && !(out.fibreG === 0 || (out.fibreG >= 10 && out.fibreG <= 80))) return toast(t('Fibre must be 10–80 g, 0 for no target, or blank for automatic.'), true);
+  if (out.naMax !== undefined && !(out.naMax >= 500 && out.naMax <= 5000)) return toast(t('Sodium limit must be 500–5000 mg, or blank.'), true);
+  if (out.sgMax !== undefined && !(out.sgMax >= 10 && out.sgMax <= 200)) return toast(t('Sugar limit must be 10–200 g, or blank.'), true);
   for (const m of out.metrics || []) { if (m.freq === 'everyN' && !(m.n >= 1 && m.n <= 60)) return toast(t('{metric}: every 1–60 days.', { metric: mLabel(m) }), true); if (m.freq === 'monthly' && !(m.dom >= 1 && m.dom <= 28)) return toast(t('{metric}: day 1–28.', { metric: mLabel(m) }), true); }
   if (!C.isValidKey(out.anchor)) out.anchor = (ch.profile && ch.profile.startDate) || S.today;
   out.updatedAt = Date.now();

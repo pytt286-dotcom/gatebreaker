@@ -348,6 +348,13 @@ export const TITLES = [
   { id: 'unbreakable', name: 'Unbreakable', desc: 'Clear 30 days in a row', test: (s) => s.best >= 30 },
   { id: 'goal', name: 'Gatebreaker', desc: 'Reach your goal', test: (s) => (s.goalBest ?? 0) >= 1 },
   { id: 'centurion', name: 'Centurion', desc: 'Clear 100 days', test: (s) => s.cleared >= 100 },
+  // 1.11 training titles (s.w* come from strength.trainStats)
+  { id: 'firstrep', name: 'First Rep', desc: 'Finish your first workout', test: (s) => (s.wN || 0) >= 1 },
+  { id: 'regular', name: 'Gym Regular', desc: 'Finish 12 workouts', test: (s) => (s.wN || 0) >= 12 },
+  { id: 'records', name: 'Record Breaker', desc: 'Set 10 personal records', test: (s) => (s.wPr || 0) >= 10 },
+  { id: 'routine', name: 'Unbroken Routine', desc: 'Hit your weekly training goal 4 weeks in a row', test: (s) => (s.wBest || 0) >= 4 },
+  { id: 'heroic', name: 'Heroic', desc: 'Reach Hero in any muscle', test: (s) => (s.wTop || 0) >= 3 },
+  { id: 'legendary', name: 'Living Legend', desc: 'Reach Legend in any muscle', test: (s) => (s.wTop || 0) >= 4 },
 ];
 
 /** Count check-in periods that were completed (one per period per metric). */
@@ -366,7 +373,7 @@ export function countCheckins(plan, anchor, items, today) {
  * Full journey stats: streaks, XP, level, rank, titles. Everything is derived
  * from stored logs, so nothing can drift out of sync after an update.
  */
-export function journey(profile, plan, days, items, today, ep) {
+export function journey(profile, plan, days, items, today, ep, tr = null) {
   const p = profile || {};
   const start = isValidKey(p.startDate) ? p.startDate : today;
   let cleared = 0, logged = 0, streak = 0, best = 0, xp = 0, totalEntries = 0, proteinDays = 0;
@@ -397,7 +404,10 @@ export function journey(profile, plan, days, items, today, ep) {
   }
   const goalNow = goalProgress(p, weightOn(p, items, today));
   for (const [m, bonus] of [[0.25, 250], [0.5, 500], [0.75, 750], [1, 1500]]) if ((goalBest ?? 0) >= m) xp += bonus;
-  const s = { cleared, logged, best, streak, goalBest, totalEntries, checkins, proteinDays };
+  // 1.11: training adds to the same level (workouts, records, weekly goals, muscle rank steps); the Hunter rank stays food-only
+  const foodXp = xp;
+  if (tr) xp += Math.max(0, Number(tr.xp) || 0);
+  const s = { cleared, logged, best, streak, goalBest, totalEntries, checkins, proteinDays, wN: tr ? tr.n || 0 : 0, wPr: tr ? tr.prs || 0 : 0, wBest: tr ? tr.bestStreak || 0 : 0, wTop: tr ? tr.top || 0 : 0 };
   let ri = 0;
   for (let i = 0; i < RANKS.length; i++) if (meets(RANKS[i].need, s)) ri = i; else break;
   const next = RANKS[ri + 1] || null;
@@ -407,7 +417,7 @@ export function journey(profile, plan, days, items, today, ep) {
     return { key: k, need: v, have, done: have >= v - 1e-9, label };
   }) : [];
   const titles = TITLES.map((tt) => ({ ...tt, unlocked: !!tt.test(s) }));
-  return { ...s, goalNow, xp, ...levelFromXp(xp), rank: RANKS[ri], rankIndex: ri, next, req, titles };
+  return { ...s, goalNow, xp, foodXp, trainXp: xp - foodXp, ...levelFromXp(xp), rank: RANKS[ri], rankIndex: ri, next, req, titles };
 }
 
 /**
@@ -416,20 +426,42 @@ export function journey(profile, plan, days, items, today, ep) {
  * (they count 0 kcal until the coach fills them in).
  */
 export function dayTotals(entries) {
-  let k = 0, p = 0, c = 0, f = 0, fb = 0, n = 0, w = 0;
+  let k = 0, p = 0, c = 0, f = 0, fb = 0, n = 0, w = 0, sg = 0, na = 0, po = 0, sf = 0, cl = 0;
   for (const e of Object.values(entries || {})) {
     if (!e) continue;
     if (e.est) w++;
     k += num(e.kcal) || 0; p += num(e.p) || 0; c += num(e.c) || 0; f += num(e.f) || 0; fb += num(e.fb) || 0; n++;
+    // 1.11 smaller nutrients (sugar g, sodium mg, potassium mg, saturated fat g, cholesterol mg)
+    sg += num(e.sg) || 0; na += num(e.na) || 0; po += num(e.po) || 0; sf += num(e.sf) || 0; cl += num(e.cl) || 0;
   }
-  return { k: Math.round(k), p: round(p, 1), c: round(c, 1), f: round(f, 1), fb: round(fb, 1), n, w };
+  return { k: Math.round(k), p: round(p, 1), c: round(c, 1), f: round(f, 1), fb: round(fb, 1), n, w, sg: round(sg, 1), na: Math.round(na), po: Math.round(po), sf: round(sf, 1), cl: Math.round(cl) };
+}
+
+/**
+ * Limits and targets for the smaller nutrients (1.11). Shown quietly under "More nutrients";
+ * no XP and no alerts. Sugar (all kinds, as on labels): 13% of the daily limit, the share in the
+ * Thai GDA label (65 g at 2,000 kcal). Sodium: 2,000 mg (WHO; Thai GDA). Saturated fat: under
+ * 10% of calories (WHO). Cholesterol: 300 mg, the daily value on Thai labels. Potassium: at
+ * least 3,510 mg (WHO). The coach can set the sodium and sugar limits per client (plan.naMax, plan.sgMax).
+ */
+export function microTargets(target, plan) {
+  const t = num(target) || 2000;
+  return {
+    sg: { max: num(plan && plan.sgMax) || Math.round((t * 0.13) / 4) },
+    na: { max: num(plan && plan.naMax) || 2000 },
+    po: { min: 3510 },
+    sf: { max: Math.round((t * 0.1) / 9) },
+    cl: { max: 300 },
+  };
 }
 
 /** Calories and macros for an amount of a food given per-100 g values. */
 export function scaleFood(per100, grams) {
   const g = num(grams) || 0;
   const s = (v) => (num(v) === null ? null : round((num(v) * g) / 100, 1));
-  return { kcal: num(per100.kcal100) === null ? null : Math.round((num(per100.kcal100) * g) / 100), p: s(per100.p100), c: s(per100.c100), f: s(per100.f100), fb: s(per100.fb100) };
+  const i = (v) => (num(v) === null ? null : Math.round((num(v) * g) / 100));
+  return { kcal: num(per100.kcal100) === null ? null : Math.round((num(per100.kcal100) * g) / 100), p: s(per100.p100), c: s(per100.c100), f: s(per100.f100), fb: s(per100.fb100),
+    sg: s(per100.sg100), na: i(per100.na100), po: i(per100.po100), sf: s(per100.sf100), cl: i(per100.cl100) };
 }
 
 export function mealFor(date = new Date()) {

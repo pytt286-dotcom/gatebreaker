@@ -47,6 +47,15 @@ export const I = {
   search: P('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'),
   down: P('<path d="M6 9l6 6 6-6"/>', 'stroke-width="2.4"'),
   expand: P('<path d="M4 10V4h6M20 14v6h-6M4 4l6 6M20 20l-6-6"/>'),
+  // 1.11 training
+  dumbbell: P('<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>', 'stroke-width="2.2"'),
+  timer: P('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>'),
+  trophy: P('<path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 17h6v4H9z"/>'),
+  swap: P('<path d="M7 7h12l-3-3M17 17H5l3 3"/>'),
+  dots: P('<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>', 'fill="currentColor"'),
+  flame: P('<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.4 1.2-3.8 2.4-4.9.2 1.6 1 2.6 2 3.1C10.8 8.6 11.5 5.6 12 3z"/>'),
+  minus: P('<path d="M5 12h14"/>', 'stroke-width="2.4"'),
+  up: P('<path d="M6 15l6-6 6 6"/>', 'stroke-width="2.4"'),
   note: P('<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 14l2 2 4-4"/>'),
 };
 

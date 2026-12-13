@@ -271,7 +271,7 @@ ok(await coach.locator('#dc-go').isDisabled(), 'delete needs the name typed');
 await coach.fill('#dc-n', 'ton'); await wait(coach, 100);
 await coach.click('#dc-go'); await wait(coach, 1200);
 ok(!(await txt(coach)).includes('Show archived'), 'deleted client is gone from roster');
-const left = await coach.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('pt-demo-db-v4'))).filter((k) => k.includes('/ton') || k.endsWith('/ton')).length);
+const left = await coach.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('pt-demo-db-v5'))).filter((k) => k.includes('/ton') || k.endsWith('/ton')).length);
 ok(left === 0, `no data left for deleted client (${left} docs)`);
 
 
@@ -559,7 +559,7 @@ await fp.click('[data-x]'); await wait(fp, 200);
 await fp.click('[data-act=add-food][data-meal=snack]'); await wait(fp, 400);
 await fp.fill('#fs-name', 'Mystery shake'); await fp.fill('#fs-k', '150'); await fp.fill('#fs-p', '20'); await fp.click('#fs-save'); await wait(fp, 600);
 ok(/Fibre is missing on \d+ food/.test(await txt(fp)), 'day warns when foods have macros but no fibre');
-const sumFb = await fp.evaluate(() => { const db = JSON.parse(localStorage.getItem('pt-demo-db-v4')); const t = new Date(); const k = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; return (db[`clients/ton/summary/${k.slice(0, 4)}`].days[k] || {}).fb; });
+const sumFb = await fp.evaluate(() => { const db = JSON.parse(localStorage.getItem('pt-demo-db-v5')); const t = new Date(); const k = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; return (db[`clients/ton/summary/${k.slice(0, 4)}`].days[k] || {}).fb; });
 ok(Math.abs(sumFb - (fb0 + 14.5)) < 0.11, `fibre saved in the daily summary (${sumFb} g)`);
 await fp.goto(B + '#me'); await wait(fp, 400);
 ok(new RegExp(`Fibre target\\s*at least ${wantFb} g`).test(await txt(fp)), 'Profile shows the fibre target');
@@ -657,14 +657,14 @@ const lnDash = await fp.locator('section[aria-label=Forecast] .legend i.ln.dash'
 ok(lnDash === 'dashed', 'legend draws "If 100% on track" dashed, like the chart');
 ok(!/Until/.test(FC.chips), 'no separate "Until goal weight" chip any more');
 // goal date already passed: weigh-ins after it must still show
-await dbEdit(fp, ([gd]) => { const db = JSON.parse(localStorage.getItem('pt-demo-db-v4')); db['clients/mint'].goalDate = gd; localStorage.setItem('pt-demo-db-v4', JSON.stringify(db)); }, [addD(todayK, -12)]);
+await dbEdit(fp, ([gd]) => { const db = JSON.parse(localStorage.getItem('pt-demo-db-v5')); db['clients/mint'].goalDate = gd; localStorage.setItem('pt-demo-db-v5', JSON.stringify(db)); }, [addD(todayK, -12)]);
 FC = await openForecast('mint');
-const wDots = await fp.evaluate(() => { const db = JSON.parse(localStorage.getItem('pt-demo-db-v4')); let n = new Set(); for (const [k, v] of Object.entries(db)) if (k.startsWith('clients/mint/progress/')) for (const it of Object.values(v.items)) if (it.m === 'weight') n.add(it.d); return n.size; });
+const wDots = await fp.evaluate(() => { const db = JSON.parse(localStorage.getItem('pt-demo-db-v5')); let n = new Set(); for (const [k, v] of Object.entries(db)) if (k.startsWith('clients/mint/progress/')) for (const it of Object.values(v.items)) if (it.m === 'weight') n.add(it.d); return n.size; });
 const drawnDots = await fp.locator('[data-chart=forecast] svg circle[r="4"]').count();
 ok(drawnDots >= wDots, `after the goal date, every weigh-in is still drawn (${drawnDots} dots, ${wDots} weigh-in days)`);
 ok(/today|reach/.test(FC.note), `whole journey runs at least to today (${FC.note.replace(/\s+/g, ' ')})`);
 // forecast restarted: earlier weigh-ins stay in the whole journey, with a "new start" mark
-await dbEdit(fp, ([sd, gd]) => { const db = JSON.parse(localStorage.getItem('pt-demo-db-v4')); const p = db['clients/mint']; p.startDate = sd; p.startWeight = 64; p.goalDate = gd; localStorage.setItem('pt-demo-db-v4', JSON.stringify(db)); }, [addD(todayK, -5), addD(todayK, 60)]);
+await dbEdit(fp, ([sd, gd]) => { const db = JSON.parse(localStorage.getItem('pt-demo-db-v5')); const p = db['clients/mint']; p.startDate = sd; p.startWeight = 64; p.goalDate = gd; localStorage.setItem('pt-demo-db-v5', JSON.stringify(db)); }, [addD(todayK, -5), addD(todayK, 60)]);
 FC = await openForecast('mint');
 ok(/From your first weigh-in/.test(FC.note) && /new start/.test(FC.svg), 'after "Restart my forecast", the whole journey still starts at the first weigh-in and marks the new start');
 ok(/Start to goal date/.test(FC.chips), '"Start to goal date" chip appears when it differs from the whole journey');
@@ -741,7 +741,7 @@ await qp.goto(B); await qp.evaluate(() => localStorage.clear()); await qp.reload
 await qp.click('[data-act=demo-login][data-id=ton]'); await wait(qp, 800);
 await clearAlerts(qp);
 const tabsTxt = (await qp.locator('nav.nav a').allInnerTexts()).map((t) => t.replace(/\d+/g, '').trim());
-ok(tabsTxt.join('|') === 'Status|Food|Progress|Coach|Profile', `client has 5 clear tabs (${tabsTxt.join(', ')})`);
+ok(tabsTxt.join('|') === 'Status|Food|Train|Progress|Coach|Profile', `client has 6 clear tabs (${tabsTxt.join(', ')})`);
 ok(await qp.locator('.topbar a[aria-label="Profile and settings"]').count() === 0, 'no hidden profile icon in headers any more');
 await qp.click('nav.nav a[href="#chat"]'); await wait(qp, 500);
 ok(await qp.locator('.topbar .subnav a.on', { hasText: 'Chat' }).count() === 1, 'Coach tab opens Chat, with a Chat | Notes switch in the header');
@@ -781,7 +781,7 @@ await qc.goto(B); await qc.click('[data-act=demo-switch]').catch(() => {}); awai
 await qc.click('[data-act=demo-login][data-id=coach]'); await wait(qc, 700);
 await qc.goto(B + '#c/ton/plan'); await wait(qc, 700);
 const tabsFit = await qc.evaluate(() => [...document.querySelectorAll('.tabs a')].every((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }));
-ok(tabsFit && await qc.locator('.tabs a').count() === 6, 'coach sees all 6 client tabs (Plan no longer hidden)');
+ok(tabsFit && await qc.locator('.tabs a').count() === 7, 'coach sees all 7 client tabs (Train added in 1.11), none cut off');
 ok(await qc.locator('.tabs a.on', { hasText: 'Plan' }).count() === 1, 'current client tab is marked');
 const sbBg = await qc.locator('.savebar').evaluate((e) => getComputedStyle(e).backgroundColor);
 ok(!/rgba\(.*, 0(\.\d+)?\)$/.test(sbBg), `Save plan bar is solid (${sbBg})`);
@@ -799,7 +799,7 @@ await rp.click('[data-act=demo-login][data-id=ton]'); await wait(rp, 1500);
 const alertTxt = await rp.locator('.sysalert').allInnerTexts();
 ok(alertTxt.some((t) => /looks?/.test(t) && /Appearance/.test(t)), 'existing client gets one "Reward" message about the looks already earned');
 await clearAlerts(rp);
-const gotN = await rp.evaluate(() => (JSON.parse(localStorage.getItem('pt-demo-db-v4'))['clients/ton'].look || {}).got.length);
+const gotN = await rp.evaluate(() => (JSON.parse(localStorage.getItem('pt-demo-db-v5'))['clients/ton'].look || {}).got.length);
 ok(gotN >= 10, `looks earned so far are saved on the profile (${gotN})`);
 ok(new RegExp(`Profile\\s*${gotN}`).test(await rp.locator('nav.nav').innerText()), 'Profile tab shows how many new looks there are');
 await rp.goto(B + '#me'); await wait(rp, 400);
@@ -853,14 +853,14 @@ ok(/Trying on/.test(await rp.locator('.trybar').innerText()) && await rp.locator
 await slot('bg'); await pick('bg:void'); ok((await html('data-bg')) === 'void', 'trying on a locked background shows it everywhere for now');
 await rp.goto(B + '#home'); await wait(rp, 400);
 ok((await html('data-bg')) === 'stars' && await rp.locator('.gauge.rg-segments').count() === 1, 'leaving Appearance takes the try-on off');
-const savedLook = await rp.evaluate(() => JSON.parse(localStorage.getItem('pt-demo-db-v4'))['clients/ton'].look.eq);
+const savedLook = await rp.evaluate(() => JSON.parse(localStorage.getItem('pt-demo-db-v5'))['clients/ton'].look.eq);
 ok(savedLook.bg === 'stars' && savedLook.ring === 'segments', 'a try-on is never saved');
 // rank screen points to the rewards
 await rp.goto(B + '#rank'); await wait(rp, 400);
 { const rw = await rp.locator('section', { hasText: 'Open Appearance' }).last().innerText();
   ok(/REWARDS/i.test(rw) && /Reach Lv \d+/.test(rw) && !/\b100%/.test(rw), 'Rank screen shows the next rewards (never "100%" while still locked)'); }
 // a new unlock later: toast
-await rp.evaluate(() => { const db = JSON.parse(localStorage.getItem('pt-demo-db-v4')); db['clients/ton'].look.got = db['clients/ton'].look.got.filter((id) => id !== 'emblem:shield' && id !== 'ring:thick'); localStorage.setItem('pt-demo-db-v4', JSON.stringify(db)); });
+await rp.evaluate(() => { const db = JSON.parse(localStorage.getItem('pt-demo-db-v5')); db['clients/ton'].look.got = db['clients/ton'].look.got.filter((id) => id !== 'emblem:shield' && id !== 'ring:thick'); localStorage.setItem('pt-demo-db-v5', JSON.stringify(db)); });
 await rp.goto(B + '#home'); await rp.reload(); await wait(rp, 1500);
 ok(/New look unlocked/.test(await rp.locator('#toasts').innerText()), 'a newly earned look is announced');
 ok(await rp.locator('.topbar .rankb.em-shield').count() === 1, 'equipped look stays on while it is re-earned');
@@ -868,7 +868,7 @@ ok(await rp.locator('.topbar .rankb.em-shield').count() === 1, 'equipped look st
 await rp.goto(B + '#look'); await wait(rp, 400);
 await rp.click('[data-act=look-reset]'); await wait(rp, 300); await rp.click('[data-ok]'); await wait(rp, 500);
 ok((await html('data-theme')) === 'blue' && !(await html('data-bg')) && !(await html('data-frame')) && !(await html('data-fx')), 'Back to the default look: exactly the original app');
-const afterReset = await rp.evaluate(() => JSON.parse(localStorage.getItem('pt-demo-db-v4'))['clients/ton'].look.got.length);
+const afterReset = await rp.evaluate(() => JSON.parse(localStorage.getItem('pt-demo-db-v5'))['clients/ton'].look.got.length);
 ok(afterReset >= gotN, 'reset keeps everything unlocked');
 // reduced motion: no effect
 const rm = await browser.newContext({ ...devices['iPhone 13'], reducedMotion: 'reduce' });
@@ -929,7 +929,7 @@ const onVis = await sp2.evaluate(() => { const t = document.querySelector('.gext
 ok(onVis, 'the open good-to-know topic is scrolled into view (not back at the start)');
 ok(/GOOD TO KNOW/i.test(await sp2.locator('.gtier').innerText()), 'topic says whether it is essential or good to know');
 await sp2.goto(B + '#guide/carbs'); await wait(sp2, 400);
-const mode = await sp2.evaluate(() => JSON.parse(localStorage.getItem('pt-demo-db-v4'))['clients/ton'].mode || 'lose');
+const mode = await sp2.evaluate(() => JSON.parse(localStorage.getItem('pt-demo-db-v5'))['clients/ton'].mode || 'lose');
 ok(await sp2.locator(`.gseg button.on[data-g="${mode}"]`).count() === 1 && await sp2.locator('.gseg .gmine').count() === 1, 'goal picks open on the client\'s own goal, marked with a star');
 await sp2.click('.gseg [data-g=gain]'); await wait(sp2, 300);
 ok(/Best picks for building muscle/.test(await txt(sp2)) && /White jasmine rice/.test(await txt(sp2)), 'switching goal shows the bulking picks');
@@ -955,9 +955,9 @@ ok(await sp2.locator('header .gpill').count() === 1, 'the Guide button in the he
 // fantasy looks: give Ton everything, equip a full set
 await sp2.evaluate(async () => {
   const { ITEMS } = await import('./js/looks.js');
-  const db = JSON.parse(localStorage.getItem('pt-demo-db-v4')); const pr = db['clients/ton'];
+  const db = JSON.parse(localStorage.getItem('pt-demo-db-v5')); const pr = db['clients/ton'];
   pr.theme = 'celestial'; pr.look = { eq: { ring: 'wyrm', emblem: 'dragon', name: 'flourish', bg: 'circle', frame: 'dragon', bar: 'gilded', title: 'dragonrider', fx: 'dragon' }, got: ITEMS.map((i) => i.id) };
-  localStorage.setItem('pt-demo-db-v4', JSON.stringify(db));
+  localStorage.setItem('pt-demo-db-v5', JSON.stringify(db));
 });
 await sp2.goto(B + '#home'); await sp2.reload(); await wait(sp2, 1200); await clearAlerts(sp2);
 const H = (a) => sp2.evaluate((x) => document.documentElement.getAttribute(x), a);
@@ -1019,7 +1019,7 @@ console.log('T. English and Thai');
   ok(/[จอพศส]\.? ?\d{1,2} [ก-ฮ]+\.[ก-ฮ]+\./.test(s) || /\d{1,2} (ม\.ค|ก\.พ|มี\.ค|เม\.ย|พ\.ค|มิ\.ย|ก\.ค|ส\.ค|ก\.ย|ต\.ค|พ\.ย|ธ\.ค)\./.test(s), 'dates use Thai month names');
   ok(!leftovers(s).length, `no English left on Status (${leftovers(s).join(', ') || 'none'})`);
   const navT = await tp.locator('.nav a > span:not(.badge)').allInnerTexts();
-  ok(JSON.stringify(navT) === JSON.stringify(['สถานะ', 'อาหาร', 'พัฒนาการ', 'โค้ช', 'โปรไฟล์']), 'bottom tabs in Thai: ' + navT.join(' · '));
+  ok(JSON.stringify(navT) === JSON.stringify(['สถานะ', 'อาหาร', 'เทรน', 'พัฒนาการ', 'โค้ช', 'โปรไฟล์']), 'bottom tabs in Thai: ' + navT.join(' · '));
   ok(await tp.evaluate(() => [...document.querySelectorAll('.nav a > span:not(.badge)')].every((e) => e.scrollWidth <= e.clientWidth + 1 && e.getBoundingClientRect().height < 22)), 'tab names fit on one line');
   ok(await tp.evaluate(() => { const e = document.querySelector('.statgrid .kpis span'); return getComputedStyle(e).fontFamily.includes('IBM Plex Sans Thai Looped'); }), 'Thai body text uses the Thai font');
   ok(await tp.evaluate(() => document.fonts.check('16px "IBM Plex Sans Thai Looped"', 'กิน')), 'Thai font is loaded (self-hosted)');
@@ -1056,7 +1056,7 @@ console.log('T. English and Thai');
   s = await txt(tp); ok(/language · ภาษา/i.test(s) && s.includes('Daily burn (TDEE)') && await tp.evaluate(() => document.documentElement.lang) === 'en', 'back to English in one tap');
   await tp.click('.langsw.wide [data-l=th]'); await wait(tp, 500);
   ok((await txt(tp)).includes('เผาผลาญต่อวัน (TDEE)'), 'and to Thai again');
-  ok(await tp.evaluate(() => { const db = JSON.parse(localStorage.getItem('pt-demo-db-v4')); return db['clients/mint/meta/push'] && db['clients/mint/meta/push'].lang; }) === 'th', 'language saved for closed-app notifications');
+  ok(await tp.evaluate(() => { const db = JSON.parse(localStorage.getItem('pt-demo-db-v5')); return db['clients/mint/meta/push'] && db['clients/mint/meta/push'].lang; }) === 'th', 'language saved for closed-app notifications');
   // calorie alert in Thai
   await tp.goto(B + '#food'); await wait(tp, 400);
   await tp.click('[data-act=add-food][data-meal=dinner]'); await wait(tp, 300);

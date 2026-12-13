@@ -14,6 +14,10 @@ import { FOODS, searchFoods, foodName, thKey } from '../app/js/foods.js';
 import { TH_FOOD } from '../app/js/foods-th.js';
 import { TH } from '../app/js/lang/th.js';
 import { t, tn, useLang, addDict, lang } from '../app/js/i18n.js';
+import { EXERCISES, GROUPS, EQUIP } from '../app/js/exercises.js';
+import { TIERS } from '../app/js/strength.js';
+import * as PR from '../app/js/programs.js';
+import { MICROS } from '../app/js/foods-micro.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const JS = join(here, '../app/js');
@@ -75,6 +79,15 @@ for (const s of GUIDE) {
   for (const g of Object.values(s.goals || {})) { guideKeys.add(g.why); for (const it of [...(g.good || []), ...(g.easy || [])]) guideKeys.add(it); }
 }
 for (const k of guideKeys) keys.add(k);
+// 1.11 training catalogues: exercise names + how-to, muscle groups, equipment, tiers, plans, days, nutrients
+for (const e of EXERCISES) { keys.add(e.name); for (const h of e.how) keys.add(h); }
+for (const g of GROUPS) { keys.add('muscle: ' + g.name); keys.add(g.desc); } // muscle names use their own keys (train.js mt)
+for (const q of EQUIP) keys.add(q.name);
+for (const x of TIERS) keys.add(x.name);
+for (const l of PR.LEVELS) { keys.add(l.name); keys.add(l.desc); }
+for (const ty of PR.TYPES) { keys.add(ty.name); keys.add(ty.short); keys.add(ty.what); }
+for (const ty of PR.TYPES) for (const d of [2, 3, 4, 5, 6]) for (const lv of ['new', 'some', 'exp']) { keys.add(PR.fitNote(ty.id, d, lv)); for (const day of PR.buildPlan({ type: ty.id, days: d, level: lv }).cycle) keys.add(day.name); }
+for (const m of MICROS) keys.add(m.name);
 
 const ph = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((x) => x[1]).sort().join(',');
 const tags = (s) => [...s.matchAll(/<\/?([a-z]+)/g)].map((x) => x[1]).sort().join(',');

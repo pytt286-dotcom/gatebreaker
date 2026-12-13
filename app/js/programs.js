@@ -1,0 +1,115 @@
+// ============================================================================
+// programs.js — gym workout plans (1.11): Full body, Upper/Lower, Push/Pull/Legs
+// and the Upper/Lower + PPL hybrid, built for how many days a person can train,
+// their experience and how long they have per session. Pure (tested in Node).
+//
+// A plan is a CYCLE of training days. People train the next day in the cycle
+// whenever they come in, so a missed Tuesday never breaks the plan.
+//   plan = {type, days, level, len, wd:[weekdays], cycle:[{id, name, slots:[{x, sets, lo, hi}]}], next, at, by, edited?}
+// ============================================================================
+import { EX } from './exercises.js';
+
+export const LEVELS = [
+  { id: 'new', name: 'New to the gym', desc: 'Less than 6 months of regular training' },
+  { id: 'some', name: 'Some experience', desc: '6 months to 2 years' },
+  { id: 'exp', name: 'Experienced', desc: 'More than 2 years' },
+];
+export const LENGTHS = [45, 60, 75, 90]; // minutes per session
+
+export const TYPES = [
+  { id: 'fb', name: 'Full body', short: 'Full body', what: 'Every muscle, every session. The most efficient way to start and to train 2–3 days a week.', art: 'fb' },
+  { id: 'ul', name: 'Upper / Lower', short: 'Upper/Lower', what: 'Upper-body days and leg days, each trained twice a week. The classic 4-day plan.', art: 'ul' },
+  { id: 'ppl', name: 'Push / Pull / Legs', short: 'PPL', what: 'Chest, shoulders, triceps · back, biceps · legs. More exercises per muscle; best with 6 days (or 3 days for experienced lifters).', art: 'ppl' },
+  { id: 'hyb', name: 'Upper / Lower + PPL', short: 'UL + PPL', what: 'Upper, Lower, Push, Pull, Legs: every muscle twice a week in 5 days.', art: 'hyb' },
+];
+
+// slot = [exercise, sets for new / some / exp, rep range low, high]
+// Each day lists more slots than a 45-minute session needs; shorter sessions keep the first ones.
+const S = (x, sets, lo, hi) => ({ x, sets, lo, hi });
+const DAYS = {
+  // ---- full body ----
+  fbA: { name: 'Full body A', slots: [S('squat', [2, 3, 3], 6, 10), S('bench', [2, 3, 3], 6, 10), S('pulldown', [2, 3, 3], 8, 12), S('rdl', [2, 2, 3], 8, 12), S('latraise', [2, 2, 3], 12, 15), S('cablecrunch', [2, 2, 3], 10, 15), S('dbcurl', [0, 2, 2], 10, 15)] },
+  fbB: { name: 'Full body B', slots: [S('legpress', [2, 3, 3], 8, 12), S('incdb', [2, 3, 3], 8, 12), S('cablerow', [2, 3, 3], 8, 12), S('hipthrust', [2, 3, 3], 8, 12), S('dbpress', [2, 2, 3], 8, 12), S('pushdown', [2, 2, 2], 10, 15), S('legraise', [0, 2, 2], 8, 15)] },
+  fbC: { name: 'Full body C', slots: [S('deadlift', [2, 3, 3], 5, 8), S('shpress', [2, 3, 3], 8, 12), S('pullup', [2, 3, 3], 5, 10), S('dbbench', [2, 2, 3], 8, 12), S('securl', [2, 2, 3], 10, 15), S('calf', [2, 2, 3], 10, 15), S('hammer', [0, 2, 2], 10, 15)] },
+  // ---- upper / lower ----
+  upA: { name: 'Upper A', slots: [S('bench', [3, 3, 4], 6, 10), S('bbrow', [3, 3, 4], 6, 10), S('dbpress', [2, 3, 3], 8, 12), S('pulldown', [2, 3, 3], 8, 12), S('latraise', [2, 3, 3], 12, 15), S('dbcurl', [2, 2, 3], 10, 15), S('pushdown', [2, 2, 3], 10, 15)] },
+  loA: { name: 'Lower A', slots: [S('squat', [3, 3, 4], 6, 10), S('rdl', [2, 3, 3], 8, 12), S('legpress', [2, 3, 3], 10, 15), S('lycurl', [2, 3, 3], 10, 15), S('calf', [2, 3, 3], 10, 15), S('cablecrunch', [2, 2, 3], 10, 15)] },
+  upB: { name: 'Upper B', slots: [S('ohp', [3, 3, 4], 6, 10), S('pullup', [3, 3, 4], 5, 10), S('incdb', [2, 3, 3], 8, 12), S('cablerow', [2, 3, 3], 8, 12), S('reardelt', [2, 2, 3], 12, 15), S('hammer', [2, 2, 3], 10, 15), S('ohext', [2, 2, 3], 10, 15)] },
+  loB: { name: 'Lower B', slots: [S('deadlift', [2, 3, 3], 5, 8), S('bss', [2, 3, 3], 8, 12), S('hipthrust', [2, 3, 3], 8, 12), S('legext', [2, 3, 3], 10, 15), S('securl', [2, 2, 3], 10, 15), S('abduct', [2, 2, 3], 12, 20), S('legraise', [2, 2, 3], 8, 15)] },
+  // ---- push / pull / legs ----
+  pushA: { name: 'Push A', slots: [S('bench', [3, 3, 4], 6, 10), S('ohp', [2, 3, 3], 6, 10), S('incdb', [2, 3, 3], 8, 12), S('latraise', [2, 3, 4], 12, 15), S('pushdown', [2, 3, 3], 10, 15), S('ohext', [2, 2, 3], 10, 15), S('pecdeck', [0, 2, 3], 12, 15)] },
+  pullA: { name: 'Pull A', slots: [S('pullup', [3, 3, 4], 5, 10), S('bbrow', [3, 3, 4], 6, 10), S('cablerow', [2, 3, 3], 8, 12), S('facepull', [2, 3, 3], 12, 15), S('bbcurl', [2, 3, 3], 8, 12), S('hammer', [2, 2, 3], 10, 15), S('shrug', [0, 2, 3], 10, 15)] },
+  legsA: { name: 'Legs A', slots: [S('squat', [3, 3, 4], 6, 10), S('rdl', [2, 3, 3], 8, 12), S('legpress', [2, 3, 3], 10, 15), S('lycurl', [2, 3, 3], 10, 15), S('calf', [2, 3, 4], 10, 15), S('cablecrunch', [2, 2, 3], 10, 15)] },
+  pushB: { name: 'Push B', slots: [S('incbench', [3, 3, 4], 6, 10), S('dbpress', [2, 3, 3], 8, 12), S('chestpress', [2, 3, 3], 8, 12), S('cablelat', [2, 3, 4], 12, 15), S('dips', [2, 3, 3], 6, 12), S('skull', [2, 2, 3], 10, 15), S('cablefly', [0, 2, 3], 12, 15)] },
+  pullB: { name: 'Pull B', slots: [S('pulldown', [3, 3, 4], 8, 12), S('dbrow', [3, 3, 3], 8, 12), S('mrow', [2, 3, 3], 8, 12), S('reardelt', [2, 3, 3], 12, 15), S('ezcurl', [2, 3, 3], 8, 12), S('cablecurl', [2, 2, 3], 10, 15), S('backext', [0, 2, 3], 10, 15)] },
+  legsB: { name: 'Legs B', slots: [S('deadlift', [2, 3, 3], 5, 8), S('hack', [2, 3, 3], 8, 12), S('hipthrust', [2, 3, 3], 8, 12), S('legext', [2, 3, 3], 10, 15), S('securl', [2, 3, 3], 10, 15), S('scalf', [2, 3, 3], 12, 15), S('adduct', [0, 2, 3], 12, 20), S('legraise', [2, 2, 3], 8, 15)] },
+};
+const CYCLES = {
+  fb: ['fbA', 'fbB', 'fbC'],
+  ul: ['upA', 'loA', 'upB', 'loB'],
+  ppl: ['pushA', 'pullA', 'legsA', 'pushB', 'pullB', 'legsB'],
+  hyb: ['upA', 'loA', 'pushB', 'pullB', 'legsB'],
+};
+/** New lifters learn the barbell squat and deadlift from a coach first: easier swaps in their plan. */
+const NEW_SWAP = { squat: 'goblet', deadlift: 'hipthrust', bbrow: 'cablerow', ohp: 'shpress', pullup: 'pulldown', bench: 'chestpress', incbench: 'incdb', dips: 'pushdown', legraise: 'cablecrunch', skull: 'ohext' };
+
+/** Which plans suit this many days a week (recommended first). */
+export function options(days, level = 'some') {
+  const d = Math.max(2, Math.min(6, Math.round(Number(days) || 3)));
+  if (d === 2) return ['fb', 'ul'];
+  if (d === 3) return level === 'exp' ? ['ppl', 'fb', 'ul'] : ['fb', 'ppl', 'ul'];
+  if (d === 4) return ['ul', 'fb', 'ppl'];
+  if (d === 5) return ['hyb', 'ppl', 'ul'];
+  return ['ppl', 'ul', 'hyb'];
+}
+/** Why a plan is (or isn't) the best fit — one plain sentence. */
+export function fitNote(type, days, level) {
+  const best = options(days, level)[0] === type;
+  if (best) return 'Best fit for {n} days a week';
+  if (type === 'ppl' && days < 6 && days !== 3) return 'Each muscle once a week at {n} days: fine, not ideal';
+  if (type === 'ppl' && days === 3) return 'Each muscle once a week: better for experienced lifters';
+  if (type === 'ul' && days === 2) return 'Each muscle once a week';
+  if (type === 'fb' && days >= 4) return 'Works, but sessions start to overlap';
+  return 'Also works';
+}
+/** Default training weekdays for N days (0 = Sunday … 6 = Saturday): spread out, rest days between. */
+export function defaultWeekdays(days) {
+  return ({ 2: [1, 4], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 5, 6], 6: [1, 2, 3, 4, 5, 6] })[Math.max(2, Math.min(6, days))] || [1, 3, 5];
+}
+/** Build a full plan for one type. */
+export function buildPlan({ type, days, level = 'some', len = 60, wd = null, sex = 'male' }) {
+  const L = Math.max(0, LEVELS.findIndex((l) => l.id === level));
+  const cyc = CYCLES[type] || CYCLES.fb;
+  const cycle = cyc.map((id) => {
+    const day = DAYS[id];
+    // new lifters: easier versions of the hardest barbell moves, and 8–12+ reps (learn the movement before going heavy)
+    const slots = day.slots.map((s) => (level === 'new' ? { ...s, x: NEW_SWAP[s.x] || s.x, lo: Math.max(8, s.lo), hi: Math.max(12, s.hi) } : { ...s }))
+      .map((s) => ({ ...s, sets: s.sets[L] })).filter((s) => s.sets > 0);
+    // women often want more glute work: swap the calf raise in Lower/Legs A for hip thrusts if not already there
+    if (sex === 'female' && /^(loA|legsA)$/.test(id) && !slots.some((s) => s.x === 'hipthrust')) {
+      const i = slots.findIndex((s) => s.x === 'calf'); if (i >= 0) slots[i] = { x: 'hipthrust', sets: slots[i].sets, lo: 8, hi: 12 };
+    }
+    const seen = new Set();
+    const uniq = slots.filter((s) => (seen.has(s.x) ? false : seen.add(s.x)));
+    // fill the session up to its time (about 2.6 min per set + warm-up), never fewer than 3 or more than 8 exercises
+    const keep = [];
+    for (const sl of uniq) { if (keep.length >= 3 && (keep.length >= 8 || dayMinutes({ slots: [...keep, sl] }) > len + 3)) break; keep.push(sl); }
+    return { id, name: day.name, slots: keep.map(({ x, sets, lo, hi }) => ({ x, sets, lo, hi })) };
+  });
+  return { type, days: Math.max(2, Math.min(6, days)), level, len, wd: wd && wd.length ? wd.slice() : defaultWeekdays(days), cycle, next: 0 };
+}
+/** Today's planned day (or the next one in the cycle). */
+export const nextDay = (plan) => (plan && plan.cycle && plan.cycle.length ? plan.cycle[(Number(plan.next) || 0) % plan.cycle.length] : null);
+/** Check a stored plan and drop anything broken, so bad data can never crash a screen. */
+export function cleanPlan(p) {
+  if (!p || typeof p !== 'object' || !Array.isArray(p.cycle)) return null;
+  const cycle = p.cycle.filter((d) => d && Array.isArray(d.slots)).slice(0, 8).map((d, i) => ({
+    id: String(d.id || 'd' + i).slice(0, 20), name: String(d.name || `Day ${i + 1}`).slice(0, 40),
+    slots: d.slots.filter((s) => s && EX[s.x]).slice(0, 12).map((s) => ({ x: s.x, sets: clampInt(s.sets, 1, 10, 3), lo: clampInt(s.lo, 1, 50, 8), hi: Math.max(clampInt(s.lo, 1, 50, 8), clampInt(s.hi, 1, 50, 12)) })),
+  }));
+  if (!cycle.length) return null;
+  return { ...p, cycle, days: clampInt(p.days, 1, 7, 3), wd: Array.isArray(p.wd) ? p.wd.filter((x) => Number.isInteger(x) && x >= 0 && x <= 6) : [], next: clampInt(p.next, 0, 999, 0) % cycle.length };
+}
+const clampInt = (v, lo, hi, def) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : def; };
+/** Rough session time (minutes) for a day: ~2.5 min per set incl. rest, + 8 min warm-up. */
+export const dayMinutes = (day) => Math.round(8 + (day ? day.slots.reduce((a, s) => a + s.sets, 0) : 0) * 2.6);

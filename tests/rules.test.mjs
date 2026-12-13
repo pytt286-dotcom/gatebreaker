@@ -141,6 +141,32 @@ await t('appearance list cannot be huge', assertFails(updateDoc(doc(A, 'clients/
 await t('appearance must be a map', assertFails(updateDoc(doc(A, 'clients/alice'), { look: 'x'.repeat(5000) })));
 await t('bob cannot change alice\'s appearance', assertFails(updateDoc(doc(B, 'clients/alice'), { look: { eq: {}, got: [] } })));
 
+// 1.11 training (meta/train + meta/wk{year}), profile pictures, coach picture
+const wk = { items: { w1: { d: '2026-12-01', at: 1, name: 'Upper A', ex: [{ x: 'bench', s: [{ w: 60, r: 8 }] }] } } };
+await t('alice saves her training plan', assertSucceeds(setDoc(doc(A, 'clients/alice/meta/train'), { plan: { type: 'ul', cycle: [] }, unit: 'kg', years: { 2026: true } })));
+await t('alice saves a workout', assertSucceeds(setDoc(doc(A, 'clients/alice/meta/wk2026'), wk, { merge: true })));
+await t('alice reads her workouts', assertSucceeds(getDoc(doc(A, 'clients/alice/meta/wk2026'))));
+await t('bob CANNOT read alice\'s workouts', assertFails(getDoc(doc(B, 'clients/alice/meta/wk2026'))));
+await t('bob CANNOT read alice\'s training plan', assertFails(getDoc(doc(B, 'clients/alice/meta/train'))));
+await t('bob CANNOT write a workout for alice', assertFails(setDoc(doc(B, 'clients/alice/meta/wk2026'), wk, { merge: true })));
+await t('stranger without a profile CANNOT save workouts', assertFails(setDoc(doc(S, 'clients/stranger/meta/wk2026'), wk)));
+await t('coach reads alice\'s workouts', assertSucceeds(getDoc(doc(coach, 'clients/alice/meta/wk2026'))));
+await t('coach logs a PT session for alice', assertSucceeds(setDoc(doc(coach, 'clients/alice/meta/wk2026'), { items: { w2: { d: '2026-12-02', at: 2, ex: [], by: 'coach' } } }, { merge: true })));
+await t('coach edits alice\'s plan', assertSucceeds(setDoc(doc(coach, 'clients/alice/meta/train'), { plan: { type: 'fb', cycle: [], by: 'coach' } }, { merge: true })));
+await t('alice saves her training summary for the roster', assertSucceeds(setDoc(doc(A, 'clients/alice/status/client'), { wk: { xp: 100, n: 1 } }, { merge: true })));
+await t('coach reads training summaries on the roster', assertSucceeds(getDocs(query(collectionGroup(coach, 'status')))));
+await t('bob CANNOT collection-group meta (workouts)', assertFails(getDocs(query(collectionGroup(B, 'meta')))));
+await t('alice sets a profile picture', assertSucceeds(setDoc(doc(A, 'clients/alice/photos/avatar'), { data: img, kind: 'avatar', date: '2026-12-01', at: 1 })));
+await t('alice marks it on her profile', assertSucceeds(updateDoc(doc(A, 'clients/alice'), { av: 1 })));
+await t('profile picture must be a real image', assertFails(setDoc(doc(A, 'clients/alice/photos/avatar'), { data: '<svg onload=alert(1)>', kind: 'avatar' })));
+await t('bob CANNOT see alice\'s picture', assertFails(getDoc(doc(B, 'clients/alice/photos/avatar'))));
+await t('coach sees alice\'s picture', assertSucceeds(getDoc(doc(coach, 'clients/alice/photos/avatar'))));
+await t('alice removes her picture', assertSucceeds(deleteDoc(doc(A, 'clients/alice/photos/avatar'))));
+await t('coach sets his picture', assertSucceeds(setDoc(doc(coach, 'coach/avatar'), { data: img, at: 1 })));
+await t('clients see the coach picture', assertSucceeds(getDoc(doc(A, 'coach/avatar'))));
+await t('client CANNOT change the coach picture', assertFails(setDoc(doc(A, 'coach/avatar'), { data: img, at: 2 })));
+await t('anon CANNOT see the coach picture', assertFails(getDoc(doc(anon, 'coach/avatar'))));
+
 console.log(`\n${pass} passed, ${fail} failed`);
 await env.cleanup();
 process.exit(fail ? 1 : 0);

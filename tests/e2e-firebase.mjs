@@ -18,7 +18,7 @@ const mk = async (tag) => {
   const ctx = await browser.newContext({ ...devices['iPhone 13'], ignoreHTTPSErrors: true });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => errs.push(`${tag} PAGEERROR ${e.message}`));
-  p.on('console', (m) => { if (m.type() === 'error' && !/status of 400/.test(m.text()) && !(tag === '[B]' && probing)) errs.push(`${tag} ${m.text()}`); });
+  p.on('console', (m) => { if (m.type() === 'error' && !/status of 400/.test(m.text()) && !(tag === '[B]' && probing)) { errs.push(`${tag} ${m.text()}`); if (process.env.LIVE) console.log('   !! ' + tag + ' ' + m.text().slice(0, 200), new Error().stack.split('\n')[2]); } });
   return p;
 };
 const wait = (p, ms = 600) => p.waitForTimeout(ms);
@@ -136,6 +136,41 @@ await A.evaluate(() => localStorage.removeItem('pt-look')); await A.reload(); aw
 ok(await A.evaluate(() => document.documentElement.dataset.theme) === 'violet', 'theme saved to profile (rules allow it)');
 ok(await A.evaluate(() => document.documentElement.dataset.frame) === 'minimal', 'appearance saved to the profile on the server (rules allow it)');
 
+console.log('Training + profile picture (1.11, real backend)');
+await A.goto(B + 'train'); await wait(A, 2000);
+ok((await txt(A)).includes('Choose my plan'), 'Train tab loads from Firestore (no plan yet)');
+await A.click('[data-act=plan-pick]'); await wait(A, 800);
+await A.locator('.ov [data-pick]').first().click(); await wait(A, 2500);
+ok(await A.locator('.nextwk [data-act=wk-start]').count() === 1, 'plan saved through the rules (meta/train)');
+await A.click('[data-act=wk-start]'); await wait(A, 1200);
+{ const n = await A.locator('.wkex').first().locator('[data-act=wk-done]').count();
+  for (let j = 0; j < n; j++) { await A.fill(`#wk-w-0-${j}`, '20'); await A.fill(`#wk-r-0-${j}`, '10'); await A.click(`[data-act=wk-done][data-i="0"][data-j="${j}"]`); await wait(A, 400); } }
+await A.click('[data-act=wk-finish]'); await wait(A, 3000);
+for (let i = 0; i < 4 && await A.locator('.sysalert button').count(); i++) { await A.locator('.sysalert button').first().click(); await wait(A, 400); }
+await A.reload(); await wait(A, 4000);
+for (let i = 0; i < 4 && await A.locator('.sysalert button').count(); i++) { await A.locator('.sysalert button').first().click(); await wait(A, 400); }
+await A.goto(B + 'train'); await wait(A, 2000);
+ok(await A.locator('[data-act=wk-open]').count() === 1 && !(await txt(A)).includes('Unranked'), 'workout saved in Firestore (meta/wk{year}) and ranks come back after reload');
+await A.goto(B + 'me'); await wait(A, 1500);
+await A.locator('.avbtn').click(); await wait(A, 600);
+await A.setInputFiles('#av-file', './tests/food.jpg'); await wait(A, 1200); await A.click('#av-save'); await wait(A, 3000);
+ok(await A.locator('.mehero .av.has').count() === 1, 'profile picture saved through the rules (photos/avatar)');
+await coach.goto(B + 'clients'); await wait(coach, 2500);
+{ const row = coach.locator('.cl', { hasText: 'Alice' });
+  ok(await row.locator('.av.has').count() === 1, "coach's roster shows Alice's picture");
+  ok((await row.innerText()).includes('Trained today'), "coach's roster shows Alice trained today (status.wk)"); }
+await coach.locator('.cl', { hasText: 'Alice' }).click(); await wait(coach, 2000);
+await coach.click('.tabs a[href$="/train"]'); await wait(coach, 2500);
+ok(await coach.locator('[data-act=wk-open]').count() === 1, "coach reads Alice's workouts");
+await coach.click('[data-act=plan-edit]'); await wait(coach, 800);
+await coach.locator('.ov [data-a="sets+"]').first().click(); await coach.click('#pe-save'); await wait(coach, 2500);
+ok((await txt(coach)).includes('Train') && !errs.some((e) => /permission/i.test(e)), 'coach edits her plan (rules allow it)');
+await coach.goto(B + 'settings'); await wait(coach, 1500);
+await coach.click('[data-act=coach-av]'); await wait(coach, 600);
+await coach.setInputFiles('#av-file', './tests/food.jpg'); await wait(coach, 1200); await coach.click('#av-save'); await wait(coach, 3000);
+await A.goto(B + 'chat'); await wait(A, 2500);
+ok(await A.locator('.topbar .av.has').count() === 1, "client sees the coach's picture");
+
 console.log('Client B — privacy through the real app');
 const Bp = await mk('[B]');
 await signUp(Bp, 'b@x.com', 'TEST42');
@@ -156,6 +191,11 @@ const probe = await Bp.evaluate(async (uid) => {
   await tryIt('groupStatus', () => F.getDocs(F.collectionGroup(db, 'status')));
   await tryIt('writeNote', () => F.setDoc(F.doc(db, `clients/${uid}/notes/spy`), { body: 'x' }));
   await tryIt('readInvite', () => F.getDoc(F.doc(db, 'coachPrivate/settings')));
+  await tryIt('readWorkouts', () => F.getDoc(F.doc(db, `clients/${uid}/meta/wk${new Date().getFullYear()}`)));
+  await tryIt('readTrainingPlan', () => F.getDoc(F.doc(db, `clients/${uid}/meta/train`)));
+  await tryIt('readPicture', () => F.getDoc(F.doc(db, `clients/${uid}/photos/avatar`)));
+  await tryIt('writeWorkout', () => F.setDoc(F.doc(db, `clients/${uid}/meta/wk2026`), { items: {} }, { merge: true }));
+  await tryIt('changeCoachPicture', () => F.setDoc(F.doc(db, 'coach/avatar'), { data: 'data:image/jpeg;base64,AAAA', at: 1 }));
   await tryIt('editOwnPlan', () => F.setDoc(F.doc(db, `plans/${F.getFirestore().app.options.projectId}`), { x: 1 }));
   return out;
 }, aUid);

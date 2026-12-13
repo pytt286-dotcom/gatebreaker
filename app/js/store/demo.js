@@ -6,8 +6,11 @@
 import * as C from '../calc.js';
 import { FOODS } from '../foods.js';
 import { t } from '../i18n.js';
+import { buildPlan } from '../programs.js';
+import { MICRO } from '../foods-micro.js';
+import { trainStats } from '../strength.js';
 
-const KEY = 'pt-demo-db-v4'; // v4: sample foods carry fibre
+const KEY = 'pt-demo-db-v5'; // v5 (1.11): sample workouts + training plans
 const SKEY = 'pt-demo-user';
 const DEL = { __del: true };
 
@@ -36,7 +39,7 @@ export function createDemoStore() {
   const authSubs = new Set();
 
   function load() {
-    try { localStorage.removeItem('pt-demo-db-v3'); } catch (e) { /* ignore */ }
+    try { localStorage.removeItem('pt-demo-db-v3'); localStorage.removeItem('pt-demo-db-v4'); } catch (e) { /* ignore */ }
     try { const s = localStorage.getItem(KEY); if (s) return JSON.parse(s); } catch (e) { /* ignore */ }
     const d = seed(); save(d); return d;
   }
@@ -147,7 +150,9 @@ function seed() {
   const food = (name) => { const f = FOODS.find((x) => x[0] === name); return { name: f[0], kcal100: f[1], p100: f[2], c100: f[3], f100: f[4], g: f[5], fb100: f[6] }; };
   const entry = (name, scale, meal, at) => {
     const f = food(name); const g = Math.round(f.g * scale);
-    return { name: f.name, g, kcal: Math.round(f.kcal100 * g / 100), p: C.round(f.p100 * g / 100, 1), c: C.round(f.c100 * g / 100, 1), f: C.round(f.f100 * g / 100, 1), fb: C.round(f.fb100 * g / 100, 1), k100: f.kcal100, p100: f.p100, c100: f.c100, f100: f.f100, fb100: f.fb100, meal, at };
+    const m = MICRO[f.name] || [0, 0, 0, 0, 0]; // 1.11 smaller nutrients
+    const mi = { sg: C.round(m[0] * g / 100, 1), na: Math.round(m[1] * g / 100), po: Math.round(m[2] * g / 100), sf: C.round(m[3] * g / 100, 1), cl: Math.round(m[4] * g / 100), sg100: m[0], na100: m[1], po100: m[2], sf100: m[3], cl100: m[4] };
+    return { name: f.name, g, kcal: Math.round(f.kcal100 * g / 100), p: C.round(f.p100 * g / 100, 1), c: C.round(f.c100 * g / 100, 1), f: C.round(f.f100 * g / 100, 1), fb: C.round(f.fb100 * g / 100, 1), k100: f.kcal100, p100: f.p100, c100: f.c100, f100: f.f100, fb100: f.fb100, ...mi, meal, at };
   };
   d['coach/profile'] = { name: 'Coach Pytt', gym: 'Demo Gym' };
   d['coachPrivate/settings'] = { inviteCode: 'ARISE', quickReplies: ['Session today at 5 PM.', 'Class is cancelled today.', 'Great job today, keep going!', 'Remember to log your meals.'] };
@@ -225,6 +230,47 @@ function seed() {
       : { title: 'Weekend plan', body: 'Pre-log Saturday dinner before going out. Max 2 beers.', pinned: true, by: 'coach', createdAt: now - 5 * 864e5, updatedAt: now - 5 * 864e5 };
     d[`clients/${c.uid}/notes/n2`] = { title: 'My triggers', body: 'Late-night snacking when I sleep after midnight.', pinned: false, by: 'client', createdAt: now - 7 * 864e5, updatedAt: now - 7 * 864e5 };
     d[`coachNotes/${c.uid}`] = { body: c.uid === 'ton' ? 'Old lower-back issue. Avoid heavy conventional deadlifts for now.' : 'Very consistent. Consider a diet break at week 8.', updatedAt: now };
+    seedTraining(d, c, today);
   }
   return d;
+}
+
+/**
+ * 1.11 sample training: Mint (Upper/Lower, 4 days, some experience) and Ton (Full body,
+ * 3 days, new to the gym), a few weeks of workouts with steady progress and a few misses.
+ */
+function seedTraining(d, c, today) {
+  // its own random numbers, so the food samples stay exactly as they were before 1.11
+  let rnd = c.uid === 'mint' ? 11 : 13; const r = () => { rnd = (rnd * 16807) % 2147483647; return (rnd - 1) / 2147483646; };
+  const mint = c.uid === 'mint';
+  const plan = { ...buildPlan({ type: mint ? 'ul' : 'fb', days: mint ? 4 : 3, level: mint ? 'some' : 'new', len: 60, sex: c.sex }), by: 'client', at: Date.now() };
+  const weeks = mint ? 5 : 3;
+  const items = {}; const years = {};
+  // starting weights (kg) per exercise and how much they grow per session
+  const start = mint
+    ? { chestpress: 25, cablerow: 30, dbpress: 8, pulldown: 30, latraise: 4, dbcurl: 6, pushdown: 15, goblet: 16, bench: 30, bbrow: 25, squat: 40, rdl: 35, legpress: 80, lycurl: 20, calf: 40, cablecrunch: 20, hipthrust: 50, ohp: 20, pullup: -25, incdb: 10, reardelt: 15, hammer: 6, ohext: 12, deadlift: 50, bss: 8, legext: 25, securl: 25, abduct: 35, legraise: 0 }
+    : { goblet: 20, chestpress: 40, pulldown: 45, rdl: 50, latraise: 6, cablecrunch: 30, legpress: 120, incdb: 16, cablerow: 45, hipthrust: 60, dbpress: 14, pushdown: 20, shpress: 30, dbbench: 18, securl: 35, calf: 60, hammer: 10, squat: 60, bench: 50 };
+  let n = 0;
+  const first = C.addDays(today, -7 * weeks + 1);
+  for (let k = first; k < today; k = C.addDays(k, 1)) {
+    if (!plan.wd.includes(C.weekdayOf(k))) continue;
+    if (r() < (mint ? 0.12 : 0.3)) continue; // missed sessions happen
+    const day = plan.cycle[n % plan.cycle.length];
+    const ex = day.slots.map((sl) => {
+      const base = start[sl.x] ?? 10; const step = sl.x === 'pullup' ? 2.5 : base >= 20 ? 2.5 : base >= 10 ? 1 : 0.5;
+      const w = Math.round((base + step * Math.floor(n / plan.cycle.length)) * 4) / 4;
+      return { x: sl.x, s: Array.from({ length: sl.sets }, (_, i) => ({ w, r: Math.max(sl.lo, sl.hi - 1 - i - (r() < 0.3 ? 1 : 0)) })) };
+    });
+    const at = Date.parse(k + 'T18:10:00');
+    items['w' + k.replace(/-/g, '')] = { d: k, at, end: at + (48 + Math.round(r() * 20)) * 60000, day: day.id, name: day.name, ex, bw: c.startWeight, goal: plan.days, by: 'client' };
+    years[k.slice(0, 4)] = true; n++;
+  }
+  plan.next = n % plan.cycle.length;
+  d[`clients/${c.uid}/meta/train`] = { plan, unit: 'kg', years, at: Date.now() };
+  for (const y of Object.keys(years)) d[`clients/${c.uid}/meta/wk${y}`] = { items: Object.fromEntries(Object.entries(items).filter(([, w]) => w.d.startsWith(y))) };
+  // the small summary the coach's roster reads (the client's app keeps it up to date)
+  const tr = trainStats(Object.entries(items).map(([id, w]) => ({ ...w, id })), c.sex, { bwOn: () => c.startWeight, today, goalNow: plan.days });
+  const st = d[`clients/${c.uid}/status/client`] || {};
+  st.wk = { xp: tr.xp, n: tr.n, prs: tr.prs, best: tr.bestStreak, top: tr.top === null ? null : Math.round(tr.top * 100) / 100, ov: tr.overall === null ? null : Math.round(tr.overall * 100) / 100, last: tr.list.length ? tr.list[tr.list.length - 1].d : null };
+  d[`clients/${c.uid}/status/client`] = st;
 }

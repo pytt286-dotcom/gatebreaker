@@ -13,7 +13,7 @@ const SHELL = [
   'index.html', 'styles.css', 'manifest.webmanifest',
   'js/app.js', 'js/calc.js', 'js/chartmath.js', 'js/coach.js', 'js/config.js', 'js/data.js', 'js/foods.js', 'js/guide.js', 'js/looks.js',
   'js/state.js', 'js/theme.js', 'js/theme-boot.js', 'js/ui.js', 'js/views.js', 'js/store/demo.js', 'js/store/firebase.js',
-  'js/i18n.js', 'js/foods-th.js', 'js/lang/th.js', 'js/lang/th-guide.js', // 1.10: English / Thai
+  'js/i18n.js', 'js/foods-th.js', 'js/lang/th.js', 'js/lang/th-guide.js', 'js/lang/th-train.js', // 1.10: English / Thai (+ 1.11 training)
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/badge-96.png',
   'fonts/barlow-400-latin.woff2', 'fonts/barlow-500-latin.woff2', 'fonts/barlow-600-latin.woff2',
   'fonts/barlow-400-latin-ext.woff2', 'fonts/barlow-500-latin-ext.woff2', 'fonts/barlow-600-latin-ext.woff2',
@@ -33,6 +33,17 @@ const SHELL = [
   'img/looks/f-thorn-tr.webp', 'img/looks/f-vine-bl.webp', 'img/looks/f-vine-br.webp', 'img/looks/f-vine-tl.webp', 'img/looks/f-vine-tr.webp',
   'img/looks/fx-circle.webp', 'img/looks/fx-dragon.webp', 'img/looks/nm-flourish.webp', 'img/looks/ring-ornate.webp', 'img/looks/ring-runic.webp',
   'img/looks/ring-wyrm.webp',
+  'js/exercises.js', 'js/strength.js', 'js/programs.js', 'js/bodymap.js', 'js/train.js', 'js/avatar.js', 'js/foods-micro.js', // 1.11: training, profile pictures, more nutrients
+  // 1.11 classical art (public domain, CC0 museum open access) for plans, strength tiers and Hunter ranks
+  'img/art/plan-fb-f.webp', 'img/art/plan-fb-m.webp', 'img/art/plan-hyb-f.webp', 'img/art/plan-hyb-m.webp',
+  'img/art/plan-ppl-f.webp', 'img/art/plan-ppl-m.webp', 'img/art/plan-ul-f.webp', 'img/art/plan-ul-m.webp',
+  'img/art/rank-A-f.webp', 'img/art/rank-A-m.webp', 'img/art/rank-B-f.webp', 'img/art/rank-B-m.webp',
+  'img/art/rank-C-f.webp', 'img/art/rank-C-m.webp', 'img/art/rank-D-f.webp', 'img/art/rank-D-m.webp',
+  'img/art/rank-E-f.webp', 'img/art/rank-E-m.webp', 'img/art/rank-N-f.webp', 'img/art/rank-N-m.webp',
+  'img/art/rank-S-f.webp', 'img/art/rank-S-m.webp', 'img/art/tier-demigod-f.webp', 'img/art/tier-demigod-m.webp',
+  'img/art/tier-hero-f.webp', 'img/art/tier-hero-m.webp', 'img/art/tier-immortal-f.webp', 'img/art/tier-immortal-m.webp',
+  'img/art/tier-knight-f.webp', 'img/art/tier-knight-m.webp', 'img/art/tier-legend-f.webp', 'img/art/tier-legend-m.webp',
+  'img/art/tier-mortal-f.webp', 'img/art/tier-mortal-m.webp', 'img/art/tier-warrior-f.webp', 'img/art/tier-warrior-m.webp',
 ];
 const SDK = /^https:\/\/www\.gstatic\.com\/firebasejs\/\d+\.\d+\.\d+\//;
 

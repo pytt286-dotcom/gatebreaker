@@ -76,6 +76,7 @@ export const FOODS = [
   ['Protein shake (whey + water)', 42, 7.5, 1, 0.6, 300, 0], ['Protein shake (whey + milk)', 70, 5.5, 4.5, 2.8, 350, 0], ['Smoothie, fruit', 70, 0.8, 16, 0.4, 400, 0.8],
   ['Sports drink', 26, 0, 6.4, 0, 500, 0],
 ];
+import { MICRO } from './foods-micro.js';
 import { TH_FOOD } from './foods-th.js';
 import { isTh } from './i18n.js';
 
@@ -88,7 +89,11 @@ export const localName = (name) => (isTh() && typeof name === 'string' && TH_FOO
 const HAS_TH = /[\u0E00-\u0E7F]/;
 /** Thai search key: no spaces or tone marks, and the usual misspellings folded (กระเพรา → กะเพรา). */
 export const thKey = (s) => String(s || '').replace(/[\s\u0E47-\u0E4E]/g, '').replace(/ก[ระ]+เพ?รา|กะเพา|กระเพา/g, 'กะเพรา').replace(/ผัดไท(?!ย)/g, 'ผัดไทย').replace(/ไอติม/g, 'ไอศกรีม').replace(/โปรตีนเชค/g, 'เวย์โปรตีน');
-const fromRow = ([name, kcal100, p100, c100, f100, serving, fb100]) => ({ name, kcal100, p100, c100, f100, fb100: fb100 ?? null, serving });
+const microOf = (name) => { const m = MICRO[name]; return m ? { sg100: m[0], na100: m[1], po100: m[2], sf100: m[3], cl100: m[4] } : {}; };
+const fromRow = ([name, kcal100, p100, c100, f100, serving, fb100]) => ({ name, kcal100, p100, c100, f100, fb100: fb100 ?? null, serving, ...microOf(name) });
+/** Smaller nutrients (1.11) a saved food carries, per 100 g or per serving. */
+const MK = ['sg', 'na', 'po', 'sf', 'cl'];
+const microPass = (m, suffix) => Object.fromEntries(MK.map((k) => [k + suffix, m[k + suffix] ?? null]));
 
 /**
  * One "My foods" record → a pickable item. Three kinds:
@@ -104,13 +109,13 @@ export function mineItem(m) {
   const bt = BUILTIN_TH.get(String(m.name || '').trim()); // logged with its Thai name
   if (bt) return { ...fromRow(bt), name: String(m.name).trim(), serving: m.g || bt[5], mine: true };
   const k100 = Number(m.kcal100);
-  if (m.kcalServ !== undefined && m.kcalServ !== null) return { name: m.name, kcalServ: m.kcalServ, pServ: m.pServ ?? null, cServ: m.cServ ?? null, fServ: m.fServ ?? null, fbServ: m.fbServ ?? null, serving: null, mine: true };
+  if (m.kcalServ !== undefined && m.kcalServ !== null) return { name: m.name, kcalServ: m.kcalServ, pServ: m.pServ ?? null, cServ: m.cServ ?? null, fServ: m.fServ ?? null, fbServ: m.fbServ ?? null, ...microPass(m, 'Serv'), serving: null, mine: true };
   if (!isFinite(k100) || k100 > 900) {
     const g = Number(m.g) || 0;
     const per = (v) => (v === null || v === undefined || !isFinite(Number(v)) ? null : Math.round(Number(v) * g) / 100);
-    return { name: m.name, kcalServ: isFinite(k100) ? Math.round((k100 * g) / 100) : null, pServ: per(m.p100), cServ: per(m.c100), fServ: per(m.f100), fbServ: per(m.fb100), serving: null, mine: true };
+    return { name: m.name, kcalServ: isFinite(k100) ? Math.round((k100 * g) / 100) : null, pServ: per(m.p100), cServ: per(m.c100), fServ: per(m.f100), fbServ: per(m.fb100), ...Object.fromEntries(MK.map((k) => [k + 'Serv', per(m[k + '100'])])), serving: null, mine: true };
   }
-  return { name: m.name, kcal100: k100, p100: m.p100 ?? null, c100: m.c100 ?? null, f100: m.f100 ?? null, fb100: m.fb100 ?? null, serving: m.g || 100, mine: true };
+  return { name: m.name, kcal100: k100, p100: m.p100 ?? null, c100: m.c100 ?? null, f100: m.f100 ?? null, fb100: m.fb100 ?? null, ...microPass(m, '100'), serving: m.g || 100, mine: true };
 }
 
 // Words people type for foods that the list names differently.

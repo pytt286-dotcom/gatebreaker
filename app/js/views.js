@@ -9,10 +9,13 @@ import { I, esc, fmtN, fmtKg, signed, fmtDate, dowShort, fmtTime, ago, toast, sh
 import { THEMES, themeFor, applyTheme } from './theme.js';
 import * as D from './data.js';
 import { searchFoods, localName } from './foods.js';
+import { MICROS } from './foods-micro.js';
+import { avatar, avatarSheet } from './avatar.js';
 import { foodTags, dailyTip, goalOf, GOALS, GUIDE } from './guide.js';
 import * as L from './looks.js';
 import { coachTheme, setCoachTheme } from './theme.js';
 import { t, tn, N_, lang, isTh, loadLang, LANGS } from './i18n.js';
+import * as STR from './strength.js';
 
 export const ACTIONS = {};
 export const INPUTS = {};
@@ -78,9 +81,9 @@ export function clientNav(active) {
   const unread = ch ? unreadFor(ch) : 0;
   const d = ch && derive(ch);
   // 1.5: five clear tabs. Chat + Notes live together under "Coach"; profile, rank and settings under "Me".
-  const tab = { notes: 'chat', rank: 'me', guide: 'food', look: 'me' }[active] || active;
+  const tab = { notes: 'chat', rank: 'me', guide: 'food', look: 'me', workout: 'train' }[active] || active;
   const fresh = ch && ch.profile ? L.unseen(ch.uid, (ch.profile.look || {}).got).length : 0; // new looks not opened yet
-  return nav([['home', t('Status'), 'home'], ['food', t('Food'), 'food'], ['progress', t('Progress'), 'chart', d ? d.due.length : 0], ['chat', t('Coach'), 'chat', unread], ['me', t('Profile'), 'user', fresh]], tab);
+  return nav([['home', t('Status'), 'home'], ['food', t('Food'), 'food'], ['train', t('Train'), 'dumbbell'], ['progress', t('Progress'), 'chart', d ? d.due.length : 0], ['chat', t('Coach'), 'chat', unread], ['me', t('Profile'), 'user', fresh]], tab);
 }
 /** Chat | Notes switch at the top of the client's Coach tab. */
 export function coachSubnav(cur) {
@@ -93,7 +96,7 @@ export function unreadFor(ch) {
   return ch.messages.filter((m) => m.from === other && m.at > read).length;
 }
 const loading = (msg = t('Loading…')) => `<div class="empty">${esc(msg)}</div>`;
-const needs = (ch) => ch.loaded.profile && ch.loaded.plan && ch.loaded.summary && ch.loaded.progress;
+const needs = (ch) => ch.loaded.profile && ch.loaded.plan && ch.loaded.summary && ch.loaded.progress && ch.loaded.workouts;
 
 // ---------------------------------------------------------------------------
 // CLIENT: Status (home)
@@ -146,11 +149,13 @@ export function clientHome() {
   q.push({ done: n >= 3, t: t('Log at least 3 foods'), s: t('Every meal and snack counts, even small ones'), v: `${Math.min(n, 3)} / 3` });
   if (d.ep.protein) q.push({ done: (d.today.p || 0) >= d.ep.protein * 0.95, t: t('Hit {n} g protein', { n: d.ep.protein }), s: d.ep.deficit < 0 ? t('Builds muscle with your training') : d.ep.deficit > 0 ? t('Protects muscle while you lose fat') : t('Keeps the muscle you have'), v: `${fmtN(d.today.p || 0)} / ${d.ep.protein} g` });
   for (const c of d.due) q.push({ done: false, t: t('{metric} check-in', { metric: mLabel(c.m) }), s: c.status === 'overdue' ? tn(c.lateDays, 'Overdue by {n} day', 'Overdue by {n} days') : t('Due today'), v: t('Log now'), act: `checkin" data-m="${esc(c.m.id)}` });
+  const tq = S.trainHooks && S.trainHooks.quest(ch, d); // 1.11: today's workout from the training plan
+  if (tq) q.push(tq);
   const quests = q.map((x) => `<div class="quest ${x.done ? 'done' : ''} ${x.fail ? 'fail' : ''}" ${x.act ? `data-act="${x.act}" role="button" tabindex="0" style="cursor:pointer"` : ''}>
       <span class="ck">${x.done ? I.check : x.fail ? I.x : ''}</span><span class="t">${esc(x.t)}<small>${esc(x.s)}</small></span>${x.act ? `<span class="go">${esc(x.v)}${I.right}</span>` : `<span class="v">${esc(x.v)}</span>`}</div>`).join('');
   const pr = d.pr;
   const notif = notifCard();
-  return `
+  return `${S.trainHooks ? S.trainHooks.banner(ch) : ''}
   <section class="win ${b.level === 'over' || b.level === 'p5' ? 'danger' : b.level === 'p10' || b.level === 'p20' ? 'warn' : ''}" aria-label="${esc(t('Today\'s energy'))}">
     <div class="win-h"><span class="tag">${esc(t('Status'))}</span><span class="grow"></span><span class="dim small">${esc(fmtDate(S.today, { dow: true }))}</span></div>
     <p class="sysline" style="margin:0 0 6px">${n === 0 ? t('Daily quest has arrived. <b>Log your first meal.</b>') : LV_TEXT[b.level](b)}</p>
@@ -194,6 +199,28 @@ export const macroPills = (e) => {
   const h = one(e.p, 'p', t('protein')) + one(e.c, 'c', t('carbs')) + one(e.f, 'f', t('fat')) + (Number(e.fb) > 0 ? one(e.fb, 'fb', t('fibre')) : ''); // 0 g fibre is left out: most foods have none
   return h ? `<span class="mps">${h}</span>` : '';
 };
+const hasMicro = (e) => MICROS.some((m) => e[m.k] !== undefined && e[m.k] !== null);
+/**
+ * 1.11 "More nutrients": sugar, sodium, potassium, saturated fat, cholesterol. Quiet on purpose:
+ * folded away by default, no XP, no alerts; amber (never red) when a limit is passed.
+ */
+export function microRow(rec, ep, plan, entries) {
+  rec = rec || {};
+  const tg = C.microTargets(ep.target, plan);
+  let open = false; try { open = localStorage.getItem('pt-micro-open') === '1'; } catch (e) { /* ignore */ }
+  const missing = entries ? Object.values(entries).filter((e) => e && !e.est && !hasMicro(e)).length : 0;
+  const overs = MICROS.filter((m) => tg[m.k].max && (Number(rec[m.k]) || 0) > tg[m.k].max);
+  const fmt = (m, v) => fmtN(v, m.dp && v < 10 && v % 1 ? 1 : 0);
+  const rows = MICROS.map((m) => {
+    const have = Number(rec[m.k]) || 0, tgt = tg[m.k], lim = tgt.max ?? tgt.min;
+    const pct = lim ? Math.min(100, (have / lim) * 100) : 0;
+    const over = tgt.max && have > tgt.max;
+    return `<div class="mi ${over ? 'over' : ''} ${m.good ? 'good' : ''}"><span class="mn">${esc(t(m.name))}</span><span class="mv num">${fmt(m, have)}<small> / ${esc(fmt(m, lim))} ${m.unit}</small></span><span class="mm"><i style="width:${pct.toFixed(1)}%"></i></span><small class="ml">${esc(tgt.max ? (over ? t('over the limit') : t('limit')) : t('aim for at least'))}</small></div>`;
+  }).join('');
+  return `<div class="micro ${open ? 'open' : ''}"><button type="button" class="mic-h" data-act="micro-tog" aria-expanded="${open}"><span>${esc(t('More nutrients'))}</span>${overs.length ? `<span class="mic-flag">${esc(overs.map((m) => t(m.name)).join(', '))} · ${esc(t('over'))}</span>` : `<span class="dim small">${esc(t('sugar, sodium, potassium…'))}</span>`}<span class="grow"></span>${I.down}</button>
+    ${open ? `<div class="mic-b">${rows}<p class="hint" style="margin:6px 0 0">${esc(t('Limits: sugar 13% of your daily limit (Thai label guide), sodium 2,000 mg and saturated fat under 10% of calories (WHO), cholesterol 300 mg (Thai label). Potassium: at least 3,510 mg (WHO); follow your doctor if you have kidney problems.'))}${missing ? ' ' + esc(tn(missing, 'Only counts foods that have these numbers ({n} food without).', 'Only counts foods that have these numbers ({n} foods without).')) : ''}</p></div>` : ''}</div>`;
+}
+ACTIONS['micro-tog'] = () => { let o = false; try { o = localStorage.getItem('pt-micro-open') === '1'; localStorage.setItem('pt-micro-open', o ? '0' : '1'); } catch (e) { /* ignore */ } rerender(); };
 const hasMacros = (e) => [e.p, e.c, e.f, e.fb].some((v) => v !== undefined && v !== null);
 const hasFibre = (e) => e.fb !== undefined && e.fb !== null;
 
@@ -211,6 +238,8 @@ ACTIONS['guide-open'] = () => { try { localStorage.setItem('pt-guide-seen', '1')
 // ---------------------------------------------------------------------------
 // Appearance (1.6): levels, ranks and titles unlock looks to mix and match
 // ---------------------------------------------------------------------------
+/** "Knight II" for a strength score (1.11). */
+export function tierText(score) { const ti = STR.tierOf(score); return ti ? (ti.step ? `${t(ti.tier.name)} ${ti.step}` : t(ti.tier.name)) : t('Unranked'); }
 /** The signed-in person's name in their equipped name style, with their title. */
 export function nameHtml(name) {
   const eq = S.lookNow || L.DEFAULTS;
@@ -445,6 +474,7 @@ export function foodView(ch, opts = {}) {
     <div class="num ${b.level === 'over' ? 'c-red' : 'c-blue'}" style="font-weight:600">${esc(b.left >= 0 ? t('{n} kcal left', { n: fmtN(b.left) }) : t('{n} kcal over', { n: fmtN(-b.left) }))}</div></div>
     <div class="meter ${b.level === 'over' ? 'red' : b.level === 'p5' || b.level === 'p10' || b.level === 'p20' ? 'amber' : ''}" style="margin-top:8px"><i style="width:${Math.min(100, b.pctUsed).toFixed(1)}%"></i></div>
     ${macroRow(rec, d.ep)}
+    ${microRow(rec, d.ep, d.plan, entries)}
     ${rec.w ? `<p class="small c-amber" style="margin:10px 0 0">${esc(coachSide ? tn(rec.w, '{n} food waiting for your estimate (counted as 0 kcal until then).', '{n} foods waiting for your estimate (counted as 0 kcal until then).') : tn(rec.w, '{n} food waiting for {who}\'s estimate (counted as 0 kcal until then).', '{n} foods waiting for {who}\'s estimate (counted as 0 kcal until then).', { who }))}</p>` : ''}
     ${noMacro ? `<p class="hint" style="margin:8px 0 0">${esc(tn(noMacro, 'Protein, carbs, fat and fibre only count foods that have them ({n} food without).', 'Protein, carbs, fat and fibre only count foods that have them ({n} foods without).'))}</p>` : ''}
     ${noFibre ? `<p class="hint" style="margin:${noMacro ? 4 : 8}px 0 0">${esc(tn(noFibre, 'Fibre is missing on {n} food, so the real total is probably higher. Tap a food to add it.', 'Fibre is missing on {n} foods, so the real total is probably higher. Tap a food to add it.'))}</p>` : ''}
@@ -514,6 +544,7 @@ export function foodSheet(ch, date, id, meal) {
   const v = (x) => (x === undefined || x === null ? '' : x);
   const f = {
     k100: old ? old.k100 ?? null : null, p100: old ? old.p100 ?? null : null, c100: old ? old.c100 ?? null : null, f100: old ? old.f100 ?? null : null, fb100: old ? old.fb100 ?? null : null,
+    ...Object.fromEntries(MICROS.map((m) => [m.k + '100', old ? old[m.k + '100'] ?? null : null])),
     meal: old ? old.meal : (meal || C.mealFor()), manual: !!old && (old.k100 === null || old.k100 === undefined),
     photo: null, removePhoto: false, ph: old && old.ph, ask: !!(old && old.est && !coachSide), serving: null,
   };
@@ -537,6 +568,9 @@ export function foodSheet(ch, date, id, meal) {
         <label><span class="mlab f"><i></i>${esc(t('Fat'))}</span><span class="unit" data-u="g"><input class="in mp-in-f" id="fs-f" type="number" inputmode="decimal" min="0" max="500" step="0.1" aria-label="${esc(t('Fat in grams'))}" value="${esc(v(old && old.f))}"></span></label>
         <label><span class="mlab fb"><i></i>${esc(t('Fibre'))}</span><span class="unit" data-u="g"><input class="in mp-in-fb" id="fs-fb" type="number" inputmode="decimal" min="0" max="200" step="0.1" aria-label="${esc(t('Fibre in grams'))}" value="${esc(v(old && old.fb))}"></span></label></div>
         <p class="hint" style="margin:6px 0 0">${esc(t('Fibre on a label: "dietary fibre" (ใยอาหาร).'))}</p></div>
+      <details class="f mic" ${old && hasMicro(old) ? 'open' : ''}><summary>${esc(t('More nutrients'))} <span class="mute">${esc(t('(optional)'))}</span></summary>
+        <div class="mgrid m5">${MICROS.map((m) => `<label><span class="mlab">${esc(t(m.name))}</span><span class="unit" data-u="${m.unit}"><input class="in" id="fs-${m.k}" type="number" inputmode="decimal" min="0" max="${m.max}" step="${m.unit === 'g' ? '0.1' : '1'}" aria-label="${esc(t('{what} in {unit}', { what: t(m.name), unit: m.unit }))}" value="${esc(v(old && old[m.k]))}"></span></label>`).join('')}</div>
+        <p class="hint" style="margin:6px 0 0">${esc(t('Built-in foods fill these in. On a Thai label: น้ำตาล sugar, โซเดียม sodium, ไขมันอิ่มตัว saturated fat, คอเลสเตอรอล cholesterol.'))}</p></details>
       <div class="seg" role="group" aria-label="${esc(t('Meal'))}">${MEALS.map(([m, l]) => `<button type="button" data-meal="${m}" class="${f.meal === m ? 'on' : ''}">${esc(t(l))}</button>`).join('')}</div>
       <div class="photo-pick"><button type="button" class="thumb" id="fs-thumb" aria-label="${esc(t('Photo'))}" ${f.ph ? `data-ph="${esc(f.ph)}"` : ''}>${f.ph ? '' : I.camera}</button>
         <div class="grow"><b>${esc(t('Photo'))}</b> <span class="dim small">${esc(t('(optional)'))}</span><br><span class="dim small" id="fs-phl">${esc(f.ph ? t('Tap the photo to see it full-screen') : t('Tap to take or choose a photo'))}</span>
@@ -548,6 +582,8 @@ export function foodSheet(ch, date, id, meal) {
     </div>`,
     onMount(el, api) {
       const name = $('#fs-name', el), g = $('#fs-g', el), k = $('#fs-k', el), p = $('#fs-p', el), c = $('#fs-c', el), fat = $('#fs-f', el), fib = $('#fs-fb', el), sugg = $('#fs-sugg', el), ask = $('#fs-ask', el);
+      const mi = Object.fromEntries(MICROS.map((m) => [m.k, $('#fs-' + m.k, el)]));
+      const NOMICRO = Object.fromEntries(MICROS.map((m) => [m.k + '100', null]));
       hydratePhotos(el, ch);
       const per = () => {
         const per_ = $('#fs-per', el);
@@ -572,14 +608,15 @@ export function foodSheet(ch, date, id, meal) {
       };
       const setAsk = (on) => {
         f.ask = on;
-        for (const i of [k, p, c, fat, fib]) { i.disabled = on; if (on) i.value = ''; }
+        for (const i of [k, p, c, fat, fib, ...Object.values(mi)]) { i.disabled = on; if (on) i.value = ''; }
         k.placeholder = on ? t('Coach fills in') : '';
         per(); preview();
       };
       const recalc = () => {
         if (f.k100 !== null && !f.manual && g.value !== '') {
-          const r = C.scaleFood({ kcal100: f.k100, p100: f.p100, c100: f.c100, f100: f.f100, fb100: f.fb100 }, Number(g.value) || 0);
+          const r = C.scaleFood({ kcal100: f.k100, p100: f.p100, c100: f.c100, f100: f.f100, fb100: f.fb100, ...Object.fromEntries(MICROS.map((m) => [m.k + '100', f[m.k + '100']])) }, Number(g.value) || 0);
           k.value = r.kcal; p.value = r.p ?? ''; c.value = r.c ?? ''; fat.value = r.f ?? ''; fib.value = r.fb ?? '';
+          for (const m of MICROS) mi[m.k].value = r[m.k] ?? '';
         }
         per(); preview();
       };
@@ -594,23 +631,25 @@ export function foodSheet(ch, date, id, meal) {
           name.value = x.name;
           if (ask && ask.checked) { ask.checked = false; setAsk(false); }
           if (x.kcal100 !== undefined) {
-            Object.assign(f, { k100: x.kcal100, p100: x.p100 ?? null, c100: x.c100 ?? null, f100: x.f100 ?? null, fb100: x.fb100 ?? null, manual: false, serving: x.serving || 100 });
+            Object.assign(f, { k100: x.kcal100, p100: x.p100 ?? null, c100: x.c100 ?? null, f100: x.f100 ?? null, fb100: x.fb100 ?? null, ...Object.fromEntries(MICROS.map((m) => [m.k + '100', x[m.k + '100'] ?? null])), manual: false, serving: x.serving || 100 });
             if (!g.value) g.value = x.serving || 100;
             recalc();
           } else { // per-serving food (amount was unknown when it was logged)
-            Object.assign(f, { k100: null, p100: null, c100: null, f100: null, fb100: null, manual: true, serving: 0 });
+            Object.assign(f, { k100: null, p100: null, c100: null, f100: null, fb100: null, ...NOMICRO, manual: true, serving: 0 });
             g.value = ''; k.value = x.kcalServ ?? ''; p.value = x.pServ ?? ''; c.value = x.cServ ?? ''; fat.value = x.fServ ?? ''; fib.value = x.fbServ ?? '';
+            for (const m of MICROS) mi[m.k].value = x[m.k + 'Serv'] ?? '';
             per(); preview();
           }
           sugg.innerHTML = ''; sugg.classList.add('hide');
           if (x.kcal100 !== undefined) { g.focus(); g.select(); } else k.focus();
         };
       };
-      name.oninput = () => { if ((f.k100 !== null || f.serving === 0) && !old) { Object.assign(f, { k100: null, p100: null, c100: null, f100: null, fb100: null, manual: true, serving: null }); } showSugg(); per(); };
+      name.oninput = () => { if ((f.k100 !== null || f.serving === 0) && !old) { Object.assign(f, { k100: null, p100: null, c100: null, f100: null, fb100: null, ...NOMICRO, manual: true, serving: null }); } showSugg(); per(); };
       name.onfocus = showSugg;
       g.oninput = recalc;
       const typed = () => { if (f.k100 !== null) { f.manual = true; per(); } preview(); };
       k.oninput = typed; p.oninput = typed; c.oninput = typed; fat.oninput = typed; fib.oninput = typed;
+      for (const i of Object.values(mi)) i.oninput = typed;
       if (ask) ask.onchange = () => setAsk(ask.checked);
       el.querySelector('.seg').onclick = (e) => { const b = e.target.closest('button[data-meal]'); if (!b) return; f.meal = b.dataset.meal; $$('.seg button', el).forEach((x) => x.classList.toggle('on', x === b)); };
       const thumb = $('#fs-thumb', el), fileIn = $('#fs-file', el);
@@ -641,6 +680,10 @@ export function foodSheet(ch, date, id, meal) {
         if (gv !== null && g.value !== '' && (!(gv > 0) || gv > 5000)) return bad(t('Amount must be 1–5000 g, or leave it empty if you don\'t know.'), g);
         if (!f.ask && (kv === null || !(kv >= 0) || kv > 10000)) return bad(g.value === '' && !coachSide ? t('Enter your best guess of the calories, or tick "Ask coach".') : t('Enter calories (0–10000).'), k);
         for (const [val, inp, lbl, max] of [[pv, p, t('Protein'), 500], [cv, c, t('Carbs'), 1000], [fv, fat, t('Fat'), 500], [fbv, fib, t('Fibre'), 200]]) if (val !== null && (!(val >= 0) || val > max)) return bad(t('{what} must be 0–{max} g.', { what: lbl, max }), inp);
+        const mv = Object.fromEntries(MICROS.map((m) => [m.k, num(mi[m.k])]));
+        for (const m of MICROS) if (mv[m.k] !== null && (!(mv[m.k] >= 0) || mv[m.k] > m.max)) { mi[m.k].closest('details').open = true; return bad(t('{what} must be 0–{max} {unit}.', { what: t(m.name), max: fmtN(m.max), unit: m.unit }), mi[m.k]); }
+        if (mv.sg !== null && cv !== null && mv.sg > cv + 0.5) { mi.sg.closest('details').open = true; return bad(t('Sugar is part of carbs, so it can\'t be more than the carbs.'), mi.sg); }
+        if (mv.sf !== null && fv !== null && mv.sf > fv + 0.5) { mi.sf.closest('details').open = true; return bad(t('Saturated fat is part of fat, so it can\'t be more than the fat.'), mi.sf); }
         const entry = { name: nm.slice(0, 80), meal: f.meal };
         const grams = g.value === '' ? null : Math.round(gv);
         if (grams) entry.g = grams;
@@ -651,7 +694,8 @@ export function foodSheet(ch, date, id, meal) {
           if (cv !== null) entry.c = C.round(cv, 1);
           if (fv !== null) entry.f = C.round(fv, 1);
           if (fbv !== null) entry.fb = C.round(fbv, 1);
-          if (f.k100 !== null && !f.manual && grams) { entry.k100 = f.k100; for (const key of ['p100', 'c100', 'f100', 'fb100']) if (f[key] !== null) entry[key] = f[key]; }
+          for (const m of MICROS) if (mv[m.k] !== null) entry[m.k] = m.unit === 'g' ? C.round(mv[m.k], 1) : Math.round(mv[m.k]);
+          if (f.k100 !== null && !f.manual && grams) { entry.k100 = f.k100; for (const key of ['p100', 'c100', 'f100', 'fb100', ...MICROS.map((m) => m.k + '100')]) if (f[key] !== null && f[key] !== undefined) entry[key] = f[key]; }
           if (old && old.est && coachSide) entry.estBy = 'coach';
           else if (old && old.estBy && Number(old.kcal) === entry.kcal) entry.estBy = old.estBy;
         }
@@ -1239,7 +1283,7 @@ export function rankView(ch) {
   const pct = (v) => `${Math.round((v || 0) * 100)}%`;
   return `
   <section class="win" aria-label="${esc(t('Rank'))}">
-    <div class="rankhero">${rankBadge(j.rank.id, 'lg')}<h2>${esc(t(j.rank.name))}</h2><div class="dim">${esc(t(j.rank.title))}</div></div>
+    <div class="rankhero">${S.trainHooks ? S.trainHooks.rankArt(j.rank.id, ch.profile.sex, 'xl') : ''}<div class="rh-b">${rankBadge(j.rank.id, 'lg')}</div><h2>${esc(t(j.rank.name))}</h2><div class="dim">${esc(t(j.rank.title))}</div></div>
     <div class="row" style="margin-top:8px"><b class="num">Lv ${j.level}</b><span class="grow"></span><span class="dim small num">${esc(t('{a} / {b} XP to Lv {n}', { a: fmtN(j.into), b: fmtN(j.need), n: j.level + 1 }))}</span></div>
     <div class="meter xp" style="margin-top:6px"><i style="width:${(j.frac * 100).toFixed(1)}%"></i></div>
     <p class="dim small" style="margin:6px 0 0">${esc(t('Total {n} XP', { n: fmtN(j.xp) }))}</p>
@@ -1259,9 +1303,9 @@ export function rankView(ch) {
   <section class="win" aria-label="${esc(t('Titles'))}"><div class="win-h"><span class="tag">${esc(t('Titles'))}</span><span class="grow"></span><span class="dim small">${j.titles.filter((x) => x.unlocked).length} / ${j.titles.length}</span></div>
     <div class="titles">${j.titles.map((x) => `<div class="${x.unlocked ? 'on' : ''}"><b>${esc(t(x.name))}</b>${esc(t(x.desc))}</div>`).join('')}</div></section>
   <section class="win" aria-label="${esc(t('Ranks'))}"><div class="win-h"><span class="tag">${esc(t('Ranks'))}</span></div>
-    <div class="ranks">${C.RANKS.map((r, i) => `<div class="r ${i === j.rankIndex ? 'cur' : i < j.rankIndex ? 'got' : ''}">${rankBadge(r.id, 'sm')}<span class="grow"><b>${esc(t(r.name))}</b><br><span class="dim small">${esc(rankNeedText(r))}</span></span></div>`).join('')}</div>
+    <div class="ranks">${C.RANKS.map((r, i) => `<div class="r ${i === j.rankIndex ? 'cur' : i < j.rankIndex ? 'got' : ''}">${S.trainHooks ? S.trainHooks.rankArt(r.id, ch.profile.sex, 'xs' + (i > j.rankIndex ? ' locked' : '')) : ''}${rankBadge(r.id, 'sm')}<span class="grow"><b>${esc(t(r.name))}</b><br><span class="dim small">${esc(rankNeedText(r))}</span></span></div>`).join('')}</div>
     <details style="margin-top:10px"><summary class="dim small" style="cursor:pointer;min-height:36px">${esc(t('How XP works'))}</summary>
-    <p class="dim small">${esc(t('A day is cleared when you eat between {lo}% and {hi}% of your daily limit. Cleared day: +100 XP, plus +10 XP per streak day (up to +100). Any day you log food: +20 XP, so honest logging always pays, even on a bad day. Protein target hit: +20. Each check-in: +50. Goal milestones at 25/50/75/100%: +250/+500/+750/+1500. Ranks never go down.', { lo: Math.round(C.clearBand(d.plan).low * 100), hi: Math.round(C.clearBand(d.plan).high * 100) }))}</p></details>
+    <p class="dim small">${esc(t('A day is cleared when you eat between {lo}% and {hi}% of your daily limit. Cleared day: +100 XP, plus +10 XP per streak day (up to +100). Any day you log food: +20 XP, so honest logging always pays, even on a bad day. Protein target hit: +20. Each check-in: +50. Goal milestones at 25/50/75/100%: +250/+500/+750/+1500. Training (Train tab) adds XP to the same level. Ranks never go down.', { lo: Math.round(C.clearBand(d.plan).low * 100), hi: Math.round(C.clearBand(d.plan).high * 100) }))}</p></details>
   </section>`;
 }
 function rankNeedText(r) {
@@ -1290,9 +1334,10 @@ export function meView(ch) {
   const modeText = { lose: t('Lose fat'), maintain: t('Maintain'), gain: t('Build muscle') }[p.mode || 'lose'];
   const j = d.j;
   return `
-  <section class="win" aria-label="${esc(t('You'))}"><div class="mehero">${rankBadge(j.rank.id)}<div class="t"><b>${nameHtml(p.name)}</b><span>${esc(t(j.rank.name))} · Lv ${j.level} · ${fmtKg(d.weight)}</span></div></div>
+  <section class="win" aria-label="${esc(t('You'))}"><div class="mehero"><button class="avbtn" data-act="my-av" aria-label="${esc(p.av ? t('Change your profile picture') : t('Add a profile picture'))}">${avatar(ch.uid, p.name, p.av, 64)}<span class="avcam">${I.camera}</span><span class="hb-rk">${rankBadge(j.rank.id, 'xs')}</span></button><div class="t"><b>${nameHtml(p.name)}</b><span>${esc(t(j.rank.name))} · Lv ${j.level} · ${fmtKg(d.weight)}</span>${p.av ? '' : `<button class="link small" data-act="my-av" style="justify-self:start;padding:0;min-height:28px">${esc(t('Add a profile picture (optional)'))}</button>`}</div></div>
     <div class="meter xp" style="margin-top:12px;height:6px"><i style="width:${(j.frac * 100).toFixed(1)}%"></i></div>
     <div style="margin-top:6px">
+      <a class="linkrow" href="#train">${I.dumbbell}<span class="grow">${esc(t('Train: plan, workouts, muscle ranks'))}<small>${esc(d.tr && d.tr.overall !== null ? t('Strength rank: {rank}', { rank: tierText(d.tr.overall) }) : t('Pick a gym plan and start ranking your muscles'))}</small></span><span class="chev">${I.right}</span></a>
       <a class="linkrow" href="#rank">${I.bolt}<span class="grow">${esc(t('Hunter rank, titles and XP'))}<small>${esc(j.next ? t('Next: {rank}', { rank: t(j.next.name) }) : t('Highest rank reached'))}</small></span><span class="chev">${I.right}</span></a>
       ${appearanceRow(ch, j)}
       <a class="linkrow" href="#guide">${I.book}<span class="grow">${esc(t('Food guide'))}<small>${esc(t('What to eat, bloating (FODMAP), blood sugar, salt'))}</small></span><span class="chev">${I.right}</span></a>
@@ -1354,6 +1399,7 @@ export function pushPrefs(doc, kinds, ns) {
 }
 INPUTS['push-pref'] = (el) => { D.fire(S.store.merge(D.pushDoc(), { prefs: { [el.dataset.k]: el.checked } }), t('Saved')); };
 ACTIONS['edit-body'] = () => bodySheet(S.ch);
+ACTIONS['my-av'] = () => { const ch = S.ch; if (ch && ch.profile) avatarSheet(ch.uid, ch.profile.name, ch.profile.av); };
 ACTIONS['export-data'] = async (el) => {
   el.disabled = true; el.textContent = t('Preparing…');
   try {
