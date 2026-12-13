@@ -32,9 +32,12 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
+          # everything notifier/ imports from the app (1.10 added the Thai lines; a missing
+          # file here stops every notification, so tests/notifier.test.mjs checks this list)
           sparse-checkout: |
             notifier
             app/js/calc.js
+            app/js/lang
       - uses: actions/setup-node@v5
         with:
           node-version: 22

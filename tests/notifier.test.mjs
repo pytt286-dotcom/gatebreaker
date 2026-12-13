@@ -143,3 +143,17 @@ test('good-to-know cards: every extra topic has a name, a reason to open and a r
   assert.equal((html.match(/class="gx /g) || []).length, EXTRA.length);
   assert.ok(/gx-m rd[^>]*>✓ Read/.test(html), 'read topics are ticked');
 });
+
+test('the notification job checks out every app file the notifier imports (1.11: was broken since 1.10)', async () => {
+  const fs = await import('node:fs'); const path = await import('node:path');
+  const yml = fs.readFileSync('.github/workflows/notify.yml', 'utf8');
+  const list = yml.split('sparse-checkout: |')[1].split('\n').slice(1).map((l) => l.trim()).filter((l) => l && !l.startsWith('#')).filter((l, i, a) => a.slice(0, i + 1).every((x) => !/:/.test(x)));
+  const covered = (f) => list.some((p) => f === p || f.startsWith(p + '/'));
+  const seen = new Set(); const todo = ['notifier/notify.mjs', 'notifier/plan.mjs'];
+  while (todo.length) {
+    const f = todo.pop(); if (seen.has(f)) continue; seen.add(f);
+    assert.ok(covered(f), `${f} is imported by the notifier but not in notify.yml sparse-checkout`);
+    for (const m of fs.readFileSync(f, 'utf8').matchAll(/^import[^'"]*['"](\.[^'"]+)['"]/gm)) todo.push(path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1])));
+  }
+  assert.ok(seen.size >= 4);
+});
