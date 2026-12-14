@@ -143,14 +143,11 @@ await A.click('[data-act=plan-wiz]'); await wait(A, 800);
 for (let k = 0; k < 5; k++) { await A.click('.ov [data-nav="1"]'); await wait(A, 300); }
 await A.locator('.ov [data-use]').first().click(); await wait(A, 2500);
 ok(await A.locator('.nextwk [data-act=wk-start]').count() === 1, 'plan saved through the rules (meta/train)');
-await A.click('[data-act=wk-view][data-v=adv]'); await wait(A, 1500);
-await A.reload(); await wait(A, 3500);
-for (let i = 0; i < 4 && await A.locator('.sysalert button').count(); i++) { await A.locator('.sysalert button').first().click(); await wait(A, 400); }
-await A.goto(B + 'train'); await wait(A, 2000);
-ok(await A.locator('.strhero').count() === 1, 'detailed view choice saved through the rules');
-await A.click('[data-act=wk-view][data-v=simple]'); await wait(A, 1500);
-await A.click('[data-act=wk-start]'); await wait(A, 1200);
-ok(await A.locator('.gwcard').count() === 1, 'simple logger opens');
+ok(await A.locator('.strhero .bmap').count() === 2, 'Train shows the body map');
+await A.click('#nextwk [data-act=wk-start]'); await wait(A, 1200);
+ok(await A.locator('.wkex').count() >= 1, 'workout opens as the table');
+await A.click('[data-act=gw-simple]'); await wait(A, 600);
+ok(await A.locator('.gwcard').count() === 1, 'one-at-a-time logger opens');
 for (let j = 0; j < 6 && await A.locator('.gdone').count(); j++) { await A.fill(`#wk-w-0-${j}`, '20'); await A.fill(`#wk-r-0-${j}`, '10'); await A.click('.gdone'); await wait(A, 400); const y = A.locator('.ov button', { hasText: "Yes, it's right" }); if (await y.count()) { await y.click(); await wait(A, 300); } }
 await A.click('[data-act=wk-finish]'); await wait(A, 3000);
 for (let i = 0; i < 4 && await A.locator('.sysalert button').count(); i++) { await A.locator('.sysalert button').first().click(); await wait(A, 400); }

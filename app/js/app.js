@@ -17,7 +17,7 @@ import { t, tn, lang, loadLang } from './i18n.js';
 
 const { ACTIONS, INPUTS } = V;
 Object.assign(ACTIONS, T.ACTIONS); Object.assign(INPUTS, T.INPUTS); // 1.11 Train tab
-S.trainHooks = { quest: T.trainQuest, banner: T.liveBanner, rankArt: T.rankArt };
+S.trainHooks = { quest: T.trainQuest, banner: T.liveBanner, live: T.liveOf };
 
 // ---------------------------------------------------------------------------
 // boot
@@ -191,6 +191,7 @@ function render() {
   const ch = S.ch;
   if (ch) { V.hydratePhotos(app, ch); V.drawCharts(app, ch); }
   restoreScroll(app, keepScroll);
+  T.syncDock(); // 1.13: Today's start bar on the Train page
   if ($('#chatlist')) {
     if (nearBottom || !chatEl) window.scrollTo(0, document.body.scrollHeight);
     if (ch && !document.hidden) D.markRead(ch);
@@ -292,7 +293,7 @@ function afterClientRender() {
   try { localStorage.setItem(key, JSON.stringify(now)); } catch (e) { /* ignore */ }
   if (now.r > seen.r || now.l > seen.l) L.playFx('big');
   if (now.r > seen.r) {
-    systemAlert({ title: t('Rank up'), extraClass: 'rankup', bigHtml: `<div style="display:grid;justify-items:center;gap:8px">${T.rankArt(j.rank.id, ch.profile.sex, 'lg')}${rankBadge(j.rank.id, 'lg')}<div class="big c-blue">${esc(t(j.rank.name))}</div></div>`, text: t('You have been promoted. New title: {title}.', { title: t(j.rank.title) }), btn: t('Arise') });
+    systemAlert({ title: t('Rank up'), extraClass: 'rankup', bigHtml: `<div style="display:grid;justify-items:center;gap:8px">${rankBadge(j.rank.id, 'lg')}<div class="big c-blue">${esc(t(j.rank.name))}</div></div>`, text: t('You have been promoted. New title: {title}.', { title: t(j.rank.title) }), btn: t('Arise') });
     notify(t('Rank up!'), t('You are now {rank}.', { rank: t(j.rank.name) }), 'rank');
   } else if (now.l > seen.l) toast(t('LEVEL UP · Lv {n}', { n: j.level }));
   for (const ti of j.titles) if (ti.unlocked && !seen.t.includes(ti.id)) toast(t('Title acquired: {name}', { name: t(ti.name) }));

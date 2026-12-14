@@ -219,26 +219,16 @@ test('body map: male and female, front and back, every muscle group is drawn', (
   assert.ok(!/\d\.\d+\.\d/.test(src.slice(src.indexOf('export'))), 'path numbers are separated');
 });
 
-test('art (1.12): every rank and plan has a male and female picture, every tier a badge; credited, small, in SHELL', () => {
+test('pictures (1.13): no plan or rank pictures anywhere; every tier keeps its badge, small, in SHELL', () => {
   const sw = readFileSync(join(APP, 'sw.js'), 'utf8');
-  const credits = readFileSync(join(APP, 'img/art/CREDITS.txt'), 'utf8');
-  const names = [...['E', 'D', 'C', 'B', 'A', 'S', 'N'].map((r) => `rank-${r}`), ...P.TYPES.map((x) => `plan-${x.id}`)];
-  let total = 0;
-  for (const n of names) for (const g of ['m', 'f']) {
-    const f = `img/art/${n}-${g}.webp`;
-    assert.ok(existsSync(join(APP, f)), f);
-    const size = statSync(join(APP, f)).size; total += size;
-    assert.ok(size < 70000, `${f} is ${size} bytes`);
-    assert.ok(sw.includes(`'${f}'`), `${f} in SHELL`);
-    assert.ok(new RegExp(`${n}-${g}\\.webp\\s+https://pixabay\\.com/images/id-\\d+/`).test(credits), `${f} credited with its Pixabay page`);
-  }
-  assert.ok(total < 1100000, `art total ${total}`);
+  assert.ok(!existsSync(join(APP, 'img/art')), 'img/art is gone');
+  assert.ok(!/img\/art\//.test(sw), 'no pictures in SHELL');
+  for (const f of ['js/train.js', 'js/views.js', 'js/app.js', 'styles.css']) assert.ok(!/img\/art\/|rankArt|Pixabay/.test(readFileSync(join(APP, f), 'utf8')), `${f} has no picture code`);
   for (const x of ST.TIERS) {
     const f = `img/badges/tier-${x.id}.webp`;
     assert.ok(existsSync(join(APP, f)) && statSync(join(APP, f)).size < 40000, f);
     assert.ok(sw.includes(`'${f}'`), `${f} in SHELL`);
   }
-  assert.ok(!/img\/art\/tier-/.test(sw), 'old tier pictures are gone from SHELL');
   for (const f of ['js/exercises.js', 'js/strength.js', 'js/programs.js', 'js/bodymap.js', 'js/train.js', 'js/avatar.js', 'js/foods-micro.js', 'js/lang/th-train.js']) assert.ok(sw.includes(`'${f}'`), f + ' in SHELL');
 });
 

@@ -1331,17 +1331,6 @@ html:lang(th) .quest .t small { margin-top: 1px; }
    profile pictures; More nutrients. Tier colours are fixed (strength.js TIERS),
    always shown with the tier name. Everything else uses the theme variables.
    ============================================================================ */
-/* art (1.12): full-colour pictures, never tinted; the rank/tier colour is only the frame */
-.art { --tc: var(--acc); position: relative; display: block; overflow: hidden; border-radius: 10px; background: #0c0f18; flex: none;
-  border: 2px solid var(--tc); box-shadow: 0 0 14px color-mix(in srgb, var(--tc) 30%, transparent); width: 96px; height: 128px; }
-.art img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.art.xs { width: 30px; height: 40px; border-radius: 6px; border-width: 1.5px; box-shadow: none; } .art.sm { width: 66px; height: 88px; border-radius: 8px; }
-.art.md { width: 96px; height: 128px; } .art.lg { width: 120px; height: 160px; } .art.xl { width: 150px; height: 200px; border-radius: 14px; }
-.art.locked img { filter: grayscale(1) brightness(.55); } .art.locked { border-color: rgba(255, 255, 255, .14); box-shadow: none; }
-/* the top three ranks glow and shimmer (respects Reduce motion) */
-.art.glow { box-shadow: 0 0 18px color-mix(in srgb, var(--tc) 55%, transparent), 0 0 3px var(--tc); }
-.art.glow::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .22) 50%, transparent 65%) -150% 0 / 250% 100% no-repeat; animation: shimmer 3.6s ease-in-out infinite; }
-@keyframes shimmer { 0%, 55% { background-position: -150% 0; } 100% { background-position: 150% 0; } }
 /* tier badge (1.12): rendered emblem per tier (img/badges) + its step III / II / I underneath */
 .tb { --tc: #a87552; position: relative; display: inline-grid; justify-items: center; flex: none; width: 40px; }
 .tb img { width: 40px; height: 40px; display: block; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)); }
@@ -1353,7 +1342,7 @@ html:lang(th) .quest .t small { margin-top: 1px; }
 .tb.none img { filter: grayscale(1) brightness(.6); opacity: .4; } .tb.none b { background: rgba(255, 255, 255, .14); color: var(--mute); }
 .tb.top img { animation: tbpulse 2.8s ease-in-out infinite; }
 @keyframes tbpulse { 0%, 100% { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--tc) 60%, transparent)); } 50% { filter: drop-shadow(0 0 12px var(--tc)); } }
-@media (prefers-reduced-motion: reduce) { .art.glow::after, .tb.top img { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .tb.top img { animation: none; } }
 /* body map */
 .bpair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 340px; margin: 14px auto 6px; }
 .bmap { width: 100%; height: auto; display: block; overflow: visible; }
@@ -1381,7 +1370,6 @@ html:lang(th) .quest .t small { margin-top: 1px; }
 .meter.tm { height: 8px; background: rgba(255, 255, 255, .08); } .meter.tm i { background: var(--tc); box-shadow: 0 0 10px color-mix(in srgb, var(--tc) 60%, transparent); }
 .nwrow { display: flex; gap: 14px; align-items: flex-start; } .nwrow .grow { display: grid; gap: 3px; min-width: 0; }
 .nwname { font: 700 19px var(--f-d); } .nwlist { color: var(--dim); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.pp-art { display: flex; gap: 10px; justify-content: center; }
 .wkrow { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
 .wd { display: grid; justify-items: center; gap: 4px; } .wd small { font-size: 12px; color: var(--mute); }
 .wd i { width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--line2); display: grid; place-items: center; color: var(--green); }
@@ -1448,7 +1436,7 @@ html:lang(th) .quest .t small { margin-top: 1px; }
 .wkd { display: grid; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--line2); } .wkd b { font: 600 15px var(--f-d); } .wkd small { color: var(--dim); font-size: 13.5px; }
 .wkd .pr { color: var(--amber); font-size: 12px; display: inline-flex; align-items: center; gap: 3px; } .wkd .pr svg { width: 14px; height: 14px; }
 .ppq { font: 500 15px var(--f-b); }
-.plancard { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 14px; padding: 12px; border-radius: 12px; border: 1px solid var(--line2); background: rgba(255, 255, 255, .02); }
+.plancard { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 12px; border-radius: 12px; border: 1px solid var(--line2); background: rgba(255, 255, 255, .02); }
 .plancard.best { border-color: var(--acc); background: rgba(var(--acc-rgb), .06); box-shadow: 0 0 16px rgba(var(--acc-rgb), .18); }
 .pc-t { display: grid; gap: 2px; min-width: 0; } .pc-t > b { font: 700 18px var(--f-d); }
 .pc-rec { justify-self: start; font: 600 11px var(--f-d); letter-spacing: .1em; text-transform: uppercase; color: #03160d; background: var(--green); border-radius: 999px; padding: 2px 8px; margin-bottom: 2px; }
@@ -1478,9 +1466,6 @@ html:lang(th) .quest .t small { margin-top: 1px; }
 .avring { position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(var(--acc-rgb), .8); pointer-events: none; }
 .trl { display: inline-flex; align-items: center; gap: 5px; color: var(--dim); font-size: 12.5px; } .trl svg { width: 14px; height: 14px; color: var(--acc); }
 /* Hunter rank art */
-.rankhero .art.xl { margin: 4px auto 0; } .rankhero .rh-b { margin-top: -34px; position: relative; z-index: 2; }
-.ranks .r .art.xs { margin-right: -2px; }
-.sysalert .art.lg, .sysalert .art.md { margin: 0 auto; }
 /* More nutrients (quiet on purpose) */
 .micro { margin-top: 10px; border-top: 1px solid var(--line2); }
 .mic-h { width: 100%; display: flex; align-items: center; gap: 8px; min-height: 42px; background: none; border: 0; color: var(--dim); font: 600 12.5px var(--f-d); letter-spacing: .08em; text-transform: uppercase; padding: 6px 0 2px; cursor: pointer; text-align: left; }
@@ -1505,8 +1490,6 @@ html:lang(th) .tabs a { font-size: 10.5px; letter-spacing: 0; } html:lang(th) .t
 /* ============================================================================
    1.12 SIMPLE (guided) TRAINING VIEW — big targets, one decision at a time.
    ============================================================================ */
-.strmini .smrow { display: flex; gap: 14px; align-items: center; } .strmini .smrow .grow { display: grid; gap: 4px; min-width: 0; }
-.strmini .tname { font: 700 24px var(--f-d); }
 .cycd { margin-top: 10px; } .cycd summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; }
 /* plan wizard */
 .pwdots { display: flex; gap: 6px; justify-content: center; margin: 0 0 14px; } .pwdots i { width: 22px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .14); } .pwdots i.on { background: var(--acc); }
@@ -1554,6 +1537,53 @@ html:lang(th) :is(.gwset, .pwq) { letter-spacing: .01em; } html:lang(th) .gwtip 
 .topbar:has(> .subnav) { flex-wrap: wrap; row-gap: 10px; }
 .topbar > .subnav { flex: 1 0 100%; }
 .topbar > .subnav a { min-height: 40px; }
-/* 1.12: the two strength buttons stay on one line in Thai at 360 px */
-.strmini .grid2 .btn { white-space: nowrap; padding-inline: 10px; }
-html:lang(th) .strmini .grid2 .btn { font-size: 14px; }
+
+/* ============================================================================
+   1.13 TRAIN STANDS OUT: capsule tab, glowing Today card, start bar
+   ============================================================================ */
+/* every tab icon sits in the same 32px box, so labels line up with the Train capsule */
+.nav a .ic { display: grid; place-items: center; height: 32px; min-width: 32px; }
+.nav a.prime .ic { width: min(58px, calc(100% - 6px)); border-radius: 16px; color: var(--acc); background: rgba(var(--acc-rgb), .13); box-shadow: inset 0 0 0 1px rgba(var(--acc-rgb), .42); transition: background .2s, box-shadow .2s, color .2s; }
+.nav a.prime .ic svg { filter: none; }
+.nav a.prime.on .ic { background: var(--acc); color: var(--bg, #0b0f18); box-shadow: 0 0 0 1px var(--acc), 0 4px 16px rgba(var(--acc-rgb), .45); }
+.nav a.prime.on::before { display: none; }
+.nav a.prime.on svg { filter: none; }
+/* a workout is open: the capsule breathes softly until you're back on Train */
+.nav a.prime.live .ic { animation: primelive 2.4s ease-in-out infinite; }
+@keyframes primelive { 0%, 100% { box-shadow: inset 0 0 0 1px rgba(var(--acc-rgb), .42), 0 0 0 0 rgba(var(--acc-rgb), .0); } 50% { box-shadow: inset 0 0 0 1px rgba(var(--acc-rgb), .9), 0 0 12px 2px rgba(var(--acc-rgb), .45); } }
+/* Today's workout card */
+.nextwk.hot { border-color: rgba(var(--acc-rgb), .7); background:
+  radial-gradient(120% 90% at 100% 0%, rgba(var(--acc-rgb), .2), transparent 60%),
+  linear-gradient(180deg, rgba(var(--acc-rgb), .09), rgba(var(--acc-rgb), .02) 70%), var(--panel);
+  box-shadow: 0 12px 30px -14px rgba(var(--acc-rgb), .6), inset 0 1px 0 rgba(255, 255, 255, .06); }
+.nextwk.hot .win-h .tag { color: var(--acc); }
+.nwbody { display: flex; gap: 14px; align-items: center; }
+.nwbody > .grow { display: grid; gap: 5px; min-width: 0; }
+.nwfig { flex: 0 0 104px; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+.nwfig .bmap .ol { stroke: rgba(var(--acc-rgb), .25); }
+.nwfig .bmap .mu path { fill: rgba(255, 255, 255, .06); }
+.nwfig .bmap .mu.on path { fill: var(--acc); filter: drop-shadow(0 0 3px rgba(var(--acc-rgb), .6)); }
+.nwfig .bmap .hair path { stroke-width: 1; }
+.nwname { font: 700 24px var(--f-d); line-height: 1.15; }
+.nwmeta { display: flex; gap: 6px; flex-wrap: wrap; }
+.nwmeta > span { border: 1px solid var(--line2); border-radius: 999px; padding: 2px 10px; font-size: 13px; color: var(--dim); display: inline-flex; gap: 5px; align-items: center; }
+.nwmeta > span.live { color: var(--acc); border-color: rgba(var(--acc-rgb), .5); } .nwmeta .live svg { width: 14px; height: 14px; }
+.nwworks { color: var(--dim); }
+.nwlistd { margin-top: 10px; } .nwlistd summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; gap: 4px; list-style: none; } .nwlistd summary::-webkit-details-marker { display: none; }
+.nwlistd summary svg { width: 16px; height: 16px; transition: transform .2s; } .nwlistd[open] summary svg { transform: rotate(180deg); }
+.nwlistd .nwlist { display: block; line-height: 1.7; -webkit-line-clamp: unset; }
+.btn.big { min-height: 56px; font-size: 18px; }
+/* start bar over the tab bar (only while the Today card is further down) */
+.dockbar { position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); width: min(540px, calc(100% - 20px)); bottom: calc(var(--nav) + var(--safe-b, env(safe-area-inset-bottom, 0px)) + 10px);
+  display: flex; align-items: center; gap: 8px; padding: 8px 6px 8px 16px; border-radius: 18px; border: 1px solid rgba(var(--acc-rgb), .55);
+  background: linear-gradient(90deg, rgba(var(--acc-rgb), .24), rgba(var(--acc-rgb), .1)), var(--bar-bg); box-shadow: 0 10px 28px rgba(0, 0, 0, .5);
+  animation: dockin .22s ease-out; }
+.dockbar[hidden] { display: none; }
+.dockbar .grow { flex: 1 1 auto; display: grid; line-height: 1.25; min-width: 0; } .dockbar b { font: 700 16px var(--f-d); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .dockbar small { color: var(--dim); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dockbar .btn { min-height: 44px; padding: 0 16px; white-space: nowrap; }
+.dockbar .iconbtn { color: var(--dim); }
+@keyframes dockin { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+/* table logger: the switch to one exercise at a time */
+.wkmode { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin: 0 0 12px; padding: 0 14px; border-radius: 12px; border: 1px dashed rgba(var(--acc-rgb), .45); background: rgba(var(--acc-rgb), .05); color: var(--acc); font: 600 15px var(--f-b); text-align: left; cursor: pointer; }
+.wkmode span { flex: 1; } .wkmode svg { width: 20px; height: 20px; flex: none; }
+@media (prefers-reduced-motion: reduce) { .nav a.prime.live .ic, .dockbar { animation: none; } }

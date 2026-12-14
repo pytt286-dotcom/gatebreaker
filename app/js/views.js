@@ -72,9 +72,10 @@ export function demoBar() {
 export function topbar({ title, sub = '', left = '', right = '' }) {
   return `<header class="topbar">${left}<h1>${esc(title)}${sub ? `<span class="sub">${sub}</span>` : ''}</h1>${right}</header>`;
 }
-export function nav(items, active) {
+/** Bottom tab bar. `prime` (1.13): the one tab that always stands out (clients: Train); `primeLive` = a workout is open. */
+export function nav(items, active, prime = '', primeLive = false) {
   return `<nav class="nav" aria-label="${esc(t('Main'))}"><div class="inner">${items.map(([id, label, icon, badge]) =>
-    `<a href="#${id}" class="${active === id ? 'on' : ''}" ${active === id ? 'aria-current="page"' : ''}>${I[icon]}<span>${label}</span>${badge ? `<span class="badge">${badge > 99 ? '99+' : badge}</span>` : ''}</a>`).join('')}</div></nav>`;
+    `<a href="#${id}" class="${active === id ? 'on' : ''}${id === prime ? ' prime' : ''}${id === prime && primeLive ? ' live' : ''}" ${active === id ? 'aria-current="page"' : ''}><span class="ic">${I[icon]}</span><span>${label}</span>${badge ? `<span class="badge">${badge > 99 ? '99+' : badge}</span>` : ''}</a>`).join('')}</div></nav>`;
 }
 export function clientNav(active) {
   const ch = S.ch;
@@ -83,7 +84,7 @@ export function clientNav(active) {
   // 1.5: five clear tabs. Chat + Notes live together under "Coach"; profile, rank and settings under "Me".
   const tab = { notes: 'chat', rank: 'me', guide: 'food', look: 'me', workout: 'train' }[active] || active;
   const fresh = ch && ch.profile ? L.unseen(ch.uid, (ch.profile.look || {}).got).length : 0; // new looks not opened yet
-  return nav([['home', t('Status'), 'home'], ['food', t('Food'), 'food'], ['train', t('Train'), 'dumbbell'], ['progress', t('Progress'), 'chart', d ? d.due.length : 0], ['chat', t('Coach'), 'chat', unread], ['me', t('Profile'), 'user', fresh]], tab);
+  return nav([['home', t('Status'), 'home'], ['food', t('Food'), 'food'], ['train', t('Train'), 'dumbbell'], ['progress', t('Progress'), 'chart', d ? d.due.length : 0], ['chat', t('Coach'), 'chat', unread], ['me', t('Profile'), 'user', fresh]], tab, 'train', !!(ch && tab !== 'train' && S.trainHooks && S.trainHooks.live(ch)));
 }
 /** Chat | Notes switch at the top of the client's Coach tab. */
 export function coachSubnav(cur) {
@@ -1283,7 +1284,7 @@ export function rankView(ch) {
   const pct = (v) => `${Math.round((v || 0) * 100)}%`;
   return `
   <section class="win" aria-label="${esc(t('Rank'))}">
-    <div class="rankhero">${S.trainHooks ? S.trainHooks.rankArt(j.rank.id, ch.profile.sex, 'xl') : ''}<div class="rh-b">${rankBadge(j.rank.id, 'lg')}</div><h2>${esc(t(j.rank.name))}</h2><div class="dim">${esc(t(j.rank.title))}</div></div>
+    <div class="rankhero">${rankBadge(j.rank.id, 'lg')}<h2>${esc(t(j.rank.name))}</h2><div class="dim">${esc(t(j.rank.title))}</div></div>
     <div class="row" style="margin-top:8px"><b class="num">Lv ${j.level}</b><span class="grow"></span><span class="dim small num">${esc(t('{a} / {b} XP to Lv {n}', { a: fmtN(j.into), b: fmtN(j.need), n: j.level + 1 }))}</span></div>
     <div class="meter xp" style="margin-top:6px"><i style="width:${(j.frac * 100).toFixed(1)}%"></i></div>
     <p class="dim small" style="margin:6px 0 0">${esc(t('Total {n} XP', { n: fmtN(j.xp) }))}</p>
@@ -1303,7 +1304,7 @@ export function rankView(ch) {
   <section class="win" aria-label="${esc(t('Titles'))}"><div class="win-h"><span class="tag">${esc(t('Titles'))}</span><span class="grow"></span><span class="dim small">${j.titles.filter((x) => x.unlocked).length} / ${j.titles.length}</span></div>
     <div class="titles">${j.titles.map((x) => `<div class="${x.unlocked ? 'on' : ''}"><b>${esc(t(x.name))}</b>${esc(t(x.desc))}</div>`).join('')}</div></section>
   <section class="win" aria-label="${esc(t('Ranks'))}"><div class="win-h"><span class="tag">${esc(t('Ranks'))}</span></div>
-    <div class="ranks">${C.RANKS.map((r, i) => `<div class="r ${i === j.rankIndex ? 'cur' : i < j.rankIndex ? 'got' : ''}">${S.trainHooks ? S.trainHooks.rankArt(r.id, ch.profile.sex, 'xs' + (i > j.rankIndex ? ' locked' : '')) : ''}${rankBadge(r.id, 'sm')}<span class="grow"><b>${esc(t(r.name))}</b><br><span class="dim small">${esc(rankNeedText(r))}</span></span></div>`).join('')}</div>
+    <div class="ranks">${C.RANKS.map((r, i) => `<div class="r ${i === j.rankIndex ? 'cur' : i < j.rankIndex ? 'got' : ''}">${rankBadge(r.id, 'sm')}<span class="grow"><b>${esc(t(r.name))}</b><br><span class="dim small">${esc(rankNeedText(r))}</span></span></div>`).join('')}</div>
     <details style="margin-top:10px"><summary class="dim small" style="cursor:pointer;min-height:36px">${esc(t('How XP works'))}</summary>
     <p class="dim small">${esc(t('A day is cleared when you eat between {lo}% and {hi}% of your daily limit. Cleared day: +100 XP, plus +10 XP per streak day (up to +100). Any day you log food: +20 XP, so honest logging always pays, even on a bad day. Protein target hit: +20. Each check-in: +50. Goal milestones at 25/50/75/100%: +250/+500/+750/+1500. Training (Train tab) adds XP to the same level. Ranks never go down.', { lo: Math.round(C.clearBand(d.plan).low * 100), hi: Math.round(C.clearBand(d.plan).high * 100) }))}</p></details>
   </section>`;

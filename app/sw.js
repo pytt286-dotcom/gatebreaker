@@ -34,14 +34,9 @@ const SHELL = [
   'img/looks/fx-circle.webp', 'img/looks/fx-dragon.webp', 'img/looks/nm-flourish.webp', 'img/looks/ring-ornate.webp', 'img/looks/ring-runic.webp',
   'img/looks/ring-wyrm.webp',
   'js/exercises.js', 'js/strength.js', 'js/programs.js', 'js/bodymap.js', 'js/train.js', 'js/avatar.js', 'js/foods-micro.js', // 1.11: training, profile pictures, more nutrients
-  // 1.12: strength-tier badges (rendered, CC0 parts) and Pixabay pictures for Hunter ranks and plans
+  // 1.12: strength-tier badges (rendered, CC0 parts). 1.13: the plan and rank pictures were removed
   'img/badges/tier-mortal.webp', 'img/badges/tier-warrior.webp', 'img/badges/tier-knight.webp', 'img/badges/tier-hero.webp', 'img/badges/tier-legend.webp', 'img/badges/tier-demigod.webp', 'img/badges/tier-immortal.webp',
-  'img/art/plan-fb-f.webp', 'img/art/plan-fb-m.webp', 'img/art/plan-hyb-f.webp', 'img/art/plan-hyb-m.webp',
-  'img/art/plan-ppl-f.webp', 'img/art/plan-ppl-m.webp', 'img/art/plan-ul-f.webp', 'img/art/plan-ul-m.webp',
-  'img/art/rank-A-f.webp', 'img/art/rank-A-m.webp', 'img/art/rank-B-f.webp', 'img/art/rank-B-m.webp',
-  'img/art/rank-C-f.webp', 'img/art/rank-C-m.webp', 'img/art/rank-D-f.webp', 'img/art/rank-D-m.webp',
-  'img/art/rank-E-f.webp', 'img/art/rank-E-m.webp', 'img/art/rank-N-f.webp', 'img/art/rank-N-m.webp',
-  'img/art/rank-S-f.webp', 'img/art/rank-S-m.webp', ];
+];
 const SDK = /^https:\/\/www\.gstatic\.com\/firebasejs\/\d+\.\d+\.\d+\//;
 
 // Install = download the complete new version (bypassing the browser cache). If anything

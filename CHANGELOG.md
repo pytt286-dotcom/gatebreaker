@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.13.0 — 2026-12-14
+Pytt: "remove the pictures we brought from outside (any picture wouldn't look good), keep only the Detailed Train page with the body map, make the Train tab stand out, and make the actual workout stand out on the Train page, without looking tacky."
+- **Pictures removed.** No plan or Hunter-rank pictures anywhere (plan cards, the plan builder, the rank screen, the rank-up message). The Hunter rank screen is back to its rank emblem in the rank colour. Profile pictures and the strength-tier badges stay.
+- **One Train page:** the body-map page (the old "Detailed"). The Simple / Detailed switch is gone. New clients still get "Build my plan" (5 quick questions); the full plan picker now also offers "Not sure? Answer 5 quick questions instead".
+- **Workouts open as the full table.** "Show one exercise at a time" (the big-button layout) is one tap away and the phone remembers the choice. The "New to this?" tip only shows for people with fewer than 3 workouts.
+- **Train tab stands out:** a soft outlined capsule around the dumbbell that fills in while you're on Train. While a workout is open and you're on another tab, the capsule breathes gently (off with Reduce motion).
+- **Today's workout stands out without moving the body map:** the card glows when it's time to train, has a mini body showing the muscles the session works ("Works chest, shoulders, back, biceps, triceps"), and a big Start button; the exercise list folds under "See the exercises". On rest days and after training it calms down. While the card is further down the page, a slim "Today: Upper A · Start" bar sits above the tab bar; its arrow scrolls to the card, and it hides once the card is on screen. Clients only.
+- Tests: 55 unit, 121 rules, 375 demo UI, 147 training UI, real-backend suite updated.
+
 ## 1.12.0 — 2026-12-14
 Pytt: "new art (I don't like the engravings or the colour changing with rank), cooler pictures as ranks go up, Liftoff-style colours and badges, more plan options, make training less intimidating for people who aren't trainers, fix the hair on the female body, and the coach's name is cut off in the chat header."
 - **Simple training view, on by default.** A plan wizard asks one question at a time (days a week, which days, how long, focus, gym experience) and shows the best plan with the week laid out. The logger shows one exercise at a time: big − / + buttons for weight and reps, one big Done, then "How did the last set feel? Too easy / Just right / Too hard" (moves the next sets up or down one step). The next set starts from what was just lifted. First time on a lift: a starting weight range for the person's sex and body weight, a "How to do it" sheet and a "Watch a video" link (YouTube search). A one-time "New to this?" tip explains reps and sets. "Show all sets in a table" is always one tap away.

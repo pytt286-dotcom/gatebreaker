@@ -1018,9 +1018,9 @@ console.log('T. English and Thai');
   ok(s.includes('สถานะ') && s.includes('ลิมิตต่อวัน') && s.includes('เควสต์ประจำวัน'), 'Status in Thai');
   ok(/[จอพศส]\.? ?\d{1,2} [ก-ฮ]+\.[ก-ฮ]+\./.test(s) || /\d{1,2} (ม\.ค|ก\.พ|มี\.ค|เม\.ย|พ\.ค|มิ\.ย|ก\.ค|ส\.ค|ก\.ย|ต\.ค|พ\.ย|ธ\.ค)\./.test(s), 'dates use Thai month names');
   ok(!leftovers(s).length, `no English left on Status (${leftovers(s).join(', ') || 'none'})`);
-  const navT = await tp.locator('.nav a > span:not(.badge)').allInnerTexts();
+  const navT = await tp.locator('.nav a > span:not(.badge):not(.ic)').allInnerTexts();
   ok(JSON.stringify(navT) === JSON.stringify(['สถานะ', 'อาหาร', 'เทรน', 'พัฒนาการ', 'โค้ช', 'โปรไฟล์']), 'bottom tabs in Thai: ' + navT.join(' · '));
-  ok(await tp.evaluate(() => [...document.querySelectorAll('.nav a > span:not(.badge)')].every((e) => e.scrollWidth <= e.clientWidth + 1 && e.getBoundingClientRect().height < 22)), 'tab names fit on one line');
+  ok(await tp.evaluate(() => [...document.querySelectorAll('.nav a > span:not(.badge):not(.ic)')].every((e) => e.scrollWidth <= e.clientWidth + 1 && e.getBoundingClientRect().height < 22)), 'tab names fit on one line');
   ok(await tp.evaluate(() => { const e = document.querySelector('.statgrid .kpis span'); return getComputedStyle(e).fontFamily.includes('IBM Plex Sans Thai Looped'); }), 'Thai body text uses the Thai font');
   ok(await tp.evaluate(() => document.fonts.check('16px "IBM Plex Sans Thai Looped"', 'กิน')), 'Thai font is loaded (self-hosted)');
   // food: search in Thai, log, toast in Thai
