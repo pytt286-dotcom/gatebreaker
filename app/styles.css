@@ -1587,3 +1587,11 @@ html:lang(th) :is(.gwset, .pwq) { letter-spacing: .01em; } html:lang(th) .gwtip 
 .wkmode { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin: 0 0 12px; padding: 0 14px; border-radius: 12px; border: 1px dashed rgba(var(--acc-rgb), .45); background: rgba(var(--acc-rgb), .05); color: var(--acc); font: 600 15px var(--f-b); text-align: left; cursor: pointer; }
 .wkmode span { flex: 1; } .wkmode svg { width: 20px; height: 20px; flex: none; }
 @media (prefers-reduced-motion: reduce) { .nav a.prime.live .ic, .dockbar { animation: none; } }
+
+/* 1.14 own exercises, timed holds */
+.owntag { display: inline-block; padding: 0 6px; border-radius: 6px; font: 600 11px/16px var(--f-d); letter-spacing: .04em; color: var(--acc); background: rgba(var(--acc-rgb), .14); }
+.holdbtn { margin-top: 10px; min-height: 48px; font-variant-numeric: tabular-nums; }
+.holdbtn.on { border-color: var(--acc); color: var(--acc); background: rgba(var(--acc-rgb), .12); }
+.holdbtn b { font: 700 18px var(--f-d); }
+.ownex { display: grid; gap: 10px; }
+.exbest .eqi, .rec .eqi { flex: none; }

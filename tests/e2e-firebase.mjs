@@ -155,6 +155,25 @@ await A.reload(); await wait(A, 4000);
 for (let i = 0; i < 4 && await A.locator('.sysalert button').count(); i++) { await A.locator('.sysalert button').first().click(); await wait(A, 400); }
 await A.goto(B + 'train'); await wait(A, 2000);
 ok(await A.locator('[data-act=wk-open]').count() === 1 && !(await txt(A)).includes('Unranked'), 'workout saved in Firestore (meta/wk{year}) and ranks come back after reload');
+// 1.14: an own exercise and a timed hold, through the real rules, and back after a reload
+await A.click('[data-act=wk-free]'); await wait(A, 1000);
+await A.fill('#xp-q', 'cable kneeling hip extension'); await wait(A, 300);
+await A.click('#xp-list [data-own]'); await wait(A, 600);
+await A.click('.ov #ox-p [data-v=glutes]'); await A.click('.ov #ox-save'); await wait(A, 2000);
+await A.click('[data-act=wk-add]'); await wait(A, 600); await A.fill('#xp-q', 'plank'); await wait(A, 300); await A.locator('#xp-list [data-x=plank]').click(); await wait(A, 800);
+await A.click('[data-act=gw-table]'); await wait(A, 500);
+await A.fill('#wk-w-0-0', '15'); await A.fill('#wk-r-0-0', '12'); await A.click('[data-act=wk-done][data-i="0"][data-j="0"]'); await wait(A, 500);
+await A.fill('#wk-r-1-0', '50'); await A.click('[data-act=wk-done][data-i="1"][data-j="0"]'); await wait(A, 500);
+await A.click('[data-act=wk-finish]'); await wait(A, 800);
+{ const y = A.locator('.ov button', { hasText: 'Finish anyway' }); if (await y.count()) await y.click(); }
+await wait(A, 3000);
+for (let i = 0; i < 4 && await A.locator('.sysalert button').count(); i++) { await A.locator('.sysalert button').first().click(); await wait(A, 400); }
+await A.reload(); await wait(A, 4000);
+for (let i = 0; i < 4 && await A.locator('.sysalert button').count(); i++) { await A.locator('.sysalert button').first().click(); await wait(A, 400); }
+await A.goto(B + 'train'); await wait(A, 2000);
+await A.click('[data-act=wk-records]'); await wait(A, 700);
+{ const r = await A.locator('.ov').last().innerText(); ok(r.includes('Cable kneeling hip extension') && r.includes('50 s'), 'own exercise and plank saved through the rules and back after reload'); }
+await A.locator('.ov .hd [data-x]').last().click(); await wait(A, 400);
 await A.goto(B + 'me'); await wait(A, 1500);
 await A.locator('.avbtn').click(); await wait(A, 600);
 await A.setInputFiles('#av-file', './tests/food.jpg'); await wait(A, 1200); await A.click('#av-save'); await wait(A, 3000);
@@ -165,7 +184,10 @@ await coach.goto(B + 'clients'); await wait(coach, 2500);
   ok((await row.innerText()).includes('Trained today'), "coach's roster shows Alice trained today (status.wk)"); }
 await coach.locator('.cl', { hasText: 'Alice' }).click(); await wait(coach, 2000);
 await coach.click('.tabs a[href$="/train"]'); await wait(coach, 2500);
-ok(await coach.locator('[data-act=wk-open]').count() === 1, "coach reads Alice's workouts");
+ok(await coach.locator('[data-act=wk-open]').count() === 2, "coach reads Alice's workouts");
+await coach.click('[data-act=wk-records]'); await wait(coach, 700);
+ok((await coach.locator('.ov').last().innerText()).includes('Cable kneeling hip extension'), "coach sees Alice's own exercise by name");
+await coach.locator('.ov .hd [data-x]').last().click(); await wait(coach, 400);
 await coach.click('[data-act=plan-edit]'); await wait(coach, 800);
 await coach.locator('.ov [data-a="sets+"]').first().click(); await coach.click('#pe-save'); await wait(coach, 2500);
 ok((await txt(coach)).includes('Train') && !errs.some((e) => /permission/i.test(e)), 'coach edits her plan (rules allow it)');

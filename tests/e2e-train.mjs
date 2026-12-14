@@ -11,7 +11,7 @@ const txt = (p) => p.evaluate(() => document.body.innerText);
 const wait = (p, ms = 350) => p.waitForTimeout(ms);
 const clearAlerts = async (p) => { for (let i = 0; i < 5; i++) { const b = p.locator('.sysalert button').first(); try { await b.waitFor({ state: 'visible', timeout: i ? 500 : 1500 }); await b.click(); await wait(p, 250); } catch (e) { break; } } };
 const hash = async (p, h) => { await p.evaluate((x) => { location.hash = x; }, h); await wait(p, 700); };
-const closeSheets = async (p) => { for (const x of await p.locator('.ov [data-x]').all()) await x.click().catch(() => {}); await wait(p, 250); };
+const closeSheets = async (p) => { for (const x of await p.locator('.ov .hd [data-x]').all()) await x.click().catch(() => {}); await wait(p, 250); };
 const fits = (p) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 0);
 const okBtn = (p) => p.locator('.ov button.primary, .ov button.danger').last();
 const db = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('pt-demo-db-v5')));
@@ -376,6 +376,116 @@ console.log('J. Thai, small screens');
   ok(await fits(tp) && (await tp.locator('.micro').innerText()).includes('โซเดียม'), 'Thai More nutrients fits 360px');
   await tp.click('[data-act=demo-switch]'); await wait(tp, 300); await tp.click('[data-act=demo-login][data-id=coach]'); await wait(tp, 900); await clearAlerts(tp);
   for (const r of ['clients', 'c/mint/train', 'c/ton/overview']) { await hash(tp, r); ok(await fits(tp), `Thai coach #${r} fits 360px`); }
+  await tx.close();
+}
+
+
+// ---------- K. 1.14: search, more exercises, timed holds, assisted machines, own exercises ----------
+console.log('K. Search, new exercises, holds, assisted machines, own exercises');
+{
+  const kx = await browser.newContext({ ...devices['Pixel 5'], isMobile: true, hasTouch: true });
+  const kp = await kx.newPage(); watch(kp, '[k]');
+  await kp.goto(B); await kp.evaluate(() => { localStorage.clear(); localStorage.setItem('pt-guide-seen', '1'); }); await kp.reload(); await wait(kp, 700);
+  await kp.click('[data-act=demo-login][data-id=mint]'); await wait(kp, 900); await clearAlerts(kp);
+  const mintId = await kp.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('pt-demo-db-v5'))).find((k) => /^clients\/[^/]+$/.test(k) && JSON.parse(localStorage.getItem('pt-demo-db-v5'))[k].name === 'Mint').split('/')[1]);
+  await hash(kp, 'train');
+  await kp.click('[data-act=ex-library]'); await wait(kp, 500);
+  const first = async (q) => { await kp.fill('#xp-q', q); await wait(kp, 250); return kp.locator('#xp-list [data-x]').first().getAttribute('data-x'); };
+  ok(await first('barbell bench press') === 'bench', '"barbell bench press" finds Bench press (barbell) first');
+  ok(await first('pullups') === 'pullup' && await first('military press') === 'ohp' && await first('lunges') === 'lunge', 'plurals, hyphens and nicknames work');
+  ok(await first('hex bar') === 'tbdl' && await first('kb swing') === 'kbswing' && await first('smith squat') === 'smsquat', 'trap bar, kettlebell and Smith machine lifts are in');
+  await kp.fill('#xp-q', 'bench'); await wait(kp, 250);
+  ok((await kp.locator('#xp-list [data-own]').innerText()).includes('Add your own exercise') && !(await kp.locator('#xp-list [data-own]').innerText()).includes('"bench"'), 'with results, the add-your-own button does not copy the search');
+  await kp.fill('#xp-q', 'glute drive'); await wait(kp, 250);
+  ok(await kp.locator('#xp-list [data-x]').count() === 0 && (await kp.locator('#xp-list [data-own]').innerText()).includes('glute drive'), 'nothing found: offers to add "glute drive"');
+  await kp.click('#xp-list [data-own]'); await wait(kp, 500);
+  ok(await kp.inputValue('.ov #ox-n') === 'glute drive', 'the name is filled in');
+  await kp.click('.ov #ox-save'); await wait(kp, 300);
+  ok((await kp.locator('.ov #ox-err').innerText()).includes('main muscle'), 'a muscle is required');
+  await kp.fill('.ov #ox-n', 'Leg press'); await kp.click('.ov #ox-p [data-v=glutes]'); await kp.click('.ov #ox-save'); await wait(kp, 300);
+  ok((await kp.locator('.ov #ox-err').innerText()).includes('already in the list'), 'a library name is refused (use the real one, it ranks)');
+  await kp.fill('.ov #ox-n', '<img src=x onerror=alert(1)> glute drive');
+  for (const m of ['quads', 'hams', 'calves']) await kp.click(`.ov #ox-p [data-v=${m}]`);
+  ok(await kp.locator('.ov #ox-p .on').count() === 3, 'at most 3 main muscles');
+  await kp.click('.ov #ox-save'); await wait(kp, 900);
+  let d = await db(kp);
+  const cust = (d[`clients/${mintId}/meta/train`] || {}).custom || {};
+  const cid = Object.keys(cust)[0];
+  ok(cid && /^c[a-z0-9]{8}$/.test(cid) && cust[cid].p.length === 3 && cust[cid].k === 'w', 'own exercise saved in meta/train with a random id');
+  ok(await kp.locator('.ov img').count() === 0 && (await kp.locator('.ov').last().innerText()).includes('<img src=x'), 'the name is shown as text, never run as HTML');
+  await closeSheets(kp); await closeSheets(kp);
+  await kp.click('[data-act=ex-library]'); await wait(kp, 500); await kp.fill('#xp-q', 'glute'); await wait(kp, 250);
+  ok(await kp.locator(`#xp-list [data-x="${cid}"] .owntag`).count() === 1, 'own exercise is in the library, marked "Yours"');
+  await closeSheets(kp);
+  // a workout with a hold, an own exercise and an assisted machine
+  await kp.click('[data-act=wk-free]'); await wait(kp, 800);
+  await kp.fill('#xp-q', 'plank'); await wait(kp, 250); await kp.locator('#xp-list [data-x=plank]').click(); await wait(kp, 500);
+  for (const [q, x] of [['glute', cid], ['assisted pull', 'apullup']]) { await kp.click('[data-act=wk-add]'); await wait(kp, 400); await kp.fill('#xp-q', q); await wait(kp, 250); await kp.locator(`#xp-list [data-x="${x}"]`).click(); await wait(kp, 500); }
+  const heads = await kp.locator('.wkex .sh').allInnerTexts();
+  ok(/seconds/i.test(heads[0]) && /reps/i.test(heads[1]) && /help/i.test(heads[2]), 'columns: seconds for the plank, help for the assisted machine');
+  await kp.fill('#wk-r-0-0', '4000'); await kp.click('[data-act=wk-done][data-i="0"][data-j="0"]'); await wait(kp, 300);
+  ok((await txt(kp)).includes('seconds you held'), 'silly hold time refused');
+  await kp.fill('#wk-r-0-0', '45'); await kp.click('[data-act=wk-done][data-i="0"][data-j="0"]'); await wait(kp, 400);
+  await kp.click('[data-act=rest-skip]').catch(() => {});
+  await kp.fill('#wk-w-1-0', '50'); await kp.fill('#wk-r-1-0', '10'); await kp.click('[data-act=wk-done][data-i="1"][data-j="0"]'); await wait(kp, 400);
+  await kp.click('[data-act=rest-skip]').catch(() => {});
+  await kp.fill('#wk-w-2-0', '30'); await kp.fill('#wk-r-2-0', '8'); await kp.click('[data-act=wk-done][data-i="2"][data-j="0"]'); await wait(kp, 400);
+  if (await kp.locator('.ov button', { hasText: "Yes, it's right" }).count()) { await kp.locator('.ov button', { hasText: "Yes, it's right" }).click(); await wait(kp, 300); }
+  await kp.click('[data-act=rest-skip]').catch(() => {});
+  // hold timer in the one-at-a-time layout
+  await kp.click('[data-act=gw-simple]'); await wait(kp, 400); await kp.click('[data-act=gw-go][data-to="0"]'); await wait(kp, 400);
+  ok(await kp.locator('[data-act=hold-go]').count() === 1, 'holds get a "Time it" button');
+  await kp.click('[data-act=hold-go]'); await wait(kp, 2300);
+  ok(/\d:\d\d/.test(await kp.locator('#hold-n').innerText()), 'the timer counts');
+  await kp.click('[data-act=hold-go]'); await wait(kp, 400);
+  ok(await kp.locator('.gdn').count() === 2 && /\b([2-9]|\d\d) s\b/.test(await kp.locator('.gdn').last().innerText()), 'Stop finishes the set with the seconds timed');
+  await kp.click('[data-act=rest-skip]').catch(() => {});
+  await kp.click('[data-act=gw-table]'); await wait(kp, 300);
+  await kp.click('[data-act=wk-finish]'); await wait(kp, 1200); await clearAlerts(kp);
+  d = await db(kp);
+  const yr = String(new Date().getFullYear());
+  const saved = Object.values(d[`clients/${mintId}/meta/wk${yr}`].items).find((w) => w.ex.some((e) => e.x === 'plank'));
+  ok(saved && saved.ex.find((e) => e.x === 'plank').s[0].r === 45 && saved.ex.find((e) => e.x === cid).s[0].w === 50 && saved.ex.find((e) => e.x === 'apullup').s[0].w === 30, 'saved: 45 s plank, own exercise 50 kg, 30 kg of help');
+  await kp.click('[data-act=wk-records]'); await wait(kp, 500);
+  const rec = await kp.locator('.ov').last().innerText();
+  ok(rec.includes('45 s') && rec.includes('Longest hold') && rec.includes('30 kg help'), 'records: longest hold and help shown in plain words');
+  ok(await kp.locator(`.ov [data-x="plank"] .tb, .ov [data-x="${cid}"] .tb`).count() === 0, 'holds and own exercises have no strength badge');
+  await closeSheets(kp);
+  // remove the own exercise: gone from the list, history keeps its name
+  await kp.click('[data-act=ex-library]'); await wait(kp, 500); await kp.fill('#xp-q', 'glute drive'); await wait(kp, 250);
+  await kp.locator(`#xp-list [data-x="${cid}"]`).click(); await wait(kp, 500);
+  await kp.click('.ov #ox-del'); await wait(kp, 300); await okBtn(kp).click(); await wait(kp, 700);
+  await closeSheets(kp); await closeSheets(kp);
+  await kp.click('[data-act=ex-library]'); await wait(kp, 500); await kp.fill('#xp-q', 'glute drive'); await wait(kp, 250);
+  ok(await kp.locator(`#xp-list [data-x="${cid}"]`).count() === 0, 'removed from the list');
+  await closeSheets(kp);
+  await kp.locator('[data-act=wk-open]').first().click(); await wait(kp, 500);
+  ok((await kp.locator('.ov').last().innerText()).includes('glute drive'), 'history still shows its name');
+  await closeSheets(kp);
+  // the coach can add one for a client
+  await kp.click('[data-act=demo-switch]'); await wait(kp, 300); await kp.click('[data-act=demo-login][data-id=coach]'); await wait(kp, 900); await clearAlerts(kp);
+  await hash(kp, 'c/ton/train');
+  await kp.click('[data-act=ex-library]'); await wait(kp, 500); await kp.fill('#xp-q', 'reverse hyper'); await wait(kp, 250);
+  await kp.click('#xp-list [data-own]'); await wait(kp, 500);
+  await kp.click('.ov #ox-k [data-v=r]'); await kp.click('.ov #ox-p [data-v=lowback]'); await kp.click('.ov #ox-save'); await wait(kp, 800);
+  d = await db(kp);
+  const tonId = Object.keys(d).find((k) => /^clients\/[^/]+$/.test(k) && d[k].name === 'Ton').split('/')[1];
+  const tc = Object.values(((d[`clients/${tonId}/meta/train`] || {}).custom) || {});
+  ok(tc.length === 1 && tc[0].n === 'Reverse hyper' && tc[0].k === 'r', 'coach adds "Reverse hyper" for Ton (first letter capitalised)');
+  await closeSheets(kp);
+  // Thai at 360
+  await kx.close();
+  const tx = await browser.newContext({ viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, locale: 'th-TH' });
+  const tp = await tx.newPage(); watch(tp, '[k-th]');
+  await tp.goto(B); await tp.evaluate(() => { localStorage.clear(); localStorage.setItem('pt-guide-seen', '1'); }); await tp.reload(); await wait(tp, 700);
+  await tp.click('[data-act=demo-login][data-id=mint]'); await wait(tp, 900); await clearAlerts(tp);
+  await hash(tp, 'train');
+  await tp.click('[data-act=ex-library]'); await wait(tp, 500);
+  await tp.fill('#xp-q', 'แพลงก์'); await wait(tp, 250);
+  ok(await tp.locator('#xp-list [data-x=plank]').count() === 1, 'Thai search finds แพลงก์');
+  ok(await fits(tp), 'Thai library fits 360px');
+  await tp.click('#xp-list [data-own]'); await wait(tp, 500);
+  ok(await fits(tp) && !/Weight × reps|Hold for time|Main muscles/.test(await tp.locator('.ov').last().innerText()), 'Thai own-exercise form fits 360px and is Thai');
   await tx.close();
 }
 

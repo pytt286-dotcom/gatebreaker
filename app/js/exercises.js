@@ -34,7 +34,11 @@ export const GROUPS = [
 export const EQUIP = [
   { id: 'barbell', name: 'Barbell' }, { id: 'dumbbell', name: 'Dumbbell' }, { id: 'machine', name: 'Machine' },
   { id: 'cable', name: 'Cable' }, { id: 'bodyweight', name: 'Body weight' },
+  // 1.14
+  { id: 'smith', name: 'Smith machine' }, { id: 'kettlebell', name: 'Kettlebell' }, { id: 'trapbar', name: 'Trap bar' },
 ];
+/** 1.14: equipment a client can pick for their own exercise (the library's list + "Other"). */
+export const CUSTOM_EQUIP = [...EQUIP.map((e) => e.id), 'other'];
 
 const E = (id, name, eq, p, s, how, o = {}) => ({ id, name, eq, p, s, how, ...o });
 export const EXERCISES = [
@@ -105,30 +109,178 @@ export const EXERCISES = [
   E('crunchm', 'Ab crunch machine', 'machine', ['abs'], [], ['Feet hooked, hands on the handles.', 'Crunch down, ribs to hips.', 'Return slowly.'], { std: ['bench', 0.7], iso: true }),
   E('legraise', 'Hanging leg raise', 'bodyweight', ['abs'], ['forearms'], ['Hang from the bar, no swinging.', 'Raise your legs (or knees, to start) to hip height or higher.', 'Lower slowly.'], { bw: { f: 0.35, reps: { m: [2, 6, 12, 18, 25], f: [1, 4, 9, 14, 20] } } }),
   E('abwheel', 'Ab wheel rollout', 'bodyweight', ['abs'], ['shoulders'], ['Start on your knees.', 'Roll out with a flat back as far as you can control.', 'Pull back with your abs, not your hips.'], { bw: { f: 0.3, reps: { m: [3, 8, 14, 20, 30], f: [2, 5, 10, 16, 24] } } }),
+  // ---- 1.14: chest ----
+  E('smbench', 'Smith machine bench press', 'smith', ['chest'], ['triceps', 'shoulders'], ['Lie with the bar over your mid-chest and unhook it with a twist of your wrists.', 'Lower it to your chest, elbows about 45° from your body.', 'Press up, then twist the bar back onto the hooks.'], { std: ['bench', 0.95] }),
+  E('sminc', 'Smith machine incline press', 'smith', ['chest'], ['shoulders', 'triceps'], ['Set the bench to 30–45° so the bar lands on your upper chest.', 'Lower under control, elbows slightly tucked.', 'Press up without shrugging your shoulders.'], { std: ['bench', 0.8] }),
+  E('decbench', 'Decline bench press (barbell)', 'barbell', ['chest'], ['triceps', 'shoulders'], ['Hook your legs in and lie back with the bar over your lower chest.', 'Lower the bar to your lower chest under control.', 'Press back up. Ask for a spotter when it gets heavy.'], { std: ['bench', 1] }),
+  E('dbfly', 'Dumbbell fly', 'dumbbell', ['chest'], ['shoulders'], ['Lie on a flat bench, dumbbells above your chest, elbows slightly bent.', 'Open your arms wide in an arc until you feel a stretch in your chest.', 'Bring them back together as if hugging a tree.'], { std: ['bench', 0.17], ph: true, iso: true }),
+  E('incmach', 'Incline chest press machine', 'machine', ['chest'], ['shoulders', 'triceps'], ['Set the seat so the handles start at upper-chest height.', 'Press forward and up without shrugging.', 'Return slowly until you feel a stretch.'], { std: ['bench', 0.75] }),
+  // ---- 1.14: shoulders ----
+  E('smohp', 'Smith machine shoulder press', 'smith', ['shoulders'], ['triceps'], ['Sit on a bench with back support, the bar just in front of your face.', 'Press up until your arms are straight.', 'Lower to chin height under control.'], { std: ['ohp', 1] }),
+  E('arnold', 'Arnold press', 'dumbbell', ['shoulders'], ['triceps'], ['Start with the dumbbells at chin height, palms facing you.', 'Turn your palms forward as you press up.', 'Reverse the turn on the way down.'], { std: ['ohp', 0.38], ph: true }),
+  E('frontraise', 'Front raise (dumbbell)', 'dumbbell', ['shoulders'], [], ['Stand tall, dumbbells in front of your thighs.', 'Raise them in front of you to shoulder height, arms almost straight.', 'Lower slowly. Don\'t swing.'], { std: ['ohp', 0.26], ph: true, iso: true }),
+  E('uprow', 'Upright row (cable)', 'cable', ['shoulders', 'traps'], [], ['Hold the bar with your hands about shoulder-width apart.', 'Pull it up along your body, elbows leading, to chest height.', 'Stop if your shoulders pinch. Lower slowly.'], { std: ['ohp', 0.7] }),
+  E('mlatraise', 'Lateral raise machine', 'machine', ['shoulders'], [], ['Sit with the pads against the outside of your upper arms.', 'Raise your arms out to shoulder height.', 'Lower slowly.'], { std: ['ohp', 0.55], iso: true }),
+  E('dbreardelt', 'Bent-over reverse fly (dumbbell)', 'dumbbell', ['shoulders'], ['traps'], ['Hinge forward with a flat back, dumbbells hanging below your chest.', 'Raise them out to the sides, leading with your elbows.', 'Squeeze your upper back, then lower slowly.'], { std: ['ohp', 0.15], ph: true, iso: true }),
+  E('kbpress', 'Kettlebell press (one arm)', 'kettlebell', ['shoulders'], ['triceps', 'abs'], ['Hold the kettlebell at your shoulder, resting on your forearm.', 'Press it straight up, keeping your body still.', 'Lower it to your shoulder. Do every set on both arms.'], { std: ['ohp', 0.42] }),
+  E('tgu', 'Turkish get-up', 'kettlebell', ['shoulders', 'abs'], ['glutes'], ['Lie down with the kettlebell pressed up in one hand.', 'Keeping it overhead, roll to your elbow, then your hand, then stand up step by step.', 'Reverse the steps to lie back down. Start light and learn each step.'], { std: ['ohp', 0.35] }),
+  // ---- 1.14: back ----
+  E('tbar', 'T-bar row', 'barbell', ['back'], ['biceps', 'traps', 'lowback'], ['Straddle the bar and hinge forward with a flat back.', 'Row the handle to your lower chest.', 'Lower until your arms are straight.'], { std: ['bench', 0.8] }),
+  E('csrow', 'Chest-supported dumbbell row', 'dumbbell', ['back'], ['biceps', 'traps'], ['Lie face down on an incline bench, dumbbells hanging.', 'Row them up, squeezing your shoulder blades together.', 'Lower until your arms are straight.'], { std: ['bench', 0.36], ph: true }),
+  E('sapd', 'Straight-arm pulldown (cable)', 'cable', ['back'], [], ['Face the cable, arms straight out in front holding the bar or rope.', 'Pull down in an arc to your thighs, arms almost straight.', 'Let it rise slowly until you feel your lats stretch.'], { std: ['bench', 0.45], iso: true }),
+  E('apullup', 'Assisted pull-up (machine)', 'machine', ['back'], ['biceps', 'forearms'], ['Set the help weight: more help makes it easier.', 'Pull your chest up towards the bar until your chin is over it.', 'Lower all the way down. Needing less help over time is your progress.'], { bw: { f: 1, reps: { m: [2, 6, 11, 17, 24], f: [1, 3, 6, 11, 16] } }, assist: true }),
+  E('invrow', 'Inverted row', 'bodyweight', ['back'], ['biceps', 'traps'], ['Lie under a bar set at hip height, heels on the floor, body straight.', 'Pull your chest up to the bar.', 'Lower with control. A lower bar makes it harder.'], { bw: { f: 0.6, reps: { m: [3, 10, 18, 26, 35], f: [2, 6, 12, 20, 28] } } }),
+  // ---- 1.14: trap bar, hinge ----
+  E('tbdl', 'Trap-bar deadlift', 'trapbar', ['glutes', 'quads', 'hams'], ['lowback', 'traps', 'forearms', 'back'], ['Stand inside the bar with the handles beside your feet.', 'Grip, chest up, and push the floor away to stand tall.', 'Lower the same way, hips and knees bending together.'], { std: ['deadlift', 1.05], big: true, lower: true }),
+  E('tbshrug', 'Trap-bar shrug', 'trapbar', ['traps'], ['forearms'], ['Stand inside the bar holding the handles, arms straight.', 'Shrug your shoulders straight up towards your ears.', 'Pause, then lower slowly.'], { std: ['deadlift', 0.85], iso: true }),
+  E('goodam', 'Good morning (barbell)', 'barbell', ['hams', 'lowback'], ['glutes'], ['Bar on your upper back, knees soft.', 'Push your hips back with a flat back until you feel your hamstrings stretch.', 'Drive your hips forward to stand up. Start light.'], { std: ['deadlift', 0.4], lower: true }),
+  E('dbrdl', 'Dumbbell Romanian deadlift', 'dumbbell', ['hams', 'glutes'], ['lowback', 'forearms'], ['Hold the dumbbells in front of your thighs.', 'Push your hips back and slide them down your legs with a flat back.', 'Stand up by squeezing your glutes.'], { std: ['deadlift', 0.3], ph: true, lower: true }),
+  E('kbswing', 'Kettlebell swing', 'kettlebell', ['glutes', 'hams'], ['lowback', 'shoulders', 'forearms'], ['Hike the kettlebell back between your legs with a flat back.', 'Snap your hips forward so it floats up to chest height; your arms only guide it.', 'Let it swing back and repeat. The power comes from your hips.'], { std: ['deadlift', 0.3], lower: true }),
+  E('kbdl', 'Kettlebell deadlift', 'kettlebell', ['glutes', 'hams'], ['lowback', 'quads'], ['Stand with the kettlebell between your feet.', 'Push your hips back with a flat back and grip the handle.', 'Stand tall by pushing the floor away.'], { std: ['deadlift', 0.4], lower: true }),
+  // ---- 1.14: legs ----
+  E('smsquat', 'Smith machine squat', 'smith', ['quads', 'glutes'], ['adductors'], ['Bar across your upper back, feet slightly in front of your body.', 'Sit down until your thighs are about level with the floor.', 'Push up through your whole foot.'], { std: ['squat', 0.95], lower: true }),
+  E('smsplit', 'Smith machine split squat', 'smith', ['quads', 'glutes'], ['adductors'], ['Bar on your upper back, one foot forward and one back.', 'Lower straight down until your back knee nearly touches the floor.', 'Push up through your front foot. Do every set on both legs.'], { std: ['squat', 0.45], lower: true }),
+  E('smhipthrust', 'Smith machine hip thrust', 'smith', ['glutes'], ['hams'], ['Upper back on a bench, the bar across your hips on a pad.', 'Drive your hips up until your body is straight from shoulders to knees.', 'Squeeze your glutes at the top, then lower.'], { std: ['deadlift', { m: 0.9, f: 1.1 }], lower: true }),
+  E('kbgoblet', 'Kettlebell goblet squat', 'kettlebell', ['quads', 'glutes'], ['abs'], ['Hold the kettlebell by the horns against your chest.', 'Squat down between your knees, chest up.', 'Push up through your whole foot.'], { std: ['squat', 0.32], lower: true }),
+  E('stepup', 'Step-up (dumbbell)', 'dumbbell', ['quads', 'glutes'], ['hams'], ['Stand facing a box or bench about knee height.', 'Step up and stand tall, pushing through the top foot.', 'Step down slowly. Do every set on both legs.'], { std: ['squat', 0.2], ph: true, lower: true }),
+  E('rlunge', 'Reverse lunge (dumbbell)', 'dumbbell', ['quads', 'glutes'], ['hams', 'adductors'], ['Stand tall with the dumbbells at your sides.', 'Step back and lower until both knees are bent about 90°.', 'Push through your front foot to stand up. Alternate legs.'], { std: ['squat', 0.22], ph: true, lower: true }),
+  E('pendulum', 'Pendulum squat (machine)', 'machine', ['quads'], ['glutes'], ['Shoulders under the pads, feet in the middle of the platform.', 'Sink as deep as you can control.', 'Push up through your whole foot without slamming your knees straight.'], { std: ['squat', 0.9], lower: true }),
+  E('gbridge', 'Glute bridge', 'bodyweight', ['glutes'], ['hams'], ['Lie on your back, knees bent, feet flat near your hips.', 'Push through your heels to lift your hips until your body is straight.', 'Squeeze your glutes, then lower. Hold a weight on your hips to make it harder.'], { bw: { f: 0.6, reps: { m: [10, 20, 30, 40, 55], f: [10, 20, 30, 40, 55] } } }),
+  E('kickback', 'Cable glute kickback', 'cable', ['glutes'], ['hams'], ['Strap the cuff to one ankle and hold the machine for balance.', 'Kick that leg straight back without arching your lower back.', 'Return slowly. Do every set on both legs.'], { std: ['squat', 0.12], iso: true }),
+  E('lpcalf', 'Calf raise on the leg press', 'machine', ['calves'], [], ['Sit in the leg press with the balls of your feet on the edge of the platform.', 'Push the platform away by pointing your toes.', 'Lower until you feel a stretch in your calves.'], { std: ['squat', 1.2], iso: true }),
+  // ---- 1.14: arms ----
+  E('incdbcurl', 'Incline dumbbell curl', 'dumbbell', ['biceps'], [], ['Sit back on a bench set to about 45°, arms hanging straight down.', 'Curl up without moving your elbows forward.', 'Lower all the way for a full stretch.'], { std: ['bench', 0.17], ph: true, iso: true }),
+  E('conccurl', 'Concentration curl', 'dumbbell', ['biceps'], [], ['Sit with your elbow resting on the inside of your thigh.', 'Curl the dumbbell up to your shoulder.', 'Lower slowly all the way down.'], { std: ['bench', 0.18], ph: true, iso: true }),
+  E('revcurl', 'Reverse curl (EZ-bar)', 'barbell', ['forearms', 'biceps'], [], ['Hold the bar with your palms facing down.', 'Curl it up, keeping your wrists straight.', 'Lower slowly.'], { std: ['bench', 0.35], iso: true }),
+  E('dbohext', 'Overhead triceps extension (dumbbell)', 'dumbbell', ['triceps'], [], ['Hold one dumbbell with both hands above your head.', 'Lower it behind your head, elbows pointing up.', 'Straighten your arms to lift it back up.'], { std: ['bench', 0.3], iso: true }),
+  E('tkick', 'Triceps kickback (dumbbell)', 'dumbbell', ['triceps'], [], ['Hinge forward, upper arm tight to your side and level with your back.', 'Straighten your elbow to push the dumbbell back.', 'Return slowly. Only your forearm moves.'], { std: ['bench', 0.1], ph: true, iso: true }),
+  E('benchdip', 'Bench dip', 'bodyweight', ['triceps'], ['chest', 'shoulders'], ['Hands on the edge of a bench behind you, legs out in front.', 'Bend your elbows to lower your body until your upper arms are level.', 'Push back up. Bend your knees to make it easier.'], { bw: { f: 0.6, reps: { m: [5, 15, 25, 40, 55], f: [3, 10, 20, 30, 45] } } }),
+  E('adip', 'Assisted dip (machine)', 'machine', ['triceps', 'chest'], ['shoulders'], ['Set the help weight: more help makes it easier.', 'Lower until your upper arms are about level with the floor.', 'Push back up. Needing less help over time is your progress.'], { bw: { f: 0.95, reps: { m: [2, 8, 15, 24, 33], f: [1, 3, 7, 13, 20] } }, assist: true }),
+  // ---- 1.14: core ----
+  E('kneeraise', 'Captain\'s chair knee raise', 'bodyweight', ['abs'], [], ['Back against the pad, forearms on the arm rests.', 'Raise your knees towards your chest without swinging.', 'Lower slowly.'], { bw: { f: 0.25, reps: { m: [5, 12, 20, 30, 40], f: [3, 10, 16, 24, 32] } } }),
+  E('situp', 'Decline sit-up', 'bodyweight', ['abs'], [], ['Hook your feet in on a decline bench.', 'Curl up until your chest is near your thighs.', 'Lower slowly. Hold a plate on your chest to make it harder.'], { bw: { f: 0.4, reps: { m: [5, 15, 25, 35, 50], f: [3, 10, 20, 30, 40] } } }),
+  E('woodchop', 'Cable woodchop', 'cable', ['abs'], ['shoulders'], ['Stand side-on to the cable, arms straight, holding the handle high.', 'Turn and pull it diagonally down across your body.', 'Return slowly. Do every set on both sides.'], { std: ['bench', 0.25], iso: true }),
+  E('pallof', 'Pallof press (cable)', 'cable', ['abs'], [], ['Stand side-on to the cable with the handle at your chest.', 'Press it straight out and hold it there without letting it turn you.', 'Bring it back. Do every set on both sides.'], { std: ['bench', 0.2], iso: true }),
+  // ---- 1.14: timed holds (seconds; no strength rank) ----
+  E('plank', 'Plank', 'bodyweight', ['abs'], ['shoulders'], ['Forearms on the floor, elbows under your shoulders.', 'Make a straight line from head to heels; squeeze your glutes and abs.', 'Hold, breathing steadily. Stop when your hips sag.'], { hold: true }),
+  E('splank', 'Side plank', 'bodyweight', ['abs'], ['glutes'], ['Lie on your side with your forearm under your shoulder.', 'Lift your hips so your body is straight.', 'Hold, then do the other side.'], { hold: true }),
+  E('deadhang', 'Dead hang', 'bodyweight', ['forearms'], ['back', 'shoulders'], ['Hang from a pull-up bar with straight arms.', 'Keep your shoulders active, not shrugged up to your ears.', 'Hold for as long as your grip lasts.'], { hold: true }),
+  E('wallsit', 'Wall sit', 'bodyweight', ['quads'], ['glutes'], ['Back flat against a wall, slide down until your knees are bent about 90°.', 'Knees over your ankles, weight in your heels.', 'Hold, breathing steadily.'], { hold: true }),
+  E('farmer', 'Farmer\'s carry', 'dumbbell', ['forearms', 'traps'], ['abs'], ['Pick up a heavy dumbbell or kettlebell in each hand.', 'Walk tall with small steps, shoulders down.', 'Walk for the time you log, then put them down with a flat back.'], { hold: true, ph: true }),
 ];
 
 // null prototype: a stored id like "constructor" or "__proto__" is simply unknown, never a built-in object
 export const EX = Object.assign(Object.create(null), Object.fromEntries(EXERCISES.map((e) => [e.id, e])));
-export const exById = (id) => EX[id] || null;
 export const groupById = (id) => GROUPS.find((g) => g.id === id) || null;
+
+// ---------------------------------------------------------------------------
+// 1.14 own exercises: a client (or the coach for them) can add an exercise that isn't in the
+// library. Stored in the client's meta/train.custom {id: {n, eq, p[], k}}; k = 'w' weight × reps,
+// 'r' body-weight reps, 't' timed hold. They are logged and get records, never a strength rank.
+// Ids are random ('c' + 8 letters/digits), so every loaded client's exercises can share one registry.
+// ---------------------------------------------------------------------------
+export const CUSTOM_MAX = 60;
+const CUSTOM = Object.create(null);
+export const isCustomId = (x) => typeof x === 'string' && /^c[a-z0-9]{8}$/.test(x);
+const KINDS = ['w', 'r', 't'];
+/** Validate one stored own exercise; null when it is damaged. */
+export function cleanCustom(id, c) {
+  if (!isCustomId(id) || !c || typeof c !== 'object') return null;
+  const n = typeof c.n === 'string' ? c.n.replace(/\s+/g, ' ').trim().slice(0, 40) : '';
+  if (!n) return null;
+  const p = Array.isArray(c.p) ? [...new Set(c.p.filter((g) => typeof g === 'string' && groupById(g)))].slice(0, 3) : [];
+  return { n, eq: CUSTOM_EQUIP.includes(c.eq) ? c.eq : 'other', p, k: KINDS.includes(c.k) ? c.k : 'w', ...(c.del ? { del: 1 } : {}), ...(Number.isFinite(Number(c.at)) ? { at: Number(c.at) } : {}) };
+}
+const customDef = (id, c) => ({ id, name: c.n, eq: c.eq, p: c.p, s: [], how: [], custom: true, kind: c.k, hold: c.k === 't', del: !!c.del, ...(c.k === 'r' ? { bwr: true } : {}) });
+/** Register a client's own exercises (called whenever their meta/train arrives or changes). */
+export function registerCustom(map) {
+  for (const [id, c] of Object.entries(map || {})) { const v = cleanCustom(id, c); if (v) CUSTOM[id] = customDef(id, v); }
+}
+/** The definition for any exercise id: library, own exercise, or a stand-in for an own exercise not loaded yet. */
+export function exDef(x) {
+  if (typeof x !== 'string') return null;
+  return EX[x] || CUSTOM[x] || (isCustomId(x) ? { id: x, name: 'Own exercise', eq: 'other', p: [], s: [], how: [], custom: true, kind: 'w', pending: true } : null);
+}
+export const exById = exDef;
+/** Ids a stored workout or plan may use. */
+export const knownEx = (x) => !!EX[x] || isCustomId(x);
+/** A client's own exercises as definitions (deleted ones only when asked: their history still needs a name). */
+export function customsOf(map, { all = false } = {}) {
+  const out = [];
+  for (const [id, c] of Object.entries(map || {})) { const v = cleanCustom(id, c); if (v && (all || !v.del)) out.push(customDef(id, v)); }
+  return out.sort((a, b) => a.name.localeCompare(b.name));
+}
+export const newCustomId = () => 'c' + Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
 
 /** Weight steps for "add weight next time" (kg). Lower body barbell moves take bigger jumps. */
 export function stepKg(ex) {
   if (!ex) return 2.5;
   if (ex.bw) return 2.5;
   if (ex.eq === 'dumbbell') return 2;
+  if (ex.eq === 'kettlebell') return 4;
   if (ex.eq === 'machine' || ex.eq === 'cable') return ex.lower ? 10 : 5;
   return ex.lower ? 5 : 2.5;
 }
 /** Rest between sets (seconds). quick = a 20–30 minute plan: shorter rests. */
 export const restFor = (ex, level, quick = false) => (quick ? (!ex ? 60 : ex.iso ? 45 : ex.big ? 90 : 60) : !ex ? 90 : ex.iso ? 75 : ex.big ? (level === 'exp' ? 180 : 150) : 120);
 /** 1.12 guided logger: the + / − step for the weight (kg, or lb). Smaller than the progression step. */
-export const nudgeStep = (ex, unit = 'kg') => (unit === 'lb' ? (ex && ex.eq === 'dumbbell' ? 2.5 : 5) : !ex || ex.bw ? 2.5 : ex.eq === 'dumbbell' ? 1 : 2.5);
+export const nudgeStep = (ex, unit = 'kg') => (unit === 'lb' ? (ex && ex.eq === 'dumbbell' ? 2.5 : 5) : !ex || ex.bw ? 2.5 : ex.eq === 'dumbbell' ? 1 : ex.eq === 'kettlebell' ? 4 : 2.5);
 
-/** Search by name (English and Thai), optionally only one muscle group or equipment. */
-export function searchExercises(q, { group = '', eq = '', th = null } = {}) {
-  const s = String(q || '').trim().toLowerCase();
-  return EXERCISES.filter((e) => (!group || e.p.includes(group) || e.s.includes(group)) && (!eq || e.eq === eq)
-    && (!s || e.name.toLowerCase().includes(s) || e.id.includes(s) || (th && th(e.name).toLowerCase().includes(s))))
-    .sort((a, b) => (group ? (b.p.includes(group) ? 1 : 0) - (a.p.includes(group) ? 1 : 0) : 0));
+// ---------------------------------------------------------------------------
+// Search (1.14): every word must match, in any order; hyphens, brackets and plurals
+// don't matter ("barbell bench press" finds "Bench press (barbell)", "pullups" finds
+// "Pull-up"); gym nicknames and short forms work (military press, RDL, DB, KB…).
+// ---------------------------------------------------------------------------
+export const AKA = {
+  bench: 'flat bench, bb bench, barbell bench press', incbench: 'incline barbell press, incline bench', dbbench: 'flat dumbbell press',
+  pecdeck: 'fly machine, chest fly machine, butterfly', cablefly: 'cable crossover, crossover, chest fly', dips: 'parallel bar dip, chest dip', pushup: 'press up',
+  ohp: 'military press, standing press, shoulder press', dbpress: 'shoulder press', shpress: 'military press machine', latraise: 'side raise, side lateral',
+  reardelt: 'reverse pec deck, reverse fly', facepull: 'rope face pull', pullup: 'pullups, wide grip', chinup: 'chinups', pulldown: 'lat pull down, pulldown',
+  bbrow: 'bent over row, pendlay row', dbrow: 'single arm row, one arm row', cablerow: 'low row, seated row', mrow: 'seated row machine',
+  deadlift: 'conventional deadlift, dl', sumo: 'sumo dl', rdl: 'rdl, stiff leg deadlift, sldl', backext: 'hyperextension, back raise',
+  squat: 'back squat, high bar, low bar', fsquat: 'front squat', goblet: 'dumbbell squat', bss: 'bss, split squat, rear foot elevated', lunge: 'lunges, walking lunges',
+  legext: 'quad extension', lycurl: 'hamstring curl, leg curl', securl: 'hamstring curl, leg curl', hipthrust: 'hip thrusts, glute thrust',
+  abduct: 'abductor, outer thigh', adduct: 'adductor, inner thigh', calf: 'calf raise', scalf: 'soleus, calf raise', bbcurl: 'bicep curl, biceps curl, straight bar curl',
+  dbcurl: 'bicep curl, biceps curl', hammer: 'hammer curls', pushdown: 'tricep pushdown, rope pushdown, triceps rope', ohext: 'overhead extension, tricep extension',
+  skull: 'lying triceps extension, skullcrusher, skull crushers', cgbench: 'cgbp, close grip', cablecrunch: 'kneeling crunch', legraise: 'leg raises',
+  apullup: 'pull up machine, assisted pullup, gravitron', adip: 'dip machine, assisted dips, gravitron', tbdl: 'hex bar deadlift, trap bar', tbshrug: 'hex bar shrug',
+  smbench: 'smith bench', sminc: 'smith incline', smohp: 'smith shoulder press', smsquat: 'smith squat', smsplit: 'smith lunge', smhipthrust: 'smith hip thrust',
+  kbswing: 'kb swing, russian swing', tgu: 'getup, get up', kbgoblet: 'kb goblet', kbpress: 'kb press', farmer: 'farmers walk, farmer walk, carry',
+  plank: 'front plank, planks', splank: 'side planks', dbfly: 'flyes, chest fly', frontraise: 'front raises', uprow: 'upright row', csrow: 'incline row, seal row',
+  sapd: 'lat prayer, pullover', stepup: 'step ups', rlunge: 'reverse lunges', kneeraise: 'knee raise, vertical knee raise', situp: 'sit up, situps',
+  gbridge: 'hip bridge, bridge', kickback: 'glute kickback, donkey kick', lpcalf: 'calf press', woodchop: 'wood chop', pallof: 'anti rotation',
+  dbrdl: 'dumbbell rdl', goodam: 'good mornings', tkick: 'kickbacks', dbohext: 'french press', revcurl: 'reverse grip curl', invrow: 'australian pull up, body row',
+};
+const SHORT = { db: 'dumbbell', bb: 'barbell', kb: 'kettlebell', bw: 'bodyweight', ez: 'ez' };
+/** Lower case, no punctuation, simple singulars ("presses" stays "press", "lunges" → "lunge"). */
+const words = (str) => String(str || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9ก-๙]+/g, ' ').trim().split(' ').filter(Boolean)
+  .map((w) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w));
+function hay(e, th) {
+  const ws = [...words(e.name), ...words(AKA[e.id] || ''), ...words(e.eq), ...e.p.flatMap((g) => words((groupById(g) || {}).name)), e.id];
+  const joined = ws.slice(0, -1).map((w, i) => w + ws[i + 1]); // "pull up" also matches "pullup"
+  return { ws: [...ws, ...joined], th: th ? String(th(e.name)).replace(/\s+/g, '').toLowerCase() : '' };
+}
+/** Search by name (English, Thai, nicknames), optionally one muscle group or equipment. extra = own exercises. */
+export function searchExercises(q, { group = '', eq = '', th = null, extra = [] } = {}) {
+  const raw = String(q || '').trim().toLowerCase();
+  const qs = words(raw).map((w) => SHORT[w] || w);
+  const thq = raw.replace(/\s+/g, '');
+  const pool = [...extra, ...EXERCISES];
+  const scored = [];
+  for (const e of pool) {
+    if (group && !e.p.includes(group) && !(e.s || []).includes(group)) continue;
+    if (eq && e.eq !== eq) continue;
+    let score = 0;
+    if (raw) {
+      const h = hay(e, th);
+      const thHit = /[ก-๙]/.test(raw) && h.th.includes(thq);
+      const ok = thHit || (qs.length && qs.every((w) => h.ws.some((x) => x.startsWith(w))));
+      if (!ok) continue;
+      const nm = words(e.name);
+      score = thHit ? 2 : qs.every((w) => nm.some((x) => x.startsWith(w))) ? (nm[0] && nm[0].startsWith(qs[0]) ? 3 : 2) : 1;
+    }
+    if (group && e.p.includes(group)) score += 0.5;
+    scored.push([score, e]);
+  }
+  return scored.sort((a, b) => b[0] - a[0]).map((x) => x[1]);
 }

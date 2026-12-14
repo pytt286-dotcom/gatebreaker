@@ -7,6 +7,7 @@
 // ============================================================================
 import * as C from './calc.js';
 import { cleanWorkout } from './strength.js';
+import { registerCustom } from './exercises.js';
 import { S, rerender, mergeYears, derive } from './state.js';
 import { toast } from './ui.js';
 import { CONFIG } from './config.js';
@@ -54,7 +55,7 @@ export function openChannel(uid, role) {
   on(s.watchDoc(`${base}/meta/push`, (d) => { ch.push = d || {}; rerender(); }, () => { ch.push = {}; }));
   if (role === 'coach') on(s.watchDoc(`coachNotes/${uid}`, (d) => { ch.coachNote = d || { body: '' }; rerender(); }));
   // 1.11 training: plan + settings, then one workout-log doc per year
-  on(s.watchDoc(`${base}/meta/train`, (d) => { ch.train = d || {}; ch.loaded.train = true; watchWorkoutYears(ch); rerender(); }, () => { if (ch.train === undefined) ch.train = {}; ch.loaded.train = true; ch.wkErr = true; watchWorkoutYears(ch); rerender(); })); // an error (e.g. while signing out) never wipes what is on screen
+  on(s.watchDoc(`${base}/meta/train`, (d) => { ch.train = d || {}; registerCustom(ch.train.custom); ch._tr = null; ch.loaded.train = true; watchWorkoutYears(ch); rerender(); }, () => { if (ch.train === undefined) ch.train = {}; ch.loaded.train = true; ch.wkErr = true; watchWorkoutYears(ch); rerender(); })); // an error (e.g. while signing out) never wipes what is on screen
   watchMessages(ch);
   watchDay(ch, S.today);
   const timer = setTimeout(() => { if (!ch.loaded.profile) { ch.slow = true; rerender(); } }, 10000);
@@ -139,6 +140,13 @@ export function saveTrain(ch, patch, { replacePlan = false } = {}) {
   }
   ch.train = { ...(ch.train || {}), ...patch }; rerender();
   return s.merge(`${ch.base}/meta/train`, { ...patch, at: Date.now() });
+}
+/** 1.14: add, change or retire one own exercise (kept forever as {del:1} so history keeps its name). */
+export function saveCustom(ch, id, def) {
+  const custom = { ...((ch.train && ch.train.custom) || {}), [id]: def };
+  registerCustom({ [id]: def });
+  ch.train = { ...(ch.train || {}), custom }; ch._tr = null; rerender();
+  return st().merge(`${ch.base}/meta/train`, { custom: { [id]: def }, at: Date.now() });
 }
 /** Small training summary on status/client so the coach's roster can show it without loading every log. */
 export function syncWkStatus(ch, tr) {

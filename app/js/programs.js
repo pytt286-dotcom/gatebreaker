@@ -8,7 +8,7 @@
 // whenever they come in, so a missed Tuesday never breaks the plan.
 //   plan = {type, days, level, len, wd:[weekdays], cycle:[{id, name, slots:[{x, sets, lo, hi}]}], next, at, by, edited?}
 // ============================================================================
-import { EX } from './exercises.js';
+import { EX, exDef, knownEx, isCustomId } from './exercises.js';
 
 export const LEVELS = [
   { id: 'new', name: 'New to the gym', desc: 'Less than 6 months of regular training' },
@@ -137,11 +137,13 @@ export function buildPlan({ type, days, level = 'some', len = 60, wd = null, sex
 /** Today's planned day (or the next one in the cycle). */
 export const nextDay = (plan) => (plan && plan.cycle && plan.cycle.length ? plan.cycle[(Number(plan.next) || 0) % plan.cycle.length] : null);
 /** Check a stored plan and drop anything broken, so bad data can never crash a screen. */
+/** Highest rep target: holds (and own exercises, which may be holds) count seconds. */
+const repCap = (x) => ((exDef(x) || {}).hold || isCustomId(x) ? 600 : 50);
 export function cleanPlan(p) {
   if (!p || typeof p !== 'object' || !Array.isArray(p.cycle)) return null;
   const cycle = p.cycle.filter((d) => d && Array.isArray(d.slots)).slice(0, 8).map((d, i) => ({
     id: String(d.id || 'd' + i).slice(0, 20), name: String(d.name || `Day ${i + 1}`).slice(0, 40),
-    slots: d.slots.filter((s) => s && EX[s.x]).slice(0, 12).map((s) => ({ x: s.x, sets: clampInt(s.sets, 1, 10, 3), lo: clampInt(s.lo, 1, 50, 8), hi: Math.max(clampInt(s.lo, 1, 50, 8), clampInt(s.hi, 1, 50, 12)) })),
+    slots: d.slots.filter((s) => s && knownEx(s.x)).slice(0, 12).map((s) => { const cap = repCap(s.x); return { x: s.x, sets: clampInt(s.sets, 1, 10, 3), lo: clampInt(s.lo, 1, cap, 8), hi: Math.max(clampInt(s.lo, 1, cap, 8), clampInt(s.hi, 1, cap, 12)) }; }),
   }));
   if (!cycle.length) return null;
   return { ...p, cycle, focus: FOCUS.some((f) => f.id === p.focus) ? p.focus : 'bal', len: LENGTHS.includes(Number(p.len)) ? Number(p.len) : 60, days: clampInt(p.days, 1, 7, 3), wd: Array.isArray(p.wd) ? p.wd.filter((x) => Number.isInteger(x) && x >= 0 && x <= 6) : [], next: clampInt(p.next, 0, 999, 0) % cycle.length };

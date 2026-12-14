@@ -32,7 +32,7 @@ app/js/theme.js         colour themes (Blue default, Rose default for female cli
 app/js/looks.js         Appearance rewards (1.6/1.7): catalogue of 105 looks in 9 parts, unlock rules, cleaning saved data, applyLook (data-bg/frame/bar/fx on <html>), effects. No imports (unit-tested in Node)
 app/img/looks/          RENDERED WebP art (1.8): frame pieces f-<frame>-<corner>, ring-*, em-*, bg-*, fx-*, nm-, bar-; CREDITS.txt (openclipart.org, CC0)
 tools/looks-render.mjs  renders that art from public-domain openclipart drawings + metal-relief filter (npm i --no-save playwright@1 @fontsource/noto-sans-runic && node tools/looks-render.mjs [name-regex]); sources download to tools/.art-src (git-ignored)
-app/js/exercises.js     1.11 exercise library: 14 muscle GROUPS (with weights for the overall rank), 59 gym EXERCISES {id,name,eq,p (primary),s (secondary),how[3],std or bw,iso,big,lower}, search
+app/js/exercises.js     1.11 exercise library: 14 muscle GROUPS (with weights for the overall rank), gym EXERCISES {id,name,eq,p (primary),s (secondary),how[3],std or bw,iso,big,lower,ph}. 1.14: 109 exercises, EQUIP + smith/kettlebell/trapbar, `hold` (timed, seconds in r, no rank), `assist` (machine help typed positive), AKA nicknames + word search (any order, plurals, DB/BB/KB), own exercises: registerCustom/exDef/customsOf/cleanCustom/isCustomId ('c'+8 chars)
 app/js/strength.js      1.11 strength maths (pure, unit-tested): e1RM, standards per sex/body weight, scores 0–7 → Mythic tiers, per-muscle best, overall, XP, streaks, suggestions, typo check, kg↔lb
 app/js/programs.js      1.11 plans: types (fb, ul, ppl, hyb), day templates, options(days, level), buildPlan, nextDay, cleanPlan, beginner swaps. 1.12: LENGTHS 20/30/45/60/75/90 (≤ 30 = quick: 2–3 sets, shorter rests, dayMinutes ≤ len), FOCUS bal/lower (glutes & legs)/upper (upper body & arms) adds focus lifts on full-body and focus days. Arnold split deliberately not offered (same twice-a-week frequency as PPL, one more day)
 app/js/train.js         1.11 Train tab, workout logger, plan picker/editor, exercise/muscle sheets, body map, art helpers, coach roster/overview training bits. 1.13: ONE Train page (body map, Today card with mini body + glow, dock start bar `#wk-dock` shown by `syncDock()` while `#nextwk` is below the screen, clients only); plan wizard (5 questions) for new clients and from the plan picker; logger opens as the table, "Show one exercise at a time" (big-button layout: steppers, Done, Too easy/Just right/Too hard, first-time weight range, video search link) remembered per phone in localStorage `pt-wk-one`; tierBadge()
@@ -73,7 +73,8 @@ clients/{uid}/photos/{id}         {data(JPEG data URL ≤~150 KB),kind,date,at}
 clients/{uid}/messages/{id}       {from:'coach'|'client',text,ph?,at,broadcast?,re?{id,from,text≤200,ph?}(reply quote),rx?{coach,client}(reactions),edited?}
 clients/{uid}/notes/{id}          {title,body,pinned,by,createdAt,updatedAt}   shared coach + client
 clients/{uid}/meta/foods          {items:{hash:{name,kcal100,p100,c100,f100,fb100,g | kcalServ,pServ,cServ,fServ,fbServ (per serving),at,count}}}  "My foods", max 150
-clients/{uid}/meta/train          1.11 {plan:{type,days,level,len,focus?(1.12: bal|lower|upper),wd[],cycle:[{id,name,slots:[{x,sets,lo,hi}]}],next,by,at,edited?}, unit:'kg'|'lb', view?(1.12 only, ignored since 1.13), years:{YYYY:true}}
+clients/{uid}/meta/train          1.11 {plan:{type,days,level,len,focus?(1.12: bal|lower|upper),wd[],cycle:[{id,name,slots:[{x,sets,lo,hi}]}],next,by,at,edited?}, unit:'kg'|'lb', view?(1.12 only, ignored since 1.13), years:{YYYY:true},
+                                  custom?(1.14: {cxxxxxxxx:{n(≤40, as typed),k:'w'|'r'|'t',eq,p[≤3 groups],at,del?:1}} own exercises; never deleted, only del:1)}
 clients/{uid}/meta/wk{YYYY}       1.11 {items:{id:{d,at,end,day,name,goal,bw,ex:[{x,s:[{w(kg),r,wu?}],lb?}],by}}}  one doc per year
 clients/{uid}/photos/avatar       1.11 optional profile picture (same photo rules); profile.av = time set.  coach/avatar = the coach's (readable by members, write: coach); coach/profile.av
 clients/{uid}/meta/push           {tokens:{id:{t,at,ua}},prefs:{chat,notes,checkins,food,logRemind,plan},lang?('en'|'th', 1.10)}  push devices + choices + language
@@ -117,6 +118,7 @@ Year-chunked docs keep reads cheap (free tier: 50k reads/day). Coach roster uses
 - `scoreFrom` turns a value into 0–7 between the 5 standard points: Mortal < 1, Warrior 1–2, Knight 2–3, Hero 3–4, Legend 4–5, Demigod 5–6, Immortal 6+; each tier has III/II/I thirds. Secondary muscles get 85 %. A muscle keeps its best ever score. Overall = weighted average of the 14 groups (untrained = 0).
 - XP: workout ≥ 3 sets +80 (else +20), new record +20 (max 5), muscle step up +20 (max 5), weekly goal met +100. Same journey as food XP (`journey(..., tr)`).
 - Calibration is a guide for gym-goers, not a competition standard; change BASE/ratios only with `tests/train.test.mjs`.
+- 1.14: `rankable(ex)` = not a hold and not an own exercise. Holds: value = seconds (+ extra weight as tie-break), record = longest hold, `cleanWorkout` allows r ≤ 3600 for holds/own ids, plans allow targets ≤ 600 s. Assisted machines: load = body weight × f − help; `suggest` lowers the help. Own exercises: value = e1RM (weight kind), reps (reps kind) or seconds (time kind), compared only with themselves; they never touch `mus`. A workout can load before meta/train: own ids keep a stand-in definition (`pending`) until `registerCustom` runs (data.js watch + `saveCustom`).
 
 ## 6. How to update without breaking anything
 1. Read this file and `CHANGELOG.md` first. Keep the data model backward compatible: add fields, never rename or remove them. Old documents must still render, so default missing fields.
@@ -177,7 +179,7 @@ npx firebase emulators:start --only firestore,auth   # then:
 node tests/rules.test.mjs                            # 121 security rules
 cd app && python3 -m http.server 5173                # then:
 node tests/e2e-demo.mjs                              # 375 phone-size UI scenarios + 360px overflow + iPhone-app top-blur (L), fibre (M), Food guide (N), forecast periods (O), offline/updates/SHELL completeness (P), navigation/polish (Q), Appearance rewards (R), 1.7 scroll keeping / guide rows + goals / fantasy looks (S), English/Thai on every screen (T)
-node tests/e2e-train.mjs                             # 147 training/nutrient/picture scenarios (1.13: one Train page, Today card + start bar, capsule tab, table/one-at-a-time logger, plan wizard) incl. Thai at 360px
+node tests/e2e-train.mjs                             # 170+ training scenarios (1.13 Train page + 1.14 section K: search, new lifts, holds + Time it, assisted machines, own exercises incl. coach, HTML in names, Thai) incl. Thai at 360px; takes ~10 min, use a long timeout
 node tests/e2e-firebase.mjs                          # 61 real-backend scenarios incl. privacy probes, deletion, chat edits/reactions, estimates, fibre, saved looks, Thai, training + pictures
 ```
 

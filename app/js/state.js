@@ -74,7 +74,7 @@ export function derive(ch, today = S.today) {
 export function trainOf(ch, p = ch.profile, items = ch.items || [], today = S.today) {
   if (!ch || !ch.loaded || !ch.loaded.workouts || !p) return null;
   const goal = ch.train && ch.train.plan ? ch.train.plan.days : null;
-  const key = [ch.workouts, items, p.sex, p.startWeight, today, goal];
+  const key = [ch.workouts, items, p.sex, p.startWeight, today, goal, ch.train && ch.train.custom]; // 1.14: own exercises change records
   if (ch._tr && ch._trKey && ch._trKey.every((v, i) => v === key[i])) return ch._tr;
   const memo = {};
   const bwOn = (d) => (memo[d] ??= C.weightOn(p, items, d));

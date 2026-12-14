@@ -17,7 +17,9 @@
 // ranks never go down, like the Hunter rank. Overall = weighted average of all
 // 14 muscles (untrained muscles count 0), so a balanced body ranks highest.
 // ============================================================================
-import { EX, GROUPS, stepKg } from './exercises.js';
+import { exDef, knownEx, isCustomId, GROUPS, stepKg } from './exercises.js';
+/** 1.14: own exercises and timed holds get records, never a strength rank. */
+export const rankable = (ex) => !!ex && !ex.custom && !ex.hold;
 
 export const LB = 0.45359237;
 export const REF_BW = { m: 80, f: 60 };
@@ -78,13 +80,18 @@ export function scoreFrom(x, thr) {
  */
 export function bwLoad(ex, set, bw) {
   const b = num(bw); if (!b || !ex.bw) return 0;
-  const load = b * ex.bw.f + (num(set.w) || 0), r = Math.round(num(set.r) || 0);
+  const extra = (num(set.w) || 0) * (ex.assist ? -1 : 1); // assisted machines: the weight typed is the help
+  const load = b * ex.bw.f + extra, r = Math.round(num(set.r) || 0);
   if (load <= 0 || r < 1) return 0;
   return load * (1 + Math.min(r, 100) / 30);
 }
 /** What one set is "worth": {v: kg e1RM or equivalent reps, score}. */
 export function setValue(ex, set, sex, bw) {
   if (!ex || !set) return { v: 0, score: 0 };
+  // 1.14: holds = seconds (extra weight only breaks ties); own exercises compare with themselves only
+  const r = Math.round(num(set.r) || 0), w = num(set.w) || 0;
+  if (ex.hold) return { v: r > 0 ? r + Math.max(0, w) / 1000 : 0, score: 0 };
+  if (ex.custom) return { v: ex.kind === 'r' ? (r > 0 ? r + Math.max(0, w) / 1000 : 0) : w > 0 ? e1rm(w, r) : r > 0 ? r / 1000 : 0, score: 0 };
   if (ex.bw) { const v = bwLoad(ex, set, bw); return { v, score: scoreFrom(v, standards(ex, sex, bw)) }; }
   const v = e1rm(set.w, set.r);
   return { v, score: scoreFrom(v, standards(ex, sex, bw)) };
@@ -120,9 +127,10 @@ export const setCount = (w) => ((w && w.ex) || []).reduce((a, e) => a + workSets
 export function volume(w, bw) {
   let v = 0;
   for (const e of (w && w.ex) || []) {
-    const ex = EX[e.x];
+    const ex = exDef(e.x);
+    if (ex && (ex.hold || (ex.custom && ex.kind !== 'w'))) continue; // seconds and plain reps aren't kilos moved
     for (const st of workSets(e)) {
-      const load = ex && ex.bw ? Math.max(0, (num(bw) || 0) * ex.bw.f + (num(st.w) || 0)) : Math.max(0, num(st.w) || 0) * (ex && ex.ph ? 2 : 1);
+      const load = ex && ex.bw ? Math.max(0, (num(bw) || 0) * ex.bw.f + (num(st.w) || 0) * (ex.assist ? -1 : 1)) : Math.max(0, num(st.w) || 0) * (ex && ex.ph ? 2 : 1);
       v += load * (num(st.r) || 0);
     }
   }
@@ -143,12 +151,13 @@ export function cleanWorkout(w, id) {
   if (!w || typeof w !== 'object' || typeof w.d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(w.d) || !Array.isArray(w.ex)) return null;
   const ex = [];
   for (const e of w.ex.slice(0, 40)) {
-    if (!e || typeof e.x !== 'string' || !EX[e.x] || !Array.isArray(e.s)) continue;
+    if (!e || typeof e.x !== 'string' || !knownEx(e.x) || !Array.isArray(e.s)) continue;
+    const d = exDef(e.x), maxR = (d && d.hold) || isCustomId(e.x) ? 3600 : 100; // holds log seconds
     const s = [];
     for (const st of e.s.slice(0, 30)) {
       if (!st || typeof st !== 'object') continue;
       const wv = Number(st.w), r = Math.round(Number(st.r));
-      if (!(r >= 1 && r <= 100) || !Number.isFinite(wv) || Math.abs(wv) > 1000) continue;
+      if (!(r >= 1 && r <= maxR) || !Number.isFinite(wv) || Math.abs(wv) > 1000) continue;
       s.push(st.wu ? { w: wv, r, wu: 1 } : { w: wv, r });
     }
     ex.push(e.lb ? { x: e.x, s, lb: true } : { x: e.x, s });
@@ -174,7 +183,7 @@ export function trainStats(workouts, sex, { bwOn = () => null, today = null, goa
     const before = {}; for (const g of Object.keys(mus)) before[g] = tierOf(mus[g].score).idx;
     const pr = [];
     for (const e of w.ex) {
-      const def = EX[e.x]; if (!def) continue;
+      const def = exDef(e.x); if (!def) continue;
       let best = null;
       for (const st of workSets(e)) { const v = setValue(def, st, sex, bw); if (!best || v.v > best.v) best = { ...v, set: { w: num(st.w) || 0, r: Math.round(num(st.r)) } }; }
       if (!best || !(best.v > 0)) continue;
@@ -183,6 +192,7 @@ export function trainStats(workouts, sex, { bwOn = () => null, today = null, goa
       if (!prev || best.v > prev.v) ex[e.x] = { v: best.v, score: best.score, set: best.set, d: w.d, bw, n: ((prev && prev.n) || 0) + 1 };
       else prev.n = (prev.n || 0) + 1;
       // a muscle keeps the best score it ever reached (primary full, secondary 85%)
+      if (!rankable(def)) continue;
       for (const [g, f] of [...def.p.map((g) => [g, 1]), ...def.s.map((g) => [g, SECONDARY])]) {
         const sc = best.score * f;
         if (!mus[g] || sc > mus[g].score) mus[g] = { score: sc, x: e.x, d: w.d };
@@ -241,6 +251,8 @@ export function lastSession(workouts, x, beforeAt = Infinity) {
  */
 export function suggest(ex, last, lo, hi, unit = 'kg') {
   if (!ex || !last || !last.sets.length) return { w: null, lo, hi, why: 'new' };
+  if (ex.hold) { const top = Math.max(...last.sets.map((st) => st.r)); const W = Math.max(...last.sets.map((st) => st.w)); return { w: W > 0 ? W : null, lo, hi, why: 'hold', best: top }; }
+  if (ex.custom && ex.kind !== 'w') { const top = Math.max(...last.sets.map((st) => st.r)); return { w: null, lo, hi, why: 'same', reps: top + 1 }; }
   // the weight used for most of the working sets (the top one if tied)
   const counts = {};
   for (const st of last.sets) counts[st.w] = (counts[st.w] || 0) + 1;
@@ -249,12 +261,15 @@ export function suggest(ex, last, lo, hi, unit = 'kg') {
   const allTop = at.length >= Math.min(2, last.sets.length) && at.every((st) => st.r >= hi);
   if (!allTop) return { w: W, lo, hi, why: 'same', reps: Math.min(hi, Math.max(...at.map((st) => st.r)) + 1) };
   const step = unit === 'lb' ? roundTo(stepKg(ex) <= 2.5 ? 5 * LB : stepKg(ex) <= 5 ? 10 * LB : 20 * LB, 0.01) : stepKg(ex);
+  if (ex.assist) return W > 0 ? { w: round(Math.max(0, W - step), 2), lo, hi, why: 'up', step } : { w: 0, lo, hi, why: 'same', reps: hi };
   return { w: round(W + step, 2), lo, hi, why: 'up', step };
 }
 const roundTo = (v, s) => Math.round(v / s) * s;
 /** A set that looks like a typo (way above anything before, or beyond the world's best). */
 export function looksWrong(ex, set, sex, bw, prevBest) {
   if (!ex || !set) return false;
+  if (ex.hold) return (num(set.r) || 0) > 600; // a 10-minute hold is possible, but more is usually a typo
+  if (ex.custom) return false;
   const v = setValue(ex, set, sex, bw);
   if (v.score >= 6.5) return true;
   if (prevBest && prevBest.v > 0 && v.v > prevBest.v * 1.5 && v.score >= 3) return true;

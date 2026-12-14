@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.14.0 — 2026-12-14
+Pytt: "add more exercises — you forgot core lifts like the barbell bench press 😂". Bench press (barbell) was in the library; the **search** couldn't find it when typed as "barbell bench press". That was the real bug.
+- **Search fixed.** Every word must match, in any order; hyphens, brackets and plurals don't matter ("pullups", "pull up" and "pull-up" all work); gym nicknames and short forms work (military press, flat bench, RDL, BSS, DB/BB/KB, hex bar, gravitron, skull crushers, farmers walk…); muscle names find their exercises ("abs", "chest"); Thai still works.
+- **50 more exercises (59 → 109)**, each with how-to steps, muscles and Thai:
+  - **Smith machine** (Pytt's clients' gyms have one): bench press, incline press, shoulder press, squat, split squat, hip thrust.
+  - **Kettlebell**: swing, deadlift, goblet squat, one-arm press, Turkish get-up.
+  - **Trap bar**: deadlift, shrug.
+  - **Gaps filled**: decline bench, dumbbell fly, incline chest press machine, Arnold press, front raise, upright row, lateral raise machine, bent-over reverse fly, T-bar row, chest-supported row, straight-arm pulldown, inverted row, good morning, dumbbell RDL, step-up, reverse lunge, pendulum squat, glute bridge, cable glute kickback, calf raise on the leg press, incline and concentration curls, reverse curl, dumbbell overhead extension, kickback, bench dip, captain's chair knee raise, decline sit-up, cable woodchop, Pallof press.
+- **Assisted pull-up and dip machines.** Type the help the machine gives as a normal positive number. Less help scores higher, and the progression suggests taking help away. Before, beginners had to type a minus weight, which the iPhone number pad can't do.
+- **Timed holds** (plank, side plank, dead hang, wall sit, farmer's carry). Sets are logged in seconds, and "Time it" counts the hold: tap Stop and the set is done with the time filled in. The record is the longest hold. Holds get records but no strength rank, because there is no fair standard. Plans can include them (targets like 3 × 20–60 s).
+- **Own exercises** ("Can't find it? Add your own exercise", at the bottom of every exercise list).
+  - Fields: a name, how it's logged (weight × reps, body-weight reps, or hold for time), equipment, and up to 3 main muscles.
+  - Clients add their own; the coach can add one for a client from that client's Train tab.
+  - Own exercises are logged, get records and history, can go in plans, and can be edited or removed. Removed ones keep their name in past workouts.
+  - They don't count towards muscle ranks: there is no standard to compare them with, and that keeps ranks honest.
+  - Names that are already in the library are refused, so people use the real one (which ranks).
+  - Stored in the client's own `meta/train.custom`, so no security-rule change.
+- Tests: 60 unit (search, holds, assisted machines, own exercises incl. damaged data and HTML in names), training UI suite with a new section K, real-backend check of own exercises and holds through the rules.
+
 ## 1.13.0 — 2026-12-14
 Pytt: "remove the pictures we brought from outside (any picture wouldn't look good), keep only the Detailed Train page with the body map, make the Train tab stand out, and make the actual workout stand out on the Train page, without looking tacky."
 - **Pictures removed.** No plan or Hunter-rank pictures anywhere (plan cards, the plan builder, the rank screen, the rank-up message). The Hunter rank screen is back to its rank emblem in the rank colour. Profile pictures and the strength-tier badges stay.

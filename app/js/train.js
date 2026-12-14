@@ -11,7 +11,7 @@ import { I, esc, fmtN, fmtDate, toast, sheet, confirmBox, systemAlert, lineChart
 import * as D from './data.js';
 import * as L from './looks.js';
 import { t, tn, N_, isTh, weekdaysShort } from './i18n.js';
-import { EXERCISES, EX, GROUPS, EQUIP, groupById, searchExercises, restFor, nudgeStep, stepKg } from './exercises.js';
+import { EXERCISES, exDef, GROUPS, EQUIP, CUSTOM_EQUIP, CUSTOM_MAX, groupById, searchExercises, customsOf, newCustomId, cleanCustom, restFor, nudgeStep, stepKg } from './exercises.js';
 import * as ST from './strength.js';
 import * as P from './programs.js';
 import { BODY } from './bodymap.js';
@@ -24,7 +24,8 @@ const base = (ch) => (isCoachSide(ch) ? `c/${ch.uid}/` : '');
 const sexOf = (ch) => (ch && ch.profile && ch.profile.sex === 'female' ? 'female' : 'male');
 const g1 = (ch) => (sexOf(ch) === 'female' ? 'f' : 'm');
 const unitOf = (ch) => (ch && ch.train && ch.train.unit === 'lb' ? 'lb' : 'kg');
-const exName = (x) => t((EX[x] && EX[x].name) || x);
+/** Library names are translated; own exercises show exactly as typed. */
+const exName = (x) => { const d = exDef(x); return !d ? x : d.pending ? t('Own exercise') : d.custom ? d.name : t(d.name); };
 /** Muscle names have their own Thai keys ("muscle: Chest"), because "Chest" and "Back" already mean a tape measurement and the back button. */
 export const mt = (n) => { if (!isTh()) return n; const k = 'muscle: ' + n; const v = t(k); return v === k ? n : v; };
 const grpName = (g) => mt((groupById(g) || {}).name || g);
@@ -49,8 +50,38 @@ const tierLabel = (ti) => (ti ? (ti.step ? `${t(ti.tier.name)} ${ti.step}` : t(t
 /** "62.5 kg" in the person's unit. */
 const wTxt = (kg, unit) => { const v = ST.showW(kg, unit); const dp = Number.isInteger(v) ? 0 : Number.isInteger(v * 10) ? 1 : 2; return `${fmtN(v, dp)} ${unit}`; };
 function setTxt(ex, s, unit) {
+  if (ex && ex.hold) return s.w > 0 ? `${wTxt(s.w, unit)} · ${t('{n} s', { n: s.r })}` : t('{n} s', { n: s.r });
+  if (ex && ex.assist) return s.w ? `${t('{w} help', { w: wTxt(Math.abs(s.w), unit) })} × ${s.r}` : t('{n} reps', { n: s.r });
+  if (ex && ex.custom && ex.kind !== 'w') return s.w > 0 ? `+${wTxt(s.w, unit)} × ${s.r}` : t('{n} reps', { n: s.r });
+  if (ex && ex.custom && !(s.w > 0)) return t('{n} reps', { n: s.r });
   if (ex && ex.bw) return s.w ? `${s.w > 0 ? '+' : '−'}${wTxt(Math.abs(s.w), unit)} × ${s.r}` : t('{n} reps', { n: s.r });
   return `${wTxt(s.w, unit)} × ${s.r}`;
+}
+
+/** 1.14: how a set is typed in for this exercise (holds = seconds, assisted machines = help, own body-weight moves). */
+function kindOf(def) {
+  const hold = !!(def && def.hold), assist = !!(def && def.assist), free = !!(def && (def.bw || (def.custom && def.kind === 'r')) && !assist);
+  return {
+    hold, assist, free,
+    wLabel: assist ? t('Help from the machine') : hold && !(def && def.ph) ? t('Extra weight (optional)') : free ? t('Extra weight') : def && def.ph ? t('Weight (one dumbbell)') : t('Weight'),
+    rLabel: hold ? t('Seconds') : t('Reps'), rMax: hold ? 3600 : 100, rStep: hold ? 5 : 1,
+    wHead: (unit) => (assist ? t('Help ({u})', { u: unit }) : free || hold ? t('+{u}', { u: unit }) : unit),
+  };
+}
+/** The advice line above the sets (table and one-at-a-time). */
+function adviceFor(ch, def, e, sug, unit, started = false) {
+  const K = kindOf(def);
+  if (K.hold) return sug.why === 'hold' ? t('Your best hold last time was {n} s. Try to beat it with good form.', { n: sug.best }) : t('First time: hold with good form and stop as soon as it breaks.');
+  if (def.custom && sug.why === 'new') return t('Your own exercise: log what you did. Records come from your own best.');
+  if (K.assist) return sug.why === 'new' ? t('First time: pick enough help to do {lo}–{hi} clean reps.', { lo: e.lo || 8, hi: e.hi || 12 }) : sug.why === 'up' ? t('Every set hit {hi} reps last time: take less help today ({w}).', { hi: e.hi, w: wTxt(sug.w, unit) }) : t('Same help as last time; aim for {r} reps or more.', { r: sug.reps || e.lo });
+  if (sug.why === 'new') {
+    if (started) return '';
+    if (def.bw) return t('First time: do as many clean reps as you can, leaving 1–2 in the tank.');
+    const g = startGuess(ch, def, e, unit);
+    return g ? t('First time? Most people start around {a}–{b} {u}. Pick a weight you can lift {hi} times with good form.', { a: fmtN(g[0], 1), b: fmtN(g[1], 1), u: unit, hi: e.hi || 12 }) : t('First time: pick a weight you can lift {lo}–{hi} times with 1–2 reps left.', { lo: e.lo || 8, hi: e.hi || 12 });
+  }
+  if (sug.why === 'up') return def.bw ? t('You hit {hi} reps on every set last time: add weight or a harder variation.', { hi: e.hi }) : t('Last time every set hit {hi} reps: add weight today ({w}).', { hi: e.hi, w: wTxt(sug.w, unit) });
+  return t('Same weight as last time; aim for {r} reps or more.', { r: sug.reps || e.lo });
 }
 
 // ---------------------------------------------------------------------------
@@ -98,15 +129,24 @@ function newLive(ch, day, opts = {}) {
 /** Fill the weight boxes with today's suggestion so most sets are just "tap ✓". */
 function prefill(ch, w) {
   for (const e of w.ex) {
-    const def = EX[e.x]; if (!def) continue;
+    const def = exDef(e.x); if (!def) continue;
     const last = ST.lastSession(ch.workouts, e.x);
     const sug = ST.suggest(def, last, e.lo || 8, e.hi || 12, e.lb ? 'lb' : 'kg');
     e.sug = sug;
-    if (sug.w !== null && !def.bw) for (const s of e.s) if (s.w === '' && !s.done) s.w = String(ST.showW(sug.w, e.lb ? 'lb' : 'kg'));
+    if (sug.w !== null && sug.w !== undefined && (!def.bw || def.assist)) for (const s of e.s) if (s.w === '' && !s.done) s.w = String(ST.showW(sug.w, e.lb ? 'lb' : 'kg'));
   }
   return w;
 }
 
+// 1.14 hold timer ("Time it" on timed holds): counts up; Stop or Done fills in the seconds
+const holdSecs = () => (S.ui.hold ? Math.max(1, Math.round((Date.now() - S.ui.hold.at) / 1000)) : 0);
+const holdTxt = () => { const v = holdSecs(); return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`; };
+ACTIONS['hold-go'] = (el) => {
+  const ch = S.ch, w = liveOf(ch); if (!w) return;
+  const i = Number(el.dataset.i), j = Number(el.dataset.j); const s = w.ex[i] && w.ex[i].s[j]; if (!s) return;
+  if (S.ui.hold && S.ui.hold.i === i && S.ui.hold.j === j) { ACTIONS['wk-done']({ dataset: { i: String(i), j: String(j) } }); return; } // Stop = the hold is over: the set is done
+  S.ui.hold = { i, j, at: Date.now() }; S.ui.rest = null; rerender(); startTicker();
+};
 // rest timer: one interval updates the clock and the elapsed time without redrawing the screen
 let tick = null;
 function startTicker() {
@@ -114,6 +154,7 @@ function startTicker() {
   tick = setInterval(() => {
     const w = S.ui.wk;
     const el = $('#wk-el'); if (el && w) el.textContent = elapsed(w);
+    const hn = $('#hold-n'); if (hn) hn.textContent = holdTxt();
     const rb = $('#rest');
     if (!rb) { if (!w) { clearInterval(tick); tick = null; } return; }
     const r = S.ui.rest;
@@ -175,7 +216,7 @@ function trainViewDetailed(ch) {
   // records
   const recs = tr ? Object.entries(tr.ex).sort((a, b) => (a[1].d < b[1].d ? 1 : -1)).slice(0, 5) : [];
   if (recs.length) parts.push(`<section class="win" aria-label="${esc(t('Personal records'))}"><div class="win-h"><span class="tag">${esc(t('Personal records'))}</span><span class="grow"></span><button class="link" data-act="wk-records">${esc(t('All records'))}</button></div>
-    ${recs.map(([x, r]) => `<button class="rec" data-act="ex-info" data-x="${esc(x)}">${I.trophy}<span class="grow"><b>${esc(exName(x))}</b><small>${esc(setTxt(EX[x], r.set, unit))} · ${esc(fmtDate(r.d, { rel: true }))}</small></span>${tierBadge(ST.tierOf(r.score), 'xs')}</button>`).join('')}</section>`);
+    ${recs.map(([x, r]) => `<button class="rec" data-act="ex-info" data-x="${esc(x)}">${I.trophy}<span class="grow"><b>${esc(exName(x))}</b><small>${esc(setTxt(exDef(x), r.set, unit))} · ${esc(fmtDate(r.d, { rel: true }))}</small></span>${ST.rankable(exDef(x)) ? tierBadge(ST.tierOf(r.score), 'xs') : ''}</button>`).join('')}</section>`);
   parts.push(historyCard(ch, tr, unit));
   // plan
   if (plan) {
@@ -207,7 +248,7 @@ export function trainView(ch) {
 /** The muscles a plan day works (primary muscles of its exercises, in body order). */
 function dayGroups(day) {
   const on = new Set();
-  for (const sl of day.slots) { const def = EX[sl.x]; if (def) def.p.forEach((g) => on.add(g)); }
+  for (const sl of day.slots) { const def = exDef(sl.x); if (def) def.p.forEach((g) => on.add(g)); }
   return GROUPS.map((g) => g.id).filter((g) => on.has(g));
 }
 function worksLine(gs) {
@@ -230,7 +271,7 @@ function nextCard(ch, plan, tr, live) {
     <div class="grow"><b class="nwname">${esc(t(day.name))}</b>
     <div class="nwmeta"><span>${esc(tn(day.slots.length, '{n} exercise', '{n} exercises'))}</span><span>${esc(t('about {n} min', { n: P.dayMinutes(day, plan.len) }))}</span>${live ? `<span class="live">${I.timer}<b id="wk-el">${elapsed(live)}</b></span>` : ''}</div>
     <span class="small nwworks">${esc(worksLine(gs))}</span></div></div>
-    <details class="nwlistd"><summary class="dim small">${esc(t('See the exercises'))} ${I.down}</summary><span class="small nwlist">${day.slots.map((sl) => `${esc(exName(sl.x))} <span class="dim">${sl.sets}×${sl.lo}–${sl.hi}</span>`).join('<br>')}</span></details>
+    <details class="nwlistd"><summary class="dim small">${esc(t('See the exercises'))} ${I.down}</summary><span class="small nwlist">${day.slots.map((sl) => `${esc(exName(sl.x))} <span class="dim">${esc(slotTxt(sl))}</span>`).join('<br>')}</span></details>
     ${!today && !doneToday && !live ? `<p class="dim small" style="margin:10px 0 0">${esc(coach ? t('Rest day on {name}\'s schedule. Training anyway is fine: the plan simply moves on.', { name: who }) : t('Rest day by your schedule. Training anyway is fine: the plan simply moves on.'))}</p>` : ''}
     ${doneToday && !live ? `<p class="small c-green" style="margin:10px 0 0">${esc(t('Done for today. Recovery is where muscle is built.'))}</p>` : ''}
     <button class="btn ${hot ? 'primary big' : ''} block" data-act="wk-start" style="margin-top:12px">${I.dumbbell} ${esc(live ? t('Resume workout') : coach ? t('Start a session for {name}', { name: who }) : t('Start {day}', { day: t(day.name) }))}</button>${live ? '' : `<button class="link small" data-act="wk-free" style="margin:8px auto 0;display:block">${esc(t('Log a different workout'))}</button>`}</section>`;
@@ -274,7 +315,15 @@ function historyCard(ch, tr, unit) {
     ${(showAll ? hist : hist.slice(0, 3)).map((w) => { const p = tr.per[w.id] || {}; return `<button class="hist" data-act="wk-open" data-id="${esc(w.id)}"><span class="hd"><b>${esc(t(w.name || 'Workout'))}</b><small>${esc(fmtDate(w.d, { rel: true, dow: true }))}${w.end && w.at ? ' · ' + esc(t('{n} min', { n: Math.max(1, Math.round((w.end - w.at) / 60000)) })) : ''}</small></span><span class="hs small">${esc(tn(p.sets || 0, '{n} set', '{n} sets'))}${p.prs && p.prs.length ? ` · <span class="c-amber">${esc(tn(p.prs.length, '{n} record', '{n} records'))}</span>` : ''}</span>${I.right}</button>`; }).join('')}
     ${hist.length > 3 ? `<button class="link" data-act="wk-all" style="margin-top:6px">${esc(showAll ? t('Show less') : t('Show all {n}', { n: hist.length }))}</button>` : ''}</section>`;
 }
-const cycleList = (plan) => `<ol class="cycle">${plan.cycle.map((dd, i) => `<li class="${i === (plan.next % plan.cycle.length) ? 'nx' : ''}"><b>${esc(t(dd.name))}</b><small>${dd.slots.map((s) => `${esc(exName(s.x))} ${s.sets}×${s.lo}–${s.hi}`).join(' · ')}</small></li>`).join('')}</ol>`;
+/** Show "≈ X for 1 rep" only where an estimated max means something. */
+const oneRep = (def, v) => !!def && !def.bw && !def.hold && !(def.custom && def.kind !== 'w') && v >= 1;
+/** "3×8–12" (holds: "3×20–60 s"). */
+const slotTxt = (sl) => `${sl.sets}×${sl.lo}–${sl.hi}${(exDef(sl.x) || {}).hold ? ' ' + t('s') : ''}`;
+/** Sensible starting targets for an exercise added to a plan or a workout. */
+const targetsFor = (x) => { const d = exDef(x) || {}; return d.hold || (d.custom && d.kind === 't') ? { lo: 20, hi: 60 } : d.iso ? { lo: 10, hi: 15 } : { lo: 8, hi: 12 }; };
+const holdish = (x) => { const d = exDef(x) || {}; return !!(d.hold || (d.custom && d.kind === 't')); };
+const repMax = (x) => (holdish(x) ? 600 : 50);
+const cycleList = (plan) => `<ol class="cycle">${plan.cycle.map((dd, i) => `<li class="${i === (plan.next % plan.cycle.length) ? 'nx' : ''}"><b>${esc(t(dd.name))}</b><small>${dd.slots.map((s) => `${esc(exName(s.x))} ${esc(slotTxt(s))}`).join(' · ')}</small></li>`).join('')}</ol>`;
 /** Settings card: units, library, how ranks work. */
 function settingsCard(ch) {
   const unit = unitOf(ch);
@@ -372,7 +421,7 @@ function guidedWorkout(ch) {
     <div class="restbar big hide" id="rest" role="timer" aria-live="off"><span class="rl">${esc(t('Rest'))}</span><b id="rest-n">0:00</b><span class="rbar"><i id="rest-bar"></i></span><button class="chip sm" data-act="rest-add">+15 s</button><button class="chip sm" data-act="rest-skip">${esc(t('Skip'))}</button></div>`;
   if (!n) return `${head}<div class="empty">${esc(t('No exercises yet. Add one below.'))}</div>${foot}`;
   const i = Math.max(0, Math.min(n - 1, Number(w.cur) || 0));
-  const e = w.ex[i], def = EX[e.x];
+  const e = w.ex[i], def = exDef(e.x);
   if (!def) return `${head}${foot}`;
   const unit = e.lb ? 'lb' : 'kg';
   const last = ST.lastSession(ch.workouts, e.x);
@@ -386,34 +435,30 @@ function guidedWorkout(ch) {
   if ((ch.workouts || []).length >= 3 || isCoachSide(ch)) tipSeen = true; // only people who are new to lifting need it
   const tip = tipSeen ? '' : `<div class="gwtip"><b>${esc(t('New to this?'))}</b> ${esc(t('A rep is one lift. A set is a few reps in a row, then you rest. Set the weight and reps you did, tap Done, rest, repeat.'))}<button class="iconbtn" data-act="gw-tipx" aria-label="${esc(t('Got it'))}">${I.x}</button></div>`;
   // advice line
-  let adv = '';
-  const started = e.s.some((y) => y.done && !y.wu);
-  if (sug.why === 'new' && started) adv = ''; // they found their weight; the feel buttons take it from here
-  else if (sug.why === 'new') {
-    const g = startGuess(ch, def, e, unit);
-    adv = def.bw ? t('First time: do as many clean reps as you can, leaving 1–2 in the tank.') : g ? t('First time? Most people start around {a}–{b} {u}. Pick a weight you can lift {hi} times with good form.', { a: fmtN(g[0], 1), b: fmtN(g[1], 1), u: unit, hi: e.hi || 12 }) : t('First time: pick a weight you can lift {lo}–{hi} times with 1–2 reps left.', { lo: e.lo || 8, hi: e.hi || 12 });
-  } else if (sug.why === 'up') adv = t('Last time was strong. Today: {w}.', { w: wTxt(sug.w, unit) });
-  else adv = t('Same weight as last time; aim for {r} reps or more.', { r: sug.reps || e.lo });
+  const K = kindOf(def);
+  const adv = adviceFor(ch, def, e, sug, unit, e.s.some((y) => y.done && !y.wu));
   let card;
   if (s) {
     const setLabel = s.wu ? t('Warm-up set') : t('Set {a} of {b}', { a: work.indexOf(s) + 1, b: work.length });
     const g = sug.why === 'new' ? startGuess(ch, def, e, unit) : null;
     const prevDone = j > 0 ? e.s[j - 1] : null;
     const carry = prevDone && prevDone.done && !prevDone.wu && !s.wu; // the next set starts from what you just did
-    const wv = s.w !== '' ? s.w : def.bw ? '0' : sug.w !== null ? String(ST.showW(sug.w, unit)) : g ? String(g[0]) : '';
-    const rv = s.r !== '' ? s.r : carry && prevDone.r !== '' ? prevDone.r : String(sug.reps || e.lo || 10);
-    const feel = prevDone && prevDone.done && !prevDone.wu && !def.bw && e.felt !== j - 1 ? `<div class="gwfeel"><span class="dim small">${esc(t('How did the last set feel?'))}</span><button class="chip sm" data-act="gw-feel" data-v="easy" data-i="${i}">${esc(t('Too easy'))}</button><button class="chip sm" data-act="gw-feel" data-v="ok" data-i="${i}">${esc(t('Just right'))}</button><button class="chip sm" data-act="gw-feel" data-v="hard" data-i="${i}">${esc(t('Too hard'))}</button></div>` : '';
+    const wv = s.w !== '' ? s.w : sug.w !== null && sug.w !== undefined ? String(ST.showW(sug.w, unit)) : (K.free || K.hold) ? '0' : g && !K.assist ? String(g[0]) : '';
+    const rv = s.r !== '' ? s.r : carry && prevDone.r !== '' ? prevDone.r : K.hold ? String(sug.best || e.lo || 30) : String(sug.reps || e.lo || 10);
+    const holdOn = S.ui.hold && S.ui.hold.i === i && S.ui.hold.j === j;
+    const feel = prevDone && prevDone.done && !prevDone.wu && !(K.free || K.hold) && e.felt !== j - 1 ? `<div class="gwfeel"><span class="dim small">${esc(t('How did the last set feel?'))}</span><button class="chip sm" data-act="gw-feel" data-v="easy" data-i="${i}">${esc(t('Too easy'))}</button><button class="chip sm" data-act="gw-feel" data-v="ok" data-i="${i}">${esc(t('Just right'))}</button><button class="chip sm" data-act="gw-feel" data-v="hard" data-i="${i}">${esc(t('Too hard'))}</button></div>` : '';
     card = `<p class="gwset">${esc(setLabel)}</p>
       ${feel}
-      <div class="gstep"><span class="gl">${esc(def.bw ? t('Extra weight') : def.ph ? t('Weight (one dumbbell)') : t('Weight'))}</span><div class="gctl">
+      <div class="gstep"><span class="gl">${esc(K.wLabel)}</span><div class="gctl">
         <button class="gbtn" data-act="gw-step" data-f="w" data-d="-1" data-i="${i}" data-j="${j}" aria-label="${esc(t('Less weight'))}">${I.minus}</button>
         <input class="in gin" id="wk-w-${i}-${j}" data-keep data-in="wk-set" data-i="${i}" data-j="${j}" data-f="w" type="number" inputmode="decimal" step="any" value="${esc(wv)}" aria-label="${esc(t('Weight'))}"><span class="gu">${esc(unit)}</span>
         <button class="gbtn" data-act="gw-step" data-f="w" data-d="1" data-i="${i}" data-j="${j}" aria-label="${esc(t('More weight'))}">${I.plus}</button></div>
-        ${def.bw ? `<span class="hint">${esc(t('0 = your body weight only. Add a plate or belt weight here.'))}</span>` : ''}</div>
-      <div class="gstep"><span class="gl">${esc(t('Reps'))} <span class="dim">${e.lo ? esc(t('(aim for {lo}–{hi})', { lo: e.lo, hi: e.hi })) : ''}</span></span><div class="gctl">
-        <button class="gbtn" data-act="gw-step" data-f="r" data-d="-1" data-i="${i}" data-j="${j}" aria-label="${esc(t('Fewer reps'))}">${I.minus}</button>
-        <input class="in gin" id="wk-r-${i}-${j}" data-keep data-in="wk-set" data-i="${i}" data-j="${j}" data-f="r" type="number" inputmode="numeric" min="0" step="1" value="${esc(rv)}" aria-label="${esc(t('Reps'))}"><span class="gu"></span>
-        <button class="gbtn" data-act="gw-step" data-f="r" data-d="1" data-i="${i}" data-j="${j}" aria-label="${esc(t('More reps'))}">${I.plus}</button></div></div>
+        ${K.assist ? `<span class="hint">${esc(t('The help the machine gives. Less help = harder = stronger.'))}</span>` : K.free ? `<span class="hint">${esc(t('0 = your body weight only. Add a plate or belt weight here.'))}</span>` : ''}</div>
+      <div class="gstep"><span class="gl">${esc(K.rLabel)} <span class="dim">${e.lo ? esc(K.hold ? t('(aim for {lo}–{hi} s)', { lo: e.lo, hi: e.hi }) : t('(aim for {lo}–{hi})', { lo: e.lo, hi: e.hi })) : ''}</span></span><div class="gctl">
+        <button class="gbtn" data-act="gw-step" data-f="r" data-d="-1" data-i="${i}" data-j="${j}" aria-label="${esc(K.hold ? t('Fewer seconds') : t('Fewer reps'))}">${I.minus}</button>
+        <input class="in gin" id="wk-r-${i}-${j}" data-keep data-in="wk-set" data-i="${i}" data-j="${j}" data-f="r" type="number" inputmode="numeric" min="0" step="1" value="${esc(rv)}" aria-label="${esc(K.rLabel)}"><span class="gu">${K.hold ? esc(t('s')) : ''}</span>
+        <button class="gbtn" data-act="gw-step" data-f="r" data-d="1" data-i="${i}" data-j="${j}" aria-label="${esc(K.hold ? t('More seconds') : t('More reps'))}">${I.plus}</button></div>
+        ${K.hold ? `<button class="btn ghost block holdbtn ${holdOn ? 'on' : ''}" data-act="hold-go" data-i="${i}" data-j="${j}">${I.timer} ${holdOn ? `${esc(t('Stop'))} · <b id="hold-n">${holdTxt()}</b>` : esc(t('Time it'))}</button>` : ''}</div>
       <button class="btn primary block gdone" data-act="wk-done" data-i="${i}" data-j="${j}">${I.check} ${esc(t('Done'))}</button>`;
   } else {
     const nextEx = w.ex.slice(i + 1).find((x) => x.s.some((y) => !y.done));
@@ -424,10 +469,11 @@ function guidedWorkout(ch) {
   }
   const doneList = e.s.map((x, k) => (x.done ? `<button class="gdn" data-act="wk-done" data-i="${i}" data-j="${k}" aria-label="${esc(t('Undo set {n}', { n: k + 1 }))}">${I.check}<span>${x.wu ? esc(t('Warm-up')) + ': ' : ''}${esc(setTxt(def, { w: ST.fromUnit(Number(x.w || 0), unit), r: Number(x.r) }, unit))}</span></button>` : '')).join('');
   const yt = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${def.name} proper form`)}`;
+  const howBtn = def.custom ? '' : `<button class="chip sm" data-act="ex-info" data-x="${esc(e.x)}">${I.book} ${esc(t('How to do it'))}</button>`;
   return `${head}${strip}${tip}
     <section class="win gwcard" aria-label="${esc(exName(e.x))}">
       <div class="wkhd"><div class="gwh"><b class="gwname">${esc(exName(e.x))}</b><small>${esc(def.p.map(grpName).join(', '))}</small></div><button class="iconbtn" data-act="wk-exmenu" data-i="${i}" aria-label="${esc(t('Options for {ex}', { ex: exName(e.x) }))}">${I.dots}</button></div>
-      <div class="gwhow"><button class="chip sm" data-act="ex-info" data-x="${esc(e.x)}">${I.book} ${esc(t('How to do it'))}</button><a class="chip sm" href="${esc(yt)}" target="_blank" rel="noopener noreferrer">${esc(t('Watch a video'))} ↗</a></div>
+      <div class="gwhow">${howBtn}<a class="chip sm" href="${esc(yt)}" target="_blank" rel="noopener noreferrer">${esc(t('Watch a video'))} ↗</a></div>
       ${adv ? `<p class="wktip small ${sug.why}">${esc(adv)}</p>` : ''}
       ${card}
       ${doneList ? `<div class="gdns">${doneList}</div>` : ''}
@@ -444,20 +490,21 @@ ACTIONS['gw-step'] = (el) => {
   const i = Number(el.dataset.i), j = Number(el.dataset.j), f = el.dataset.f, dir = Number(el.dataset.d) || 1;
   const e = w.ex[i], s = e && e.s[j]; if (!s) return;
   const inp = $(`#wk-${f}-${i}-${j}`); if (!inp) return;
-  const def = EX[e.x], unit = e.lb ? 'lb' : 'kg';
+  const def = exDef(e.x), unit = e.lb ? 'lb' : 'kg';
   let v = Number(inp.value) || 0;
-  if (f === 'r') v = Math.max(0, Math.min(100, Math.round(v) + dir));
-  else { const st = nudgeStep(def, unit); v = Math.round((v + dir * st) / st) * st; v = def.bw ? Math.max(-300, Math.min(300, v)) : Math.max(0, Math.min(unit === 'lb' ? 1500 : 700, v)); v = Math.round(v * 100) / 100; }
+  const K = kindOf(def);
+  if (f === 'r') v = Math.max(0, Math.min(K.rMax, Math.round(v) + dir * K.rStep));
+  else { const st = nudgeStep(def, unit); v = Math.round((v + dir * st) / st) * st; v = def.bw && !K.assist ? Math.max(-300, Math.min(300, v)) : Math.max(0, Math.min(unit === 'lb' ? 1500 : 700, v)); v = Math.round(v * 100) / 100; }
   inp.value = String(v); s[f] = String(v); saveLive(ch, w);
 };
 /** "Too easy / Too hard" after a set: the remaining sets go up or down one step. */
 ACTIONS['gw-feel'] = (el) => {
   const ch = S.ch, w = liveOf(ch); if (!w) return;
   const i = Number(el.dataset.i), e = w.ex[i]; if (!e) return;
-  const def = EX[e.x], unit = e.lb ? 'lb' : 'kg';
+  const def = exDef(e.x), unit = e.lb ? 'lb' : 'kg';
   const j = e.s.findIndex((s) => !s.done);
   e.felt = j - 1;
-  const dir = el.dataset.v === 'easy' ? 1 : el.dataset.v === 'hard' ? -1 : 0;
+  const dir = (el.dataset.v === 'easy' ? 1 : el.dataset.v === 'hard' ? -1 : 0) * (def && def.assist ? -1 : 1); // assisted: easy = less help
   if (dir) {
     const prev = e.s[j - 1]; const base0 = Number(prev && prev.w) || 0;
     const st = unit === 'lb' ? (stepKg(def) <= 2.5 ? 5 : 10) : stepKg(def);
@@ -498,25 +545,22 @@ export function workoutView(ch) {
   const d = derive(ch), tr = d.tr, sex = sexOf(ch);
   const bw = d.weight;
   const body = w.ex.map((e, ei) => {
-    const def = EX[e.x]; if (!def) return '';
-    const unit = e.lb ? 'lb' : 'kg';
+    const def = exDef(e.x); if (!def) return '';
+    const unit = e.lb ? 'lb' : 'kg', K = kindOf(def);
     const last = ST.lastSession(ch.workouts, e.x, w.id ? Infinity : Infinity);
     const sug = e.sug || ST.suggest(def, last, e.lo || 8, e.hi || 12, unit);
     const best = tr && tr.ex[e.x];
-    let tip = '';
-    if (sug.why === 'new') tip = def.bw ? t('First time: do as many clean reps as you can, leaving 1–2 in the tank.') : t('First time: pick a weight you can lift {lo}–{hi} times with 1–2 reps left.', { lo: e.lo || 8, hi: e.hi || 12 });
-    else if (sug.why === 'up') tip = def.bw ? t('You hit {hi} reps on every set last time: add weight or a harder variation.', { hi: e.hi }) : t('Last time every set hit {hi} reps: add weight today ({w}).', { hi: e.hi, w: wTxt(sug.w, unit) });
-    else tip = t('Same weight as last time; aim for {r} reps or more.', { r: sug.reps || e.lo });
+    const tip = adviceFor(ch, def, e, sug, unit);
     const done = e.s.filter((s) => s.done && !s.wu).length;
     return `<section class="win wkex ${done && done >= e.s.filter((s) => !s.wu).length ? 'complete' : ''}" aria-label="${esc(exName(e.x))}">
-      <div class="wkhd"><button class="exn" data-act="ex-info" data-x="${esc(e.x)}"><b>${esc(exName(e.x))}</b><small>${esc(def.p.map(grpName).join(', '))}${def.ph ? ' · ' + esc(t('weight = one dumbbell')) : ''}</small></button>
+      <div class="wkhd"><button class="exn" data-act="ex-info" data-x="${esc(e.x)}"><b>${esc(exName(e.x))}</b><small>${esc(def.p.map(grpName).join(', '))}${def.ph ? ' · ' + esc(t('weight = one dumbbell')) : ''}${def.custom ? ' · ' + esc(t('your own exercise')) : ''}</small></button>
         <button class="iconbtn" data-act="wk-exmenu" data-i="${ei}" aria-label="${esc(t('Options for {ex}', { ex: exName(e.x) }))}">${I.dots}</button></div>
-      <p class="wkmeta small">${e.lo ? esc(t('Target {sets} × {lo}–{hi} reps', { sets: e.sets || e.s.length, lo: e.lo, hi: e.hi })) : ''}${last ? `${e.lo ? ' · ' : ''}${esc(t('Last time ({date}): {sets}', { date: fmtDate(last.d, { rel: true }), sets: last.sets.map((s) => setTxt(def, s, unit)).join(', ') }))}` : ''}</p>
-      <p class="wktip small ${sug.why}">${esc(tip)}</p>
-      <div class="sets" role="table"><div class="sh" role="row"><span>${esc(t('Set'))}</span><span>${esc(def.bw ? t('+{u}', { u: unit }) : unit)}</span><span>${esc(t('Reps'))}</span><span></span></div>
+      <p class="wkmeta small">${e.lo ? esc(K.hold ? t('Target {sets} × {lo}–{hi} s', { sets: e.sets || e.s.length, lo: e.lo, hi: e.hi }) : t('Target {sets} × {lo}–{hi} reps', { sets: e.sets || e.s.length, lo: e.lo, hi: e.hi })) : ''}${last ? `${e.lo ? ' · ' : ''}${esc(t('Last time ({date}): {sets}', { date: fmtDate(last.d, { rel: true }), sets: last.sets.map((s) => setTxt(def, s, unit)).join(', ') }))}` : ''}</p>
+      ${tip ? `<p class="wktip small ${sug.why}">${esc(tip)}</p>` : ''}
+      <div class="sets" role="table"><div class="sh" role="row"><span>${esc(t('Set'))}</span><span>${esc(K.wHead(unit))}</span><span>${esc(K.rLabel)}</span><span></span></div>
       ${e.s.map((s, si) => `<div class="srow ${s.done ? 'done' : ''} ${s.wu ? 'wu' : ''}" role="row"><span class="sn">${s.wu ? 'W' : e.s.filter((x, k) => !x.wu && k <= si).length}</span>
-        <input class="in" id="wk-w-${ei}-${si}" data-keep data-in="wk-set" data-i="${ei}" data-j="${si}" data-f="w" type="number" inputmode="decimal" step="any" ${def.bw ? '' : 'min="0"'} placeholder="${esc(def.bw ? '0' : sug.w !== null ? String(ST.showW(sug.w, unit)) : unit)}" value="${esc(s.w)}" aria-label="${esc(t('Weight, set {n}', { n: si + 1 }))}">
-        <input class="in" id="wk-r-${ei}-${si}" data-keep data-in="wk-set" data-i="${ei}" data-j="${si}" data-f="r" type="number" inputmode="numeric" min="0" step="1" placeholder="${esc(e.lo ? `${e.lo}–${e.hi}` : '')}" value="${esc(s.r)}" aria-label="${esc(t('Reps, set {n}', { n: si + 1 }))}">
+        <input class="in" id="wk-w-${ei}-${si}" data-keep data-in="wk-set" data-i="${ei}" data-j="${si}" data-f="w" type="number" inputmode="decimal" step="any" ${def.bw && !K.assist ? '' : 'min="0"'} placeholder="${esc(sug.w !== null && sug.w !== undefined ? String(ST.showW(sug.w, unit)) : K.free || K.hold ? '0' : unit)}" value="${esc(s.w)}" aria-label="${esc(t('Weight, set {n}', { n: si + 1 }))}">
+        <input class="in" id="wk-r-${ei}-${si}" data-keep data-in="wk-set" data-i="${ei}" data-j="${si}" data-f="r" type="number" inputmode="numeric" min="0" step="1" placeholder="${esc(e.lo ? `${e.lo}–${e.hi}` : '')}" value="${esc(s.r)}" aria-label="${esc(K.hold ? t('Seconds, set {n}', { n: si + 1 }) : t('Reps, set {n}', { n: si + 1 }))}">
         <button class="ckb" data-act="wk-done" data-i="${ei}" data-j="${si}" aria-label="${esc(s.done ? t('Undo set {n}', { n: si + 1 }) : t('Finish set {n}', { n: si + 1 }))}" aria-pressed="${s.done}">${I.check}</button></div>`).join('')}</div>
       <div class="wkbtns"><button class="link" data-act="wk-addset" data-i="${ei}">${I.plus} ${esc(t('Add set'))}</button><button class="link" data-act="wk-addwu" data-i="${ei}">${esc(t('+ Warm-up'))}</button>${best ? `<span class="grow"></span><span class="dim small">${esc(t('Best: {set}', { set: setTxt(def, best.set, unit) }))}</span>` : ''}</div>
     </section>`;
@@ -581,15 +625,18 @@ ACTIONS['wk-done'] = async (el) => {
   const ch = S.ch, w = liveOf(ch); if (!w) return;
   const e = w.ex[Number(el.dataset.i)], s = e && e.s[Number(el.dataset.j)]; if (!s) return;
   if (s.done) { s.done = false; saveLive(ch, w); rerender(); return; }
-  const def = EX[e.x]; const unit = e.lb ? 'lb' : 'kg';
+  const def = exDef(e.x); const unit = e.lb ? 'lb' : 'kg';
   // read the boxes straight from the screen (typing doesn't redraw)
   const wi = $(`#wk-w-${el.dataset.i}-${el.dataset.j}`), ri = $(`#wk-r-${el.dataset.i}-${el.dataset.j}`);
   if (wi) s.w = wi.value; if (ri) s.r = ri.value;
-  if (s.w === '' && !def.bw && wi && wi.placeholder && !isNaN(Number(wi.placeholder))) s.w = wi.placeholder; // empty = the suggested weight shown
+  const K = kindOf(def);
+  if (s.w === '' && !def.bw && !K.hold && wi && wi.placeholder && !isNaN(Number(wi.placeholder))) s.w = wi.placeholder; // empty = the suggested weight shown
+  if (K.hold && S.ui.hold && S.ui.hold.i === Number(el.dataset.i) && S.ui.hold.j === Number(el.dataset.j)) { s.r = String(holdSecs()); S.ui.hold = null; }
   const r = Math.round(Number(s.r)), kgv = ST.fromUnit(Number(s.w || 0), unit);
-  if (!(r >= 1 && r <= 100)) { toast(t('Enter the reps you did (1–100).'), true); if (ri) ri.focus(); return; }
-  if (!def.bw && !(kgv >= 0 && kgv <= 700)) { toast(t('Enter the weight (0–700 kg).'), true); if (wi) wi.focus(); return; }
-  if (def.bw && !(kgv > -300 && kgv <= 300)) { toast(t('Extra weight must be between −300 and 300 kg.'), true); return; }
+  if (K.hold && !(r >= 1 && r <= 3600)) { toast(t('Enter how many seconds you held (1–3600).'), true); if (ri) ri.focus(); return; }
+  if (!K.hold && !(r >= 1 && r <= 100)) { toast(t('Enter the reps you did (1–100).'), true); if (ri) ri.focus(); return; }
+  if ((!def.bw || K.assist) && !(kgv >= 0 && kgv <= 700)) { toast(t('Enter the weight (0–700 kg).'), true); if (wi) wi.focus(); return; }
+  if (def.bw && !K.assist && !(kgv > -300 && kgv <= 300)) { toast(t('Extra weight must be between −300 and 300 kg.'), true); return; }
   const d = derive(ch);
   const prev = d.tr && d.tr.ex[e.x];
   if (!s.wu && ST.looksWrong(def, { w: kgv, r }, sexOf(ch), d.weight, prev)) {
@@ -615,8 +662,8 @@ ACTIONS['rest-skip'] = () => { S.ui.rest = null; const rb = $('#rest'); if (rb) 
 ACTIONS['wk-addset'] = (el) => { const ch = S.ch, w = liveOf(ch); const e = w && w.ex[Number(el.dataset.i)]; if (!e) return; const lastS = [...e.s].reverse().find((s) => !s.wu); e.s.push({ w: lastS ? lastS.w : '', r: '', done: false }); saveLive(ch, w); rerender(); };
 ACTIONS['wk-addwu'] = (el) => { const ch = S.ch, w = liveOf(ch); const e = w && w.ex[Number(el.dataset.i)]; if (!e) return; const first = e.s.find((s) => !s.wu); const wv = first && first.w !== '' ? String(Math.round(Number(first.w) * 0.5 * 2) / 2) : ''; const at = e.s.findIndex((s) => !s.wu); e.s.splice(at < 0 ? e.s.length : at, 0, { w: wv, r: '', done: false, wu: true }); saveLive(ch, w); rerender(); };
 function addExercise(ch, x, at = null) {
-  const w = liveOf(ch); if (!w || !EX[x]) return;
-  const e = { x, lo: EX[x].iso ? 10 : 8, hi: EX[x].iso ? 15 : 12, sets: 3, lb: unitOf(ch) === 'lb', s: [{ w: '', r: '', done: false }, { w: '', r: '', done: false }, { w: '', r: '', done: false }] };
+  const w = liveOf(ch); if (!w || !exDef(x)) return;
+  const e = { x, ...targetsFor(x), sets: 3, lb: unitOf(ch) === 'lb', s: [{ w: '', r: '', done: false }, { w: '', r: '', done: false }, { w: '', r: '', done: false }] };
   prefill(ch, { ex: [e] });
   if (at === null) { w.ex.push(e); w.cur = w.ex.length - 1; } else w.ex.splice(at, 1, e);
   saveLive(ch, w); rerender();
@@ -624,7 +671,7 @@ function addExercise(ch, x, at = null) {
 ACTIONS['wk-add'] = () => { const ch = S.ch; exPicker(ch, { title: t('Add exercise'), onPick: (x) => { addExercise(ch, x); setTimeout(() => { const all = $$('.wkex'); if (all.length) all[all.length - 1].scrollIntoView({ block: 'center' }); }, 60); } }); };
 ACTIONS['wk-exmenu'] = (el) => {
   const ch = S.ch, w = liveOf(ch); const i = Number(el.dataset.i); const e = w && w.ex[i]; if (!e) return;
-  const def = EX[e.x];
+  const def = exDef(e.x);
   const unit = e.lb ? 'lb' : 'kg';
   sheet({
     title: exName(e.x),
@@ -674,7 +721,7 @@ ACTIONS['wk-finish'] = async () => {
   const ex = [];
   let unticked = 0;
   for (const e of w.ex) {
-    const unit = e.lb ? 'lb' : 'kg', def = EX[e.x]; if (!def) continue;
+    const unit = e.lb ? 'lb' : 'kg', def = exDef(e.x); if (!def) continue;
     const sets = [];
     for (const s of e.s) {
       const r = Math.round(Number(s.r)); const wv = Number(s.w || 0);
@@ -711,7 +758,7 @@ ACTIONS['wk-finish'] = async () => {
   const xpGain = after.xp - ((prevStats && prevStats.xp) || 0);
   const ups = per.ups.filter((u) => ST.tierOf(after.mus[u.g].score));
   const lines = [];
-  if (per.prs.length) lines.push(`<div class="cel-h">${I.trophy} ${esc(tn(per.prs.length, '{n} new record', '{n} new records'))}</div><div class="cel-l">${per.prs.map((x) => `<span>${esc(exName(x))}: ${esc(setTxt(EX[x], after.ex[x].set, unitOf(ch)))}</span>`).join('')}</div>`);
+  if (per.prs.length) lines.push(`<div class="cel-h">${I.trophy} ${esc(tn(per.prs.length, '{n} new record', '{n} new records'))}</div><div class="cel-l">${per.prs.map((x) => `<span>${esc(exName(x))}: ${esc(setTxt(exDef(x), after.ex[x].set, unitOf(ch)))}</span>`).join('')}</div>`);
   if (ups.length) lines.push(`<div class="cel-h">${esc(t('Rank up'))}</div><div class="cel-l">${ups.map((u) => { const ti = ST.tierOf(after.mus[u.g].score); return `<span>${tierBadge(ti, 'xs')} ${esc(grpName(u.g))}: <b style="color:${ti.tier.color}">${esc(tierLabel(ti))}</b></span>`; }).join('')}</div>`);
   const firstRanks = Object.keys(after.mus).filter((g) => !(prevStats && prevStats.mus[g]));
   if (firstRanks.length) lines.push(`<div class="cel-h">${esc(tn(firstRanks.length, '{n} muscle ranked for the first time', '{n} muscles ranked for the first time'))}</div><div class="cel-l">${firstRanks.slice(0, 6).map((g) => { const ti = ST.tierOf(after.mus[g].score); return `<span>${tierBadge(ti, 'xs')} ${esc(grpName(g))}: <b style="color:${ti.tier.color}">${esc(tierLabel(ti))}</b></span>`; }).join('')}${firstRanks.length > 6 ? `<span class="dim">${esc(t('+{n} more', { n: firstRanks.length - 6 }))}</span>` : ''}</div>`);
@@ -735,13 +782,13 @@ ACTIONS['wk-open'] = (el) => {
   sheet({
     title: t(w.name || 'Workout'),
     html: `<div class="stack"><p class="dim small" style="margin:0">${esc(fmtDate(w.d, { dow: true, year: true }))}${w.end && w.at ? ' · ' + esc(t('{n} min', { n: Math.max(1, Math.round((w.end - w.at) / 60000)) })) : ''} · ${esc(tn(p.sets || 0, '{n} set', '{n} sets'))} · ${esc(t('{n} XP', { n: p.xp || 0 }))}${w.by === 'coach' && !isCoachSide(ch) ? ' · ' + esc(t('logged by coach')) : ''}</p>
-      ${w.ex.map((e) => { const def = EX[e.x]; const u = e.lb ? 'lb' : unit; return `<div class="wkd"><b>${esc(exName(e.x))}${(p.prs || []).includes(e.x) ? ` <span class="pr">${I.trophy} ${esc(t('Record'))}</span>` : ''}</b><small>${e.s.map((s) => `${s.wu ? 'W ' : ''}${esc(setTxt(def, s, u))}`).join(' · ')}</small></div>`; }).join('')}
+      ${w.ex.map((e) => { const def = exDef(e.x); const u = e.lb ? 'lb' : unit; return `<div class="wkd"><b>${esc(exName(e.x))}${(p.prs || []).includes(e.x) ? ` <span class="pr">${I.trophy} ${esc(t('Record'))}</span>` : ''}</b><small>${e.s.map((s) => `${s.wu ? 'W ' : ''}${esc(setTxt(def, s, u))}`).join(' · ')}</small></div>`; }).join('')}
       <div class="grid2"><button class="btn" id="wd-edit">${I.edit} ${esc(t('Edit'))}</button><button class="btn danger" id="wd-del">${I.trash} ${esc(t('Delete'))}</button></div></div>`,
     onMount(sb, api) {
       $('#wd-edit', sb).onclick = () => {
         if (liveOf(ch)) { toast(t('Finish or discard the workout in progress first.'), true); return; }
         api.close();
-        saveLive(ch, { id: w.id, uid: ch.uid, d: w.d, at: w.at, end: w.end, day: w.day || null, name: w.name, plan: false, ex: w.ex.filter((e) => EX[e.x]).map((e) => { const u = e.lb ? 'lb' : 'kg'; return { x: e.x, lb: !!e.lb, s: e.s.map((s) => ({ w: String(ST.showW(s.w, u)), r: String(s.r), done: true, wu: !!s.wu })) }; }) });
+        saveLive(ch, { id: w.id, uid: ch.uid, d: w.d, at: w.at, end: w.end, day: w.day || null, name: w.name, plan: false, ex: w.ex.filter((e) => exDef(e.x)).map((e) => { const u = e.lb ? 'lb' : 'kg'; return { x: e.x, lb: !!e.lb, s: e.s.map((s) => ({ w: String(ST.showW(s.w, u)), r: String(s.r), done: true, wu: !!s.wu })) }; }) });
         go(base(ch) + 'workout');
       };
       $('#wd-del', sb).onclick = async () => { if (await confirmBox(t('Delete this workout? Ranks and XP are worked out again without it.'), { ok: t('Delete'), danger: true })) { api.close(); D.deleteWorkout(ch, w); } };
@@ -751,13 +798,13 @@ ACTIONS['wk-open'] = (el) => {
 ACTIONS['wk-records'] = () => {
   const ch = S.ch, d = derive(ch), tr = d.tr, unit = unitOf(ch); if (!tr) return;
   const rows = Object.entries(tr.ex).sort((a, b) => b[1].score - a[1].score);
-  sheet({ title: t('Personal records'), html: `<div class="stack">${rows.map(([x, r]) => { const def = EX[x]; const ti = ST.tierOf(r.score); return `<button class="rec" data-x="${esc(x)}">${tierBadge(ti, 'xs')}<span class="grow"><b>${esc(exName(x))}</b><small>${esc(setTxt(def, r.set, unit))}${def.bw ? '' : ' · ' + esc(t('≈ {kg} for 1 rep', { kg: wTxt(r.v, unit) }))} · ${esc(fmtDate(r.d, { rel: true }))}</small></span><span class="small" style="color:${ti.tier.color}">${esc(tierLabel(ti))}</span></button>`; }).join('')}</div>`, onMount(sb) { sb.onclick = (e) => { const b = e.target.closest('[data-x]'); if (b) exSheet(ch, b.dataset.x); }; } });
+  sheet({ title: t('Personal records'), html: `<div class="stack">${rows.map(([x, r]) => { const def = exDef(x); const rk = ST.rankable(def); const ti = ST.tierOf(r.score); return `<button class="rec" data-x="${esc(x)}">${rk ? tierBadge(ti, 'xs') : `<span class="eqi">${def.hold ? I.timer : I.trophy}</span>`}<span class="grow"><b>${esc(exName(x))}</b><small>${esc(setTxt(def, r.set, unit))}${oneRep(def, r.v) ? ' · ' + esc(t('≈ {kg} for 1 rep', { kg: wTxt(r.v, unit) })) : ''} · ${esc(fmtDate(r.d, { rel: true }))}</small></span>${rk ? `<span class="small" style="color:${ti.tier.color}">${esc(tierLabel(ti))}</span>` : `<span class="small dim">${esc(def.hold ? t('Longest hold') : t('Your best'))}</span>`}</button>`; }).join('')}</div>`, onMount(sb) { sb.onclick = (e) => { const b = e.target.closest('[data-x]'); if (b) exSheet(ch, b.dataset.x); }; } });
 };
 ACTIONS['ex-info'] = (el) => exSheet(S.ch, el.dataset.x);
 ACTIONS['ex-library'] = () => exPicker(S.ch, { title: t('Exercise library'), browse: true, onPick: (x) => exSheet(S.ch, x) });
 /** How to do it, which muscles, your best, the next standard to beat, and your history. */
 export function exSheet(ch, x) {
-  const def = EX[x]; if (!def || !ch) return;
+  const def = exDef(x); if (!def || !ch) return;
   const d = ch.profile ? derive(ch) : null, tr = d && d.tr, unit = unitOf(ch), sex = sexOf(ch);
   const best = tr && tr.ex[x];
   const bw = d ? d.weight : null;
@@ -765,7 +812,10 @@ export function exSheet(ch, x) {
   const cur = best ? best.score : 0;
   const nextI = Math.min(4, Math.floor(cur)); // next standard index to beat
   const lvl = ['Warrior', 'Knight', 'Hero', 'Legend', 'Demigod'];
-  const hist = tr ? tr.list.filter((w) => w.ex.some((e) => e.x === x)).map((w) => { const e = w.ex.find((y) => y.x === x); let b = 0; for (const s of ST.workSets(e)) b = Math.max(b, ST.setValue(def, s, sex, C.weightOn(ch.profile, ch.items, w.d) || bw).v); return { d: w.d, v: b }; }).filter((h) => h.v > 0) : [];
+  let hist = tr ? tr.list.filter((w) => w.ex.some((e) => e.x === x)).map((w) => { const e = w.ex.find((y) => y.x === x); let b = 0; for (const s of ST.workSets(e)) b = Math.max(b, ST.setValue(def, s, sex, C.weightOn(ch.profile, ch.items, w.d) || bw).v); return { d: w.d, v: b }; }).filter((h) => h.v > 0) : [];
+  const rk = ST.rankable(def), plain = def.hold || def.bw || (def.custom && def.kind !== 'w'); // plain = chart the number itself
+  if (def.custom && def.kind === 'w' && hist.some((h) => h.v < 1)) hist = []; // mixed weighted and unweighted sets: no fair line
+  const own = def.custom && !def.pending;
   const need = (i) => {
     if (!thr) return '';
     if (def.bw) { const reps = def.bw.reps[sex === 'female' ? 'f' : 'm'][i]; return t('{n} reps at body weight', { n: reps }); }
@@ -777,15 +827,23 @@ export function exSheet(ch, x) {
     html: `<div class="stack exs">
       <div class="exhero"><div class="exmap">${bodySvg(sex, 'front', (g) => (def.p.includes(g) ? 'var(--acc)' : def.s.includes(g) ? 'rgba(var(--acc-rgb),.38)' : null), { tap: false })}${bodySvg(sex, 'back', (g) => (def.p.includes(g) ? 'var(--acc)' : def.s.includes(g) ? 'rgba(var(--acc-rgb),.38)' : null), { tap: false })}</div>
       <div class="exmus"><span class="dim small">${esc(t((EQUIP.find((q) => q.id === def.eq) || {}).name || ''))}</span><b>${esc(def.p.map(grpName).join(', '))}</b>${def.s.length ? `<span class="dim small">${esc(t('Also: {list}', { list: def.s.map(grpName).join(', ') }))}</span>` : ''}${def.ph ? `<span class="hint">${esc(t('Log the weight of ONE dumbbell (or one cable side).'))}</span>` : ''}${def.bw ? `<span class="hint">${esc(t('Log extra weight (a belt or vest) as plus, machine help as minus. Body weight is counted for you.'))}</span>` : ''}</div></div>
-      <div><h4 class="regh">${esc(t('How to do it'))}</h4><ol class="how">${def.how.map((h) => `<li>${esc(t(h))}</li>`).join('')}</ol></div>
-      ${best ? `<div class="exbest">${tierBadge(ST.tierOf(best.score))}<span class="grow"><b>${esc(t('Your best: {set}', { set: setTxt(def, best.set, unit) }))}</b><small>${esc(tierLabel(ST.tierOf(best.score)))} · ${esc(fmtDate(best.d, { rel: true }))}${def.bw ? '' : ' · ' + esc(t('≈ {kg} for 1 rep', { kg: wTxt(best.v, unit) }))}</small></span></div>` : `<p class="dim small" style="margin:0">${esc(t('Not logged yet.'))}</p>`}
+      ${def.how.length ? `<div><h4 class="regh">${esc(t('How to do it'))}</h4><ol class="how">${def.how.map((h) => `<li>${esc(t(h))}</li>`).join('')}</ol></div>` : ''}
+      ${def.hold ? `<p class="hint" style="margin:0">${esc(t('A timed hold: log the seconds. It gets records, not a strength rank.'))}</p>` : ''}
+      ${own ? `<div class="ownex"><p class="hint" style="margin:0">${esc(t('Your own exercise. It gets records from your own best, not a strength rank.'))}</p><div class="grid2"><button class="btn" id="ox-edit">${I.edit} ${esc(t('Edit'))}</button><button class="btn ghost" id="ox-del">${I.trash} ${esc(t('Remove'))}</button></div></div>` : ''}
+      ${best ? `<div class="exbest">${rk ? tierBadge(ST.tierOf(best.score)) : `<span class="eqi">${def.hold ? I.timer : I.trophy}</span>`}<span class="grow"><b>${esc(t('Your best: {set}', { set: setTxt(def, best.set, unit) }))}</b><small>${rk ? esc(tierLabel(ST.tierOf(best.score))) + ' · ' : ''}${esc(fmtDate(best.d, { rel: true }))}${oneRep(def, best.v) ? ' · ' + esc(t('≈ {kg} for 1 rep', { kg: wTxt(best.v, unit) })) : ''}</small></span></div>` : `<p class="dim small" style="margin:0">${esc(t('Not logged yet.'))}</p>`}
       ${thr ? `<div><h4 class="regh">${esc(t('Standards for you'))}</h4><div class="stds">${lvl.map((nm, i) => { const ti = ST.TIERS[i + 1]; const got = cur >= i + 1; return `<div class="${got ? 'got' : i === nextI && !got ? 'nx' : ''}"><i style="--tc:${ti.color}"></i><b style="color:${ti.color}">${esc(t(nm))}</b><span>${esc(need(i))}</span>${got ? I.check : ''}</div>`; }).join('')}</div>
         <p class="hint" style="margin:6px 0 0">${esc(t('For {sex}, {kg} body weight. Heavier people need more, lighter people less.', { sex: sex === 'female' ? t('women') : t('men'), kg: bw ? `${fmtN(bw, 1)} kg` : '–' }))}</p></div>` : ''}
-      ${hist.length >= 2 ? `<div><h4 class="regh">${esc(def.bw ? t('Progress (strength score)') : t('Estimated 1-rep max'))}</h4><div class="chart" id="ex-chart" style="height:170px"></div></div>` : ''}
+      ${hist.length >= 2 ? `<div><h4 class="regh">${esc(def.hold ? t('Longest hold (seconds)') : def.custom && def.kind === 'r' ? t('Most reps') : def.bw ? t('Progress (strength score)') : t('Estimated 1-rep max'))}</h4><div class="chart" id="ex-chart" style="height:170px"></div></div>` : ''}
     </div>`,
-    onMount(sb) {
+    onMount(sb, api) {
       const el = $('#ex-chart', sb);
-      if (el) lineChart(el, [{ color: 'var(--acc)', dots: true, label: t('Best set'), pts: hist.map((h) => ({ x: h.d, y: def.bw ? Math.round(h.v) : ST.showW(h.v, unit) })) }], { unit: def.bw ? '' : unit, dp: 0 });
+      if (el) lineChart(el, [{ color: 'var(--acc)', dots: true, label: t('Best set'), pts: hist.map((h) => ({ x: h.d, y: plain ? Math.floor(h.v) : ST.showW(h.v, unit) })) }], { unit: def.hold ? t('s') : plain ? '' : unit, dp: 0 });
+      const ed = $('#ox-edit', sb); if (ed) ed.onclick = () => { api.close(); ownExSheet(ch, { id: x }); };
+      const dl = $('#ox-del', sb); if (dl) dl.onclick = async () => {
+        if (!(await confirmBox(t('Remove {ex} from the exercise list? Workouts you already logged keep it.', { ex: exName(x) }), { ok: t('Remove'), danger: true }))) return;
+        const c = cleanCustom(x, (ch.train.custom || {})[x]); if (!c) return;
+        api.close(); D.fire(D.saveCustom(ch, x, { ...c, del: 1 }), t('Removed from the list'));
+      };
     },
   });
 }
@@ -796,18 +854,69 @@ function muscleSheet(ch, g) {
   const m = tr && tr.mus[g]; const ti = m ? ST.tierOf(m.score) : null;
   const next = ti && ti.i < 6 ? ST.tierOf(ST.nextStepScore(m.score) + 1e-9) : null;
   const best = m ? tr.ex[m.x] : null;
-  const builds = EXERCISES.filter((e) => e.p.includes(g)).slice(0, 8);
+  const builds = EXERCISES.filter((e) => e.p.includes(g) && ST.rankable(e)).slice(0, 8);
   sheet({
     title: grpName(g),
     html: `<div class="stack">
       <div class="mhero">${tierBadge(ti, 'md')}<div class="grow"><span class="dim small">${esc(t((groupById(g) || {}).desc || ''))}</span><b class="tname" style="color:${ti ? ti.tier.color : 'var(--dim)'}">${esc(tierLabel(ti))}</b>
         ${ti && next ? `<span class="meter tm" style="--tc:${ti.tier.color}"><i style="width:${Math.round(ti.frac * 100)}%"></i></span><span class="dim small">${esc(t('{pct}% of the way to {next}', { pct: Math.round(ti.frac * 100), next: tierLabel(next) }))}</span>` : ''}
-        ${best ? `<span class="small">${esc(t('From {ex}: {set}', { ex: exName(m.x), set: setTxt(EX[m.x], best.set, unit) }))}${EX[m.x].p.includes(g) ? '' : ' ' + esc(t('(helper muscle: 85% of that lift\'s score)'))}</span>` : `<span class="dim small">${esc(t('Do any exercise below to get a rank.'))}</span>`}</div></div>
+        ${best ? `<span class="small">${esc(t('From {ex}: {set}', { ex: exName(m.x), set: setTxt(exDef(m.x), best.set, unit) }))}${exDef(m.x).p.includes(g) ? '' : ' ' + esc(t('(helper muscle: 85% of that lift\'s score)'))}</span>` : `<span class="dim small">${esc(t('Do any exercise below to get a rank.'))}</span>`}</div></div>
       <div class="exmap sm">${bodySvg(sex, 'front', (x) => (x === g ? (ti ? ti.tier.color : 'var(--acc)') : null), { tap: false })}${bodySvg(sex, 'back', (x) => (x === g ? (ti ? ti.tier.color : 'var(--acc)') : null), { tap: false })}</div>
       <h4 class="regh">${esc(t('Exercises that build it'))}</h4>
       ${builds.map((e) => { const b = tr && tr.ex[e.id]; const et = b ? ST.tierOf(b.score) : null; return `<button class="rec" data-x="${esc(e.id)}">${tierBadge(et, 'xs')}<span class="grow"><b>${esc(exName(e.id))}</b><small>${esc(b ? t('Best: {set}', { set: setTxt(e, b.set, unit) }) : t((EQUIP.find((q) => q.id === e.eq) || {}).name || ''))}</small></span>${I.right}</button>`; }).join('')}
     </div>`,
     onMount(sb) { sb.onclick = (e) => { const b = e.target.closest('[data-x]'); if (b) exSheet(ch, b.dataset.x); }; },
+  });
+}
+/**
+ * 1.14 own exercise: name, how it's logged, equipment and up to 3 main muscles. Saved in the client's
+ * meta/train (the coach can add one for a client too). Shown exactly as typed, never translated.
+ */
+export function ownExSheet(ch, { id = null, name = '', group = '', onSaved = null } = {}) {
+  if (!ch) return;
+  const map = (ch.train && ch.train.custom) || {};
+  const cur = id ? cleanCustom(id, map[id]) : null;
+  if (!id && customsOf(map).length >= CUSTOM_MAX) { toast(t('You have {n} own exercises, the most there can be. Remove one you no longer use first.', { n: CUSTOM_MAX }), true); return; }
+  const st = { n: cur ? cur.n : name.slice(0, 40), k: cur ? cur.k : 'w', eq: cur ? cur.eq : 'machine', p: cur ? cur.p.slice() : (group ? [group] : []) };
+  const eqName = (q) => (q === 'other' ? t('Other') : t((EQUIP.find((x) => x.id === q) || {}).name || q));
+  const kinds = [['w', t('Weight × reps'), t('Machines, dumbbells, cables…')], ['r', t('Body-weight reps'), t('Reps without added weight (you can still add some)')], ['t', t('Hold for time'), t('Logged in seconds, like a plank')]];
+  sheet({
+    title: cur ? t('Edit your exercise') : t('Add your own exercise'),
+    html: `<div class="stack">
+      <div class="f"><label class="ppq" for="ox-n">${esc(t('Name'))}</label><input class="in" id="ox-n" maxlength="40" autocomplete="off" value="${esc(st.n)}" placeholder="${esc(t('e.g. Glute drive machine'))}"></div>
+      <div class="f"><span class="ppq">${esc(t('How do you log it?'))}</span><div class="stack" id="ox-k">${kinds.map(([v, n, d]) => `<button class="opt ${st.k === v ? 'on' : ''}" data-v="${v}"><b>${esc(n)}</b><span>${esc(d)}</span></button>`).join('')}</div>${cur ? `<span class="hint">${esc(t('Changing this later makes old and new sets hard to compare.'))}</span>` : ''}</div>
+      <div class="f"><span class="ppq">${esc(t('Equipment'))}</span><div class="chips" id="ox-eq">${CUSTOM_EQUIP.map((q) => `<button class="chip sm ${st.eq === q ? 'on' : ''}" data-v="${q}">${esc(eqName(q))}</button>`).join('')}</div></div>
+      <div class="f"><span class="ppq">${esc(t('Main muscles (up to 3)'))}</span><div class="chips" id="ox-p">${GROUPS.map((g) => `<button class="chip sm ${st.p.includes(g.id) ? 'on' : ''}" data-v="${g.id}">${esc(mt(g.name))}</button>`).join('')}</div></div>
+      <p class="hint" style="margin:0">${esc(t('Your own exercises get records from your own best. They don\'t count towards muscle ranks, because there is no standard to compare them with.'))}</p>
+      <p class="err hide" id="ox-err"></p>
+      <button class="btn primary block" id="ox-save">${esc(cur ? t('Save changes') : t('Add exercise'))}</button></div>`,
+    onMount(el, api) {
+      const pick = (sel, key, multi = false) => { $(sel, el).onclick = (e) => {
+        const b = e.target.closest('[data-v]'); if (!b) return; const v = b.dataset.v;
+        if (multi) { if (st[key].includes(v)) st[key] = st[key].filter((x) => x !== v); else if (st[key].length < 3) st[key].push(v); else { toast(t('Pick up to 3 main muscles.'), true); return; } }
+        else st[key] = v;
+        $$(`${sel} [data-v]`, el).forEach((x) => x.classList.toggle('on', multi ? st[key].includes(x.dataset.v) : x.dataset.v === st[key]));
+      }; };
+      pick('#ox-k', 'k'); pick('#ox-eq', 'eq'); pick('#ox-p', 'p', true);
+      const err = (m) => { const e = $('#ox-err', el); e.textContent = m; e.classList.remove('hide'); };
+      $('#ox-save', el).onclick = () => {
+        let n = $('#ox-n', el).value.replace(/\s+/g, ' ').trim();
+        if (/^[a-z]/.test(n)) n = n[0].toUpperCase() + n.slice(1); // "glute drive" → "Glute drive", like the library
+        if (!n) { err(t('Give it a name.')); $('#ox-n', el).focus(); return; }
+        const low = n.toLowerCase();
+        const lib = EXERCISES.find((e) => e.name.toLowerCase() === low || t(e.name).toLowerCase() === low);
+        if (lib) { err(t('That one is already in the list as {ex}. Use it instead, so it counts towards your ranks.', { ex: exName(lib.id) })); return; }
+        if (customsOf(map).some((c) => c.id !== id && c.name.toLowerCase() === low)) { err(t('You already have an exercise with this name.')); return; }
+        if (!st.p.length) { err(t('Pick at least one main muscle.')); return; }
+        const nid = id || newCustomId();
+        const def = cleanCustom(nid, { n, k: st.k, eq: st.eq, p: st.p, at: cur && cur.at ? cur.at : Date.now() });
+        if (!def) { err(t('Something is wrong with this exercise. Check the name.')); return; }
+        api.close();
+        D.fire(D.saveCustom(ch, nid, def), cur ? t('Saved') : t('Added {ex}', { ex: n }));
+        if (onSaved) onSaved(nid);
+      };
+      if (!st.n) setTimeout(() => { const i = $('#ox-n', el); if (i) i.focus(); }, 50);
+    },
   });
 }
 /** Search + muscle filter. browse = library (tap opens info); otherwise tap picks. */
@@ -821,13 +930,18 @@ export function exPicker(ch, { title, group = '', exclude = '', onPick, browse =
     onMount(sb, api) {
       const list = $('#xp-list', sb);
       const draw = () => {
-        const rows = searchExercises(st.q, { group: st.g, th: isTh() ? (n) => t(n) : null }).filter((e) => e.id !== exclude);
+        const own = customsOf(ch && ch.train && ch.train.custom);
+        const rows = searchExercises(st.q, { group: st.g, th: isTh() ? (n) => t(n) : null, extra: own }).filter((e) => e.id !== exclude);
         const tr = ch && ch.profile ? derive(ch).tr : null;
-        list.innerHTML = rows.map((e) => { const b = tr && tr.ex[e.id]; return `<button class="rec" data-x="${esc(e.id)}"><span class="eqi eq-${e.eq}" aria-hidden="true">${I.dumbbell}</span><span class="grow"><b>${esc(exName(e.id))}</b><small>${esc(e.p.map(grpName).join(', '))}${e.s.length ? ' · ' + esc(t('also {list}', { list: e.s.map(grpName).join(', ') })) : ''}</small></span>${b ? tierBadge(ST.tierOf(b.score), 'xs') : ''}${browse ? I.right : I.plus}</button>`; }).join('') || `<div class="empty">${esc(t('No exercise found.'))}</div>`;
+        list.innerHTML = rows.map((e) => { const b = tr && tr.ex[e.id]; return `<button class="rec" data-x="${esc(e.id)}"><span class="eqi eq-${esc(e.eq)}" aria-hidden="true">${e.hold ? I.timer : I.dumbbell}</span><span class="grow"><b>${esc(exName(e.id))}</b><small>${e.custom ? `<span class="owntag">${esc(t('Yours'))}</span> ` : ''}${esc(e.p.map(grpName).join(', '))}${e.s.length ? ' · ' + esc(t('also {list}', { list: e.s.map(grpName).join(', ') })) : ''}${e.hold ? ' · ' + esc(t('timed hold')) : ''}</small></span>${b && ST.rankable(e) ? tierBadge(ST.tierOf(b.score), 'xs') : ''}${browse ? I.right : I.plus}</button>`; }).join('') || `<div class="empty">${esc(t('No exercise found.'))}</div>`;
+        list.insertAdjacentHTML('beforeend', `<button class="wkmode" data-own="1" style="margin-top:10px">${I.plus}<span>${esc(st.q.trim() && !rows.length ? t('Can\'t find it? Add "{name}" as your own exercise', { name: st.q.trim().slice(0, 40) }) : t('Can\'t find it? Add your own exercise'))}</span>${I.right}</button>`);
       };
       $('#xp-q', sb).oninput = (e) => { st.q = e.target.value; draw(); };
       $('#xp-g', sb).onclick = (e) => { const b = e.target.closest('[data-g]'); if (!b) return; st.g = b.dataset.g; $$('#xp-g .chip', sb).forEach((x) => x.classList.toggle('on', x === b)); draw(); };
-      list.onclick = (e) => { const b = e.target.closest('[data-x]'); if (!b) return; if (!browse) api.close(); onPick(b.dataset.x); };
+      list.onclick = (e) => {
+        if (e.target.closest('[data-own]')) { const none = !list.querySelector('[data-x]'); api.close(); ownExSheet(ch, { name: none ? st.q.trim() : '', group: st.g, onSaved: (x) => (browse ? exSheet(ch, x) : onPick(x)) }); return; }
+        const b = e.target.closest('[data-x]'); if (!b) return; if (!browse) api.close(); onPick(b.dataset.x);
+      };
       draw();
     },
   });
@@ -888,9 +1002,9 @@ export function planEditor(ch) {
   const draw = () => {
     const el = $('#pe-body', s.el);
     el.innerHTML = `<div class="stack">${pl.cycle.map((dd, di) => `<section class="peday"><div class="row"><input class="in" data-dn="${di}" value="${esc(t(dd.name))}" maxlength="40" aria-label="${esc(t('Day name'))}"></div>
-      ${dd.slots.map((sl, si) => `<div class="peslot"><button class="pex" data-a="swap" data-d="${di}" data-s="${si}"><b>${esc(exName(sl.x))}</b><small>${esc(EX[sl.x].p.map(grpName).join(', '))}</small></button>
+      ${dd.slots.map((sl, si) => `<div class="peslot"><button class="pex" data-a="swap" data-d="${di}" data-s="${si}"><b>${esc(exName(sl.x))}</b><small>${esc(exDef(sl.x).p.map(grpName).join(', '))}</small></button>
         <div class="pectl"><span class="stepper"><button data-a="sets-" data-d="${di}" data-s="${si}" aria-label="${esc(t('Fewer sets'))}">${I.minus}</button><b>${esc(tn(sl.sets, '{n} set', '{n} sets'))}</b><button data-a="sets+" data-d="${di}" data-s="${si}" aria-label="${esc(t('More sets'))}">${I.plus}</button></span>
-        <span class="reps"><input class="in" type="number" inputmode="numeric" min="1" max="50" data-lo="${di}-${si}" value="${sl.lo}" aria-label="${esc(t('Lowest reps'))}">–<input class="in" type="number" inputmode="numeric" min="1" max="50" data-hi="${di}-${si}" value="${sl.hi}" aria-label="${esc(t('Highest reps'))}"> ${esc(t('reps'))}</span>
+        <span class="reps"><input class="in" type="number" inputmode="numeric" min="1" max="${repMax(sl.x)}" data-lo="${di}-${si}" value="${sl.lo}" aria-label="${esc(holdish(sl.x) ? t('Fewest seconds') : t('Lowest reps'))}">–<input class="in" type="number" inputmode="numeric" min="1" max="${repMax(sl.x)}" data-hi="${di}-${si}" value="${sl.hi}" aria-label="${esc(holdish(sl.x) ? t('Most seconds') : t('Highest reps'))}"> ${esc(holdish(sl.x) ? t('s') : t('reps'))}</span>
         <span class="pemv">${si > 0 ? `<button data-a="up" data-d="${di}" data-s="${si}" aria-label="${esc(t('Move up'))}">${I.up}</button>` : ''}<button data-a="rm" data-d="${di}" data-s="${si}" aria-label="${esc(t('Remove'))}">${I.trash}</button></span></div></div>`).join('')}
       <button class="link" data-a="add" data-d="${di}">${I.plus} ${esc(t('Add exercise'))}</button></section>`).join('')}
       <p class="err hide" id="pe-err"></p><button class="btn primary block" id="pe-save">${esc(t('Save plan'))}</button></div>`;
@@ -906,13 +1020,13 @@ export function planEditor(ch) {
       if (a === 'sets-' || a === 'sets+') { const sl = day.slots[si]; sl.sets = Math.max(1, Math.min(8, sl.sets + (a === 'sets+' ? 1 : -1))); draw(); }
       else if (a === 'up') { [day.slots[si - 1], day.slots[si]] = [day.slots[si], day.slots[si - 1]]; draw(); }
       else if (a === 'rm') { if (day.slots.length <= 1) { toast(t('A day needs at least one exercise.'), true); return; } day.slots.splice(si, 1); draw(); }
-      else if (a === 'swap') exPicker(ch, { title: t('Swap {ex}', { ex: exName(day.slots[si].x) }), group: EX[day.slots[si].x].p[0], exclude: day.slots[si].x, onPick: (x) => { day.slots[si].x = x; draw(); } });
-      else if (a === 'add') exPicker(ch, { title: t('Add exercise'), onPick: (x) => { if (day.slots.length >= 12) { toast(t('12 exercises per day at most.'), true); return; } day.slots.push({ x, sets: 3, lo: EX[x].iso ? 10 : 8, hi: EX[x].iso ? 15 : 12 }); draw(); } });
+      else if (a === 'swap') exPicker(ch, { title: t('Swap {ex}', { ex: exName(day.slots[si].x) }), group: exDef(day.slots[si].x).p[0], exclude: day.slots[si].x, onPick: (x) => { const was = (exDef(day.slots[si].x) || {}).hold, now = (exDef(x) || {}).hold; day.slots[si].x = x; if (!!was !== !!now) Object.assign(day.slots[si], targetsFor(x)); draw(); } });
+      else if (a === 'add') exPicker(ch, { title: t('Add exercise'), onPick: (x) => { if (day.slots.length >= 12) { toast(t('12 exercises per day at most.'), true); return; } day.slots.push({ x, sets: 3, ...targetsFor(x) }); draw(); } });
     };
     $('#pe-save', el).onclick = async () => {
       // the English preset names stay English in the data; typed names are kept as typed
       for (const dd of pl.cycle) { const orig = cur.cycle.find((c) => c.id === dd.id); if (orig && dd.name === t(orig.name)) dd.name = orig.name; }
-      for (const dd of pl.cycle) for (const sl of dd.slots) if (!(sl.lo >= 1 && sl.hi >= sl.lo && sl.hi <= 50)) { const er = $('#pe-err', el); er.textContent = t('Reps must be 1–50, and the second number at least the first ({day}: {ex}).', { day: t(dd.name), ex: exName(sl.x) }); er.classList.remove('hide'); return; }
+      for (const dd of pl.cycle) for (const sl of dd.slots) if (!(sl.lo >= 1 && sl.hi >= sl.lo && sl.hi <= repMax(sl.x))) { const er = $('#pe-err', el); er.textContent = holdish(sl.x) ? t('Seconds must be 1–600, and the second number at least the first ({day}: {ex}).', { day: t(dd.name), ex: exName(sl.x) }) : t('Reps must be 1–50, and the second number at least the first ({day}: {ex}).', { day: t(dd.name), ex: exName(sl.x) }); er.classList.remove('hide'); return; }
       const plan = { ...P.cleanPlan(pl), type: cur.type, level: cur.level, len: cur.len, focus: cur.focus || 'bal', edited: true, by: ch.role, at: Date.now() };
       s.close();
       await D.saveTrain(ch, { plan }, { replacePlan: true });

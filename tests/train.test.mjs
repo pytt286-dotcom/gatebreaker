@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EXERCISES, EX, GROUPS, EQUIP, searchExercises, stepKg, restFor, nudgeStep } from '../app/js/exercises.js';
+import { EXERCISES, EX, GROUPS, EQUIP, searchExercises, stepKg, restFor, nudgeStep, AKA, exDef, isCustomId, cleanCustom, registerCustom, customsOf, newCustomId, knownEx, CUSTOM_EQUIP } from '../app/js/exercises.js';
 import * as ST from '../app/js/strength.js';
 import * as P from '../app/js/programs.js';
 import { BODY } from '../app/js/bodymap.js';
@@ -24,7 +24,8 @@ test('exercise library: every exercise is complete and trains known muscles', ()
     assert.ok(EQUIP.some((q) => q.id === e.eq), e.id + ' equipment');
     assert.ok(e.p.length >= 1 && e.p.every((g) => gids.includes(g)) && e.s.every((g) => gids.includes(g)), e.id + ' muscles');
     assert.ok(e.how.length >= 2 && e.how.every((h) => h.length > 5), e.id + ' how-to');
-    assert.ok(e.std || e.bw, e.id + ' has a strength standard');
+    assert.ok(e.hold ? !e.std && !e.bw : e.std || e.bw, e.id + (e.hold ? ' (a timed hold) has no strength standard' : ' has a strength standard'));
+    if (e.assist) assert.ok(e.bw && e.eq === 'machine', e.id + ' assisted machine works like its body-weight move');
     if (e.bw) for (const s of ['m', 'f']) { const r = e.bw.reps[s]; assert.equal(r.length, 5); for (let i = 1; i < 5; i++) assert.ok(r[i] > r[i - 1], e.id + ' reps rise'); }
     assert.ok(stepKg(e) > 0);
   }
@@ -35,7 +36,7 @@ test('exercise library: every exercise is complete and trains known muscles', ()
 });
 
 test('strength standards rise through the tiers and scale with body weight', () => {
-  for (const e of EXERCISES) for (const sex of ['male', 'female']) {
+  for (const e of EXERCISES.filter((x) => !x.hold)) for (const sex of ['male', 'female']) {
     const s70 = ST.standards(e, sex, 70);
     for (let i = 1; i < 5; i++) assert.ok(s70[i] > s70[i - 1], `${e.id} ${sex}`);
     const s100 = ST.standards(e, sex, 100);
@@ -256,10 +257,97 @@ test('quick sessions: shorter rests, sensible + / − steps', () => {
   for (const ex of EXERCISES) {
     const slow = restFor(ex, 'some', false), fast = restFor(ex, 'some', true);
     assert.ok(fast <= slow && fast >= 45 && fast <= 90, `${ex.id} quick rest ${fast}s`);
-    assert.ok([1, 2.5].includes(nudgeStep(ex, 'kg')) && [2.5, 5].includes(nudgeStep(ex, 'lb')), `${ex.id} steps`);
+    assert.ok([1, 2.5, 4].includes(nudgeStep(ex, 'kg')) && [2.5, 5].includes(nudgeStep(ex, 'lb')), `${ex.id} steps`);
   }
   for (const len of [20, 30]) {
     const p = P.buildPlan({ type: 'fb', days: 3, level: 'new', len, sex: 'female', focus: 'bal' });
     for (const d of p.cycle) assert.ok(d.slots.length >= 3 && P.dayMinutes(d, len) <= len, `${len} min day has ${d.slots.length} exercises, ${P.dayMinutes(d, len)} min`);
   }
+});
+
+
+test('search (1.14): any word order, plurals, hyphens, nicknames, Thai', () => {
+  const top = (q) => (searchExercises(q)[0] || {}).id;
+  const has = (q, id) => searchExercises(q).slice(0, 4).some((e) => e.id === id);
+  for (const [q, id] of [['barbell bench press', 'bench'], ['bench press barbell', 'bench'], ['flat bench', 'bench'], ['pull up', 'pullup'], ['pullups', 'pullup'], ['pull-up', 'pullup'],
+    ['chin up', 'chinup'], ['military press', 'ohp'], ['lunges', 'lunge'], ['RDL', 'rdl'], ['db row', 'dbrow'], ['kb swing', 'kbswing'], ['hex bar deadlift', 'tbdl'], ['trap bar deadlift', 'tbdl'],
+    ['skull crushers', 'skull'], ['leg curl', 'lycurl'], ['plank', 'plank'], ['farmers walk', 'farmer'], ['smith squat', 'smsquat'], ['gravitron', 'apullup'], ['ez bar curl', 'ezcurl'], ['  Bench   Press ', 'bench']])
+    assert.ok(has(q, id), `"${q}" finds ${id} (got ${searchExercises(q).slice(0, 4).map((e) => e.id)})`);
+  assert.equal(top('bench press'), 'bench', 'the plain name comes first');
+  assert.equal(searchExercises('zzzz qqq').length, 0, 'nonsense finds nothing');
+  assert.ok(searchExercises('abs').length >= 5 && searchExercises('chest').length >= 8, 'muscle names find their exercises');
+  assert.ok(searchExercises('', { eq: 'smith' }).length >= 5 && searchExercises('', { eq: 'kettlebell' }).length >= 4 && searchExercises('', { eq: 'trapbar' }).length === 2);
+  const th = (n) => ({ 'Bench press (barbell)': 'เบนช์เพรส (บาร์เบล)' }[n] || n);
+  assert.ok(searchExercises('เบนช์', { th }).some((e) => e.id === 'bench'), 'Thai search');
+  for (const id of Object.keys(AKA)) assert.ok(EX[id], `nickname list only names real exercises (${id})`);
+});
+
+test('library (1.14): the lifts people asked for are there', () => {
+  for (const id of ['bench', 'incbench', 'decbench', 'smbench', 'dbfly', 'arnold', 'tbar', 'apullup', 'adip', 'tbdl', 'kbswing', 'tgu', 'stepup', 'gbridge', 'plank', 'farmer', 'smsquat', 'smhipthrust'])
+    assert.ok(EX[id], id);
+  assert.ok(EXERCISES.length >= 100);
+  for (const q of ['smith', 'kettlebell', 'trapbar']) assert.ok(EQUIP.some((e) => e.id === q));
+  assert.ok(CUSTOM_EQUIP.includes('other'));
+});
+
+test('timed holds (1.14): seconds, records, no rank, no fake kilos', () => {
+  const plank = EX.plank;
+  assert.equal(ST.standards(plank, 'male', 80), null);
+  assert.equal(ST.setValue(plank, { w: 0, r: 60 }, 'male', 80).score, 0);
+  assert.ok(ST.setValue(plank, { w: 0, r: 90 }, 'male', 80).v > ST.setValue(plank, { w: 0, r: 60 }, 'male', 80).v);
+  const w1 = ST.cleanWorkout({ d: '2026-12-01', at: 1, ex: [{ x: 'plank', s: [{ w: 0, r: 75 }, { w: 0, r: 4000 }] }] });
+  assert.deepEqual(w1.ex[0].s, [{ w: 0, r: 75 }], 'holds keep up to 3600 s, drop silly values');
+  const w2 = { id: 'b', d: '2026-12-03', at: 2, ex: [{ x: 'plank', s: [{ w: 0, r: 90 }] }, { x: 'bench', s: [{ w: 60, r: 8 }] }] };
+  const tr = ST.trainStats([{ ...w1, id: 'a' }, w2], 'male', { bwOn: () => 80 });
+  assert.ok(tr.ex.plank && tr.ex.plank.set.r === 90, 'longest hold is the record');
+  assert.ok(tr.per.b.prs.includes('plank'), 'a longer hold is a new record');
+  assert.ok(!tr.mus.abs, 'a plank gives the abs no strength rank');
+  assert.ok(tr.mus.chest, 'other lifts still rank');
+  assert.equal(ST.volume(w2, 80), 480, 'seconds never count as kilos moved');
+  assert.equal(ST.looksWrong(plank, { w: 0, r: 700 }, 'male', 80), true, '700 s gets an "is it right?"');
+  const sug = ST.suggest(plank, { sets: [{ w: 0, r: 45 }, { w: 0, r: 60 }] }, 20, 60);
+  assert.equal(sug.why, 'hold'); assert.equal(sug.best, 60);
+  assert.ok(P.cleanPlan({ type: 'fb', days: 3, cycle: [{ slots: [{ x: 'plank', sets: 3, lo: 20, hi: 90 }] }], wd: [1] }).cycle[0].slots[0].hi === 90, 'plans keep hold targets above 50');
+});
+
+test('assisted machines (1.14): the weight typed is help, so less help scores higher', () => {
+  const a = EX.apullup;
+  const lots = ST.setValue(a, { w: 40, r: 8 }, 'male', 80).score, less = ST.setValue(a, { w: 20, r: 8 }, 'male', 80).score;
+  assert.ok(less > lots && lots > 0, `${less} > ${lots}`);
+  assert.ok(Math.abs(ST.setValue(a, { w: 0, r: 8 }, 'male', 80).score - ST.setValue(EX.pullup, { w: 0, r: 8 }, 'male', 80).score) < 1e-9, 'no help = a real pull-up');
+  const sug = ST.suggest(a, { sets: [{ w: 30, r: 12 }, { w: 30, r: 12 }, { w: 30, r: 12 }] }, 8, 12);
+  assert.ok(sug.why === 'up' && sug.w < 30, 'progress = less help');
+  assert.ok(ST.volume({ ex: [{ x: 'apullup', s: [{ w: 30, r: 10 }] }] }, 80) === 500, 'volume = body weight minus help');
+});
+
+test('own exercises (1.14): validated, stored by id, logged with records, never ranked', () => {
+  const id = newCustomId();
+  assert.ok(isCustomId(id) && knownEx(id) && !isCustomId('bench') && !isCustomId('c__proto__') && !isCustomId('cABCDEFGH'));
+  assert.equal(cleanCustom(id, { n: '   ', p: ['glutes'] }), null, 'a name is required');
+  assert.equal(cleanCustom('bench', { n: 'x' }), null, 'ids must look like own-exercise ids');
+  const c = cleanCustom(id, { n: '  Glute   drive  <b>machine</b> with a very long name that goes on and on', k: 'zzz', eq: 'rocket', p: ['glutes', 'nope', 'glutes', 'hams', 'quads', 'calves'], evil: 1 });
+  assert.equal(c.n.length, 40); assert.equal(c.k, 'w'); assert.equal(c.eq, 'other'); assert.deepEqual(c.p, ['glutes', 'hams', 'quads']); assert.ok(!('evil' in c));
+  // a workout can arrive before the exercise does: it is kept, with a stand-in name
+  const id2 = newCustomId();
+  const w = ST.cleanWorkout({ d: '2026-12-02', at: 5, ex: [{ x: id2, s: [{ w: 50, r: 10 }, { w: 55, r: 10 }] }, { x: 'cnope', s: [{ w: 1, r: 1 }] }] });
+  assert.equal(w.ex.length, 1, 'unknown ids that are not own exercises are still dropped');
+  assert.ok(exDef(id2).pending);
+  registerCustom({ [id2]: { n: 'Glute drive', k: 'w', eq: 'machine', p: ['glutes'] } });
+  assert.equal(exDef(id2).name, 'Glute drive'); assert.ok(!exDef(id2).pending);
+  const tr = ST.trainStats([{ ...w, id: 'x' }], 'female', { bwOn: () => 60 });
+  assert.ok(tr.ex[id2] && tr.ex[id2].set.w === 55, 'records work');
+  assert.ok(!tr.mus.glutes && tr.overall === null, 'own exercises never give a rank');
+  assert.equal(tr.n, 1, 'but the workout counts');
+  // reps-only and timed own exercises
+  const id3 = newCustomId(), id4 = newCustomId();
+  registerCustom({ [id3]: { n: 'Nordic curl', k: 'r', eq: 'bodyweight', p: ['hams'] }, [id4]: { n: 'L-sit', k: 't', eq: 'bodyweight', p: ['abs'] } });
+  assert.ok(exDef(id4).hold, 'timed own exercises log seconds');
+  assert.ok(ST.setValue(exDef(id3), { w: 0, r: 6 }, 'male', 80).v > ST.setValue(exDef(id3), { w: 0, r: 5 }, 'male', 80).v);
+  assert.equal(ST.volume({ ex: [{ x: id3, s: [{ w: 0, r: 6 }] }, { x: id4, s: [{ w: 0, r: 30 }] }] }, 80), 0);
+  // the list hides removed ones, history still has their name
+  const map = { [id3]: { n: 'Nordic curl', k: 'r', eq: 'bodyweight', p: ['hams'] }, [id4]: { n: 'L-sit', k: 't', eq: 'bodyweight', p: ['abs'], del: 1 } };
+  assert.deepEqual(customsOf(map).map((x) => x.id), [id3]);
+  assert.equal(customsOf(map, { all: true }).length, 2);
+  assert.ok(searchExercises('nordic', { extra: customsOf(map) }).some((e) => e.id === id3), 'own exercises are searchable');
+  assert.ok(P.cleanPlan({ type: 'fb', days: 3, cycle: [{ slots: [{ x: id3, sets: 3, lo: 5, hi: 8 }] }], wd: [1] }).cycle[0].slots[0].x === id3, 'plans can hold own exercises');
 });
