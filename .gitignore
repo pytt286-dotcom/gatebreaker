@@ -8,3 +8,4 @@ _preview/
 _docs/
 tests/_*.mjs
 tools/.art-src/
+tests/_*.mjs

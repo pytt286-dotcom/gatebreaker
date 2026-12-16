@@ -3,6 +3,7 @@
 // ============================================================================
 import * as C from './calc.js';
 import { trainStats } from './strength.js';
+import { cardioKcal } from './cardio.js';
 
 export const S = {
   store: null,
@@ -53,23 +54,43 @@ export function derive(ch, today = S.today) {
   }
   const items = ch.items || [];
   const weight = C.weightOn(p, items, today);
-  const ep = C.energyPlan(p, plan, weight, today);
+  // 1.15: epBase = the plan's normal day (forecasts, profile); ep = today, including cardio if the coach lets it count
+  const epBase = C.energyPlan(p, plan, weight, today);
   const tRec = days[today] || { k: 0, p: 0, n: 0 };
+  // the coach's roster has no workout logs: there, today's stored limit already carries the cardio
+  const bonus = ch.workouts ? cardioBonus(ch, today) : cardioShare(plan) && tRec.t > epBase.target ? tRec.t - epBase.target : 0;
+  const ep = C.withCardio(epBase, bonus, plan);
   const bud = C.budget(tRec.k, ep.target);
   const tr = trainOf(ch, p, items, today);
   // the coach's roster has no workout logs loaded: it uses the small summary the client's app keeps on status/client (1.11)
   const wkc = ch.wk || (ch.status && ch.status.client && ch.status.client.wk);
   const nn = (v) => { const x = Number(v); return Number.isFinite(x) && x > 0 ? x : 0; };
   const wk = tr || (wkc ? { xp: nn(wkc.xp), n: nn(wkc.n), prs: nn(wkc.prs), bestStreak: nn(wkc.best), top: Number.isFinite(wkc.top) ? Math.min(7, Math.max(0, wkc.top)) : null } : null);
-  const j = C.journey(p, plan, days, items, today, ep, wk);
-  const pr = C.projections(p, plan, days, ep, today);
+  const j = C.journey(p, plan, days, items, today, epBase, wk);
+  const pr = C.projections(p, plan, days, epBase, today);
   const anchor = C.isValidKey(plan.anchor) ? plan.anchor : (p.startDate || today);
   const checkins = (plan.metrics || []).filter((m) => m.freq && m.freq !== 'off')
     .map((m) => ({ m, ...C.checkinStatus(m, anchor, today, items) }));
   const due = checkins.filter((c) => c.status === 'due' || c.status === 'overdue');
-  return { p, plan, days, items, weight, ep, today: tRec, bud, j, pr, checkins, due, anchor, tr };
+  return { p, plan, days, items, weight, ep, epBase, today: tRec, bud, j, pr, checkins, due, anchor, tr };
 }
 
+/** Share of cardio calories the coach lets this client eat back: 0 (default), 0.5 or 1. */
+export const cardioShare = (plan) => { const v = Number(plan && plan.cardioEat); return v === 0.5 || v === 1 ? v : 0; };
+/** Calories a day's cardio adds to the limit (0 unless the coach switched it on). */
+export function cardioBonus(ch, date) {
+  const share = cardioShare(ch && ch.plan); if (!share || !ch.profile) return 0;
+  let k = 0;
+  for (const w of ch.workouts || []) if (w && w.d === date && Array.isArray(w.c)) { const bw = C.weightOn(ch.profile, ch.items || [], date) || w.bw; for (const c of w.c) k += cardioKcal(c, bw); }
+  return Math.round(k * share);
+}
+/** {t, e} = the limit and daily burn to store with a day's food. Today carries the current ones; past days keep theirs. */
+export function dayLimit(ch, d, date) {
+  const rec = (ch.summary || {})[date];
+  if (date === S.today) return { t: d.ep.target, e: d.ep.tdee };
+  const b = cardioBonus(ch, date);
+  return { t: (rec && rec.t) || d.epBase.target + b, e: (rec && rec.e) || d.epBase.tdee + b };
+}
 /** Training stats (strength.js), worked out once per change of the logs, weigh-ins, sex or day. */
 export function trainOf(ch, p = ch.profile, items = ch.items || [], today = S.today) {
   if (!ch || !ch.loaded || !ch.loaded.workouts || !p) return null;

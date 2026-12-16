@@ -11,7 +11,7 @@ const CACHE = 'pt-system-v1';
 const EXT = 'pt-ext-v1'; // pinned third-party files (Firebase SDK); kept across deploys
 const SHELL = [
   'index.html', 'styles.css', 'manifest.webmanifest',
-  'js/app.js', 'js/calc.js', 'js/chartmath.js', 'js/coach.js', 'js/config.js', 'js/data.js', 'js/foods.js', 'js/guide.js', 'js/looks.js',
+  'js/app.js', 'js/calc.js', 'js/cardio.js', 'js/chartmath.js', 'js/coach.js', 'js/config.js', 'js/data.js', 'js/foods.js', 'js/guide.js', 'js/looks.js', 'js/myths.js',
   'js/state.js', 'js/theme.js', 'js/theme-boot.js', 'js/ui.js', 'js/views.js', 'js/store/demo.js', 'js/store/firebase.js',
   'js/i18n.js', 'js/foods-th.js', 'js/lang/th.js', 'js/lang/th-guide.js', 'js/lang/th-train.js', // 1.10: English / Thai (+ 1.11 training)
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/badge-96.png',

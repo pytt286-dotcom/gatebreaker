@@ -4,7 +4,7 @@
 import * as C from './calc.js';
 import { CONFIG } from './config.js';
 import { S, setRenderer, rerender, derive } from './state.js';
-import { I, esc, toast, sheet, systemAlert, rankBadge, fmtN, $, $$, closeAllSheets, anySheetOpen , setEmblem } from './ui.js';
+import { I, esc, toast, sheet, systemAlert, rankBadge, fmtN, $, $$, closeAllSheets, anySheetOpen , setEmblem, confirmBox } from './ui.js';
 import * as D from './data.js';
 import * as V from './views.js';
 import * as K from './coach.js';
@@ -12,6 +12,7 @@ import * as T from './train.js';
 import { avatar, avatarSheet } from './avatar.js';
 import { applyTheme, themeFor, coachTheme, currentTheme } from './theme.js';
 import { guideView, goalOf } from './guide.js';
+import { cleanGuesses, mythById } from './myths.js';
 import * as L from './looks.js';
 import { t, tn, lang, loadLang } from './i18n.js';
 
@@ -234,7 +235,7 @@ function clientScreen() {
   const d = ch.loaded.summary && ch.loaded.plan && ch.loaded.progress && ch.loaded.workouts ? derive(ch) : null;
   let top, body;
   const coachT = (S.coachCard && S.coachCard.name) || t('Coach');
-  const titles = { food: t('Food log'), train: t('Train'), progress: t('Progress'), chat: coachT, notes: coachT, rank: t('Hunter rank'), me: t('Profile'), guide: t('Food guide'), look: t('Appearance') };
+  const titles = { food: t('Food log'), train: t('Train'), progress: t('Progress'), chat: coachT, notes: coachT, rank: t('Hunter rank'), me: t('Profile'), guide: S.route.parts[1] === 'myths' ? t('Myth buster') : t('Guide'), look: t('Appearance') };
   if (r === 'home') {
     top = `<header class="topbar">${d ? `<button data-act="go-rank" aria-label="${esc(t('Open rank'))}" class="hbadge">${ch.profile.av ? `${avatar(ch.uid, ch.profile.name, ch.profile.av, 44)}<span class="hb-rk">${rankBadge(d.j.rank.id, 'xs')}</span>` : rankBadge(d.j.rank.id)}</button>` : ''}
       <div style="flex:1;display:grid;gap:4px"><h1 style="font-size:19px" class="h-name">${V.nameHtml(ch.profile.name)}</h1>
@@ -242,12 +243,12 @@ function clientScreen() {
     body = V.clientHome();
   } else {
     const left = r === 'rank' ? backBtn(S.ui.rankFrom, 'me') : r === 'look' ? backBtn(S.ui.lookFrom, 'me') : r === 'guide' ? guideBack('food') : '';
-    const book = r === 'food' ? `<a class="txtbtn gpill" href="#guide" aria-label="${esc(t('Food guide: what to eat'))}">${I.book}${esc(t('Guide'))}</a>` : '';
+    const book = r === 'food' ? `<a class="txtbtn gpill" href="#guide" aria-label="${esc(t('Guide: food, insulin and myths'))}">${I.book}${esc(t('Guide'))}</a>` : '';
     // Chat and Notes share the Coach tab; the switch sits in the header so it's always in reach (chat opens scrolled to the bottom)
     const cav = (r === 'chat' || r === 'notes') && S.coachCard && S.coachCard.av ? avatar('coach', S.coachCard.name, S.coachCard.av, 34) : ''; // 1.11 coach's picture
     if (r !== 'workout') top = V.topbar({ title: titles[r] || '', left: left || cav, right: r === 'chat' || r === 'notes' ? V.coachSubnav(r) : book });
     if (r === 'workout') top = T.workoutTop(ch);
-    body = r === 'train' ? T.trainView(ch) : r === 'workout' ? T.workoutView(ch) : r === 'look' ? V.lookView() : r === 'guide' ? guideView(S.route.parts[1], S.ui.guideQ, { mine: goalOf(ch.profile), goal: S.ui.guideGoal, read: guideRead(S.route.parts[1]) }) : r === 'food' ? V.foodView(ch) : r === 'progress' ? V.progressView(ch) : r === 'chat' ? V.chatView(ch) : r === 'notes' ? V.notesView(ch) : r === 'rank' ? V.rankView(ch) : r === 'me' ? V.meView(ch) : '';
+    body = r === 'train' ? T.trainView(ch) : r === 'workout' ? T.workoutView(ch) : r === 'look' ? V.lookView() : r === 'guide' ? guideView(S.route.parts[1], S.ui.guideQ, { mine: goalOf(ch.profile), goal: S.ui.guideGoal, read: guideRead(S.route.parts[1]), ...mythState() }) : r === 'food' ? V.foodView(ch) : r === 'progress' ? V.progressView(ch) : r === 'chat' ? V.chatView(ch) : r === 'notes' ? V.notesView(ch) : r === 'rank' ? V.rankView(ch) : r === 'me' ? V.meView(ch) : '';
   }
   const comp = r === 'chat' ? V.composer(ch) : '';
   if (comp) document.body.classList.add('has-composer');
@@ -316,7 +317,7 @@ function coachScreen() {
     return `${V.demoBar()}<div class="shell">${K.clientHeader(ch)}${K.clientTabs(ch.uid, tab, ch)}<main class="view" id="view">${K.clientTabView(ch, tab)}</main></div>${comp}${K.coachNav('clients')}`;
   }
   if (r === 'look') return `${V.demoBar()}<div class="shell">${V.topbar({ title: t('Appearance'), sub: esc(t('Every look is open to you')), left: backBtn(S.ui.lookFrom, 'settings') })}<main class="view" id="view">${V.lookView()}</main></div>${K.coachNav('settings')}`;
-  if (r === 'guide') return `${V.demoBar()}<div class="shell">${V.topbar({ title: t('Food guide'), sub: esc(t('What your clients see')), left: guideBack('settings') })}<main class="view" id="view">${guideView(S.route.parts[1], S.ui.guideQ, { goal: S.ui.guideGoal, read: guideRead(S.route.parts[1]) })}</main></div>${K.coachNav('settings')}`;
+  if (r === 'guide') return `${V.demoBar()}<div class="shell">${V.topbar({ title: t('Guide'), sub: esc(t('What your clients see')), left: guideBack('settings') })}<main class="view" id="view">${guideView(S.route.parts[1], S.ui.guideQ, { goal: S.ui.guideGoal, read: guideRead(S.route.parts[1]), ...mythState() })}</main></div>${K.coachNav('settings')}`;
   const body = r === 'inbox' ? K.inboxView() : r === 'settings' ? K.settingsView() : K.rosterView();
   const title = { clients: t('Clients'), inbox: t('Inbox'), settings: t('Settings') }[r];
   const sub = r === 'clients' && S.coachCard ? esc(S.coachCard.name) + (S.coachCard.gym ? ' · ' + esc(S.coachCard.gym) : '') : '';
@@ -470,6 +471,12 @@ function guideRead(cur) {
   if (/^[a-z]{2,10}$/.test(id) && !r.includes(id)) { r.push(id); try { localStorage.setItem('pt-guide-read', JSON.stringify(r.slice(0, 30))); } catch (e) { /* ignore */ } }
   return r.filter((x) => x !== id || true);
 }
+// 1.15 Myth buster: guesses stay on this device
+function mythState() { let g = {}; try { g = cleanGuesses(JSON.parse(localStorage.getItem('pt-myths') || '{}')); } catch (e) { /* damaged or private mode */ } return { guesses: S.ui.myths || (S.ui.myths = g), mythCat: S.ui.mythCat || '', today: S.today }; }
+const saveMyths = () => { try { localStorage.setItem('pt-myths', JSON.stringify(S.ui.myths)); } catch (e) { /* ignore */ } };
+ACTIONS['myth-guess'] = (el) => { if (!mythById(el.dataset.id)) return; mythState(); S.ui.myths = { ...S.ui.myths, [el.dataset.id]: el.dataset.v === 't' ? 't' : 'm' }; saveMyths(); rerender(); };
+ACTIONS['myth-cat'] = (el) => { S.ui.mythCat = el.dataset.v; rerender(); };
+ACTIONS['myth-reset'] = async () => { if (!(await confirmBox(t('Clear your guesses and start again?'), { ok: t('Start again') }))) return; S.ui.myths = {}; saveMyths(); rerender(); window.scrollTo(0, 0); };
 ACTIONS['guide-goal'] = (el) => { S.ui.guideGoal = el.dataset.g; rerender(); };
 function installGuide() {
   sheet({
@@ -484,6 +491,8 @@ function installGuide() {
 // events (one delegated listener)
 // ---------------------------------------------------------------------------
 document.addEventListener('click', (e) => {
+  const tab = e.target.closest && e.target.closest('.nav a[href="#train"], .tabs a'); // 1.15: the Train tab always opens on today's workout
+  if (tab && S.ui.trainTab && S.ui.trainTab !== 'workout') { S.ui.trainTab = 'workout'; if (location.hash === tab.getAttribute('href')) rerender(); }
   if (e.target.closest && e.target.closest('a[target=_blank]')) return; // links in chat open normally
   const el = e.target.closest('[data-act]');
   if (!el || !document.getElementById('app').contains(el)) return;

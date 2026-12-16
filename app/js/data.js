@@ -8,7 +8,8 @@
 import * as C from './calc.js';
 import { cleanWorkout } from './strength.js';
 import { registerCustom } from './exercises.js';
-import { S, rerender, mergeYears, derive } from './state.js';
+import { simplifyPlan } from './programs.js';
+import { S, rerender, mergeYears, derive, dayLimit, cardioBonus } from './state.js';
 import { toast } from './ui.js';
 import { CONFIG } from './config.js';
 import { t, N_ } from './i18n.js';
@@ -55,7 +56,7 @@ export function openChannel(uid, role) {
   on(s.watchDoc(`${base}/meta/push`, (d) => { ch.push = d || {}; rerender(); }, () => { ch.push = {}; }));
   if (role === 'coach') on(s.watchDoc(`coachNotes/${uid}`, (d) => { ch.coachNote = d || { body: '' }; rerender(); }));
   // 1.11 training: plan + settings, then one workout-log doc per year
-  on(s.watchDoc(`${base}/meta/train`, (d) => { ch.train = d || {}; registerCustom(ch.train.custom); ch._tr = null; ch.loaded.train = true; watchWorkoutYears(ch); rerender(); }, () => { if (ch.train === undefined) ch.train = {}; ch.loaded.train = true; ch.wkErr = true; watchWorkoutYears(ch); rerender(); })); // an error (e.g. while signing out) never wipes what is on screen
+  on(s.watchDoc(`${base}/meta/train`, (d) => { ch.train = d || {}; tidyPlan(ch); registerCustom(ch.train.custom); ch._tr = null; ch.loaded.train = true; watchWorkoutYears(ch); rerender(); }, () => { if (ch.train === undefined) ch.train = {}; ch.loaded.train = true; ch.wkErr = true; watchWorkoutYears(ch); rerender(); })); // an error (e.g. while signing out) never wipes what is on screen
   watchMessages(ch);
   watchDay(ch, S.today);
   const timer = setTimeout(() => { if (!ch.loaded.profile) { ch.slow = true; rerender(); } }, 10000);
@@ -86,6 +87,16 @@ function watchMessages(ch) {
     rerender();
   });
 }
+/** 1.15: an old, untouched plan with A and B days becomes one of each day. Shown straight away, saved once. */
+function tidyPlan(ch) {
+  const old = ch.train.plan, plan = simplifyPlan(old);
+  if (!old || plan === old) return;
+  ch.train = { ...ch.train, plan };
+  if (ch.planTidied) return;
+  ch.planTidied = true;
+  const write = () => { if (S.ch === ch) Promise.resolve(st().update(`${ch.base}/meta/train`, { plan })).catch((e) => console.warn('plan not tidied yet', e && e.code)); };
+  setTimeout(write, 0);
+}
 // ---------------------------------------------------------------------------
 // Training (1.11). meta/train = {plan, unit ('kg'|'lb'), years:{2026:true}, by, at};
 // meta/wk{YYYY} = {items:{id: workout}}. Lives under meta/ so the existing security
@@ -109,6 +120,7 @@ export function saveWorkout(ch, w, { advance = false } = {}) {
   const s = st(); const id = w.id || newId(); const year = w.d.slice(0, 4);
   const rec = { ...w }; delete rec.id;
   const old = (ch.workouts || []).find((x) => x.id === id);
+  const bonusWas = bonusMap(ch, [rec.d, old && old.d]);
   const ops = [];
   if (old && old.d.slice(0, 4) !== year) ops.push({ op: 'update', path: `${ch.base}/meta/wk${old.d.slice(0, 4)}`, data: { [`items.${id}`]: s.DEL } });
   ops.push(old && old.d.slice(0, 4) === year ? { op: 'update', path: `${ch.base}/meta/wk${year}`, data: { [`items.${id}`]: rec } } : { op: 'merge', path: `${ch.base}/meta/wk${year}`, data: { items: { [id]: rec } } });
@@ -121,14 +133,33 @@ export function saveWorkout(ch, w, { advance = false } = {}) {
   if (old && old.d.slice(0, 4) !== year && ch.wkDocs[old.d.slice(0, 4)]) delete ch.wkDocs[old.d.slice(0, 4)][id];
   ch.workouts = Object.values(ch.wkDocs).flatMap((m) => Object.entries(m).map(([i, x]) => ({ ...x, id: i })));
   if (tr.plan && ch.train.plan) ch.train = { ...ch.train, plan: { ...ch.train.plan, next: tr.plan.next } };
-  ch._tr = null; rerender();
+  const days = [...new Set([rec.d, old && old.d].filter(Boolean))];
+  ch._tr = null;
+  ops.push(...limitOps(ch, days, bonusWas));
+  rerender();
   return s.batch(ops).then(() => id);
 }
+/** 1.15 "cardio adds to the limit" (coach's choice per client): the cardio calories of these days, before a change. */
+const bonusMap = (ch, days) => Object.fromEntries(days.filter(Boolean).map((d) => [d, cardioBonus(ch, d)]));
+/** Days with food already logged keep the limit they were logged against, plus or minus the cardio that changed. */
+function limitOps(ch, days, was) {
+  const ops = [];
+  for (const d of days) {
+    const diff = cardioBonus(ch, d) - (was[d] || 0), rec = (ch.summary || {})[d];
+    if (!diff || !rec || !rec.n || !rec.t) continue;
+    const next = { t: rec.t + diff, e: (rec.e || 0) + diff };
+    ch.summary = { ...ch.summary, [d]: { ...rec, ...next } };
+    ops.push({ op: 'merge', path: `${ch.base}/summary/${d.slice(0, 4)}`, data: { days: { [d]: next } } });
+  }
+  return ops;
+}
 export function deleteWorkout(ch, w) {
-  const year = w.d.slice(0, 4);
+  const year = w.d.slice(0, 4), bonusWas = bonusMap(ch, [w.d]);
   if (ch.wkDocs[year]) { const m = { ...ch.wkDocs[year] }; delete m[w.id]; ch.wkDocs[year] = m; }
-  ch.workouts = (ch.workouts || []).filter((x) => x.id !== w.id); ch._tr = null; rerender();
-  return fire(st().update(`${ch.base}/meta/wk${year}`, { [`items.${w.id}`]: st().DEL }), t('Workout deleted'));
+  ch.workouts = (ch.workouts || []).filter((x) => x.id !== w.id); ch._tr = null;
+  const ops = limitOps(ch, [w.d], bonusWas);
+  rerender();
+  return fire(st().batch([{ op: 'update', path: `${ch.base}/meta/wk${year}`, data: { [`items.${w.id}`]: st().DEL } }, ...ops]), t('Workout deleted'));
 }
 /** Plan, unit or other training settings. A whole new plan replaces the old one (set, not merge, for plan.cycle). */
 export function saveTrain(ch, patch, { replacePlan = false } = {}) {
@@ -156,7 +187,7 @@ export function syncWkStatus(ch, tr) {
   const last = tr.list.length ? tr.list[tr.list.length - 1].d : null;
   const wk = { xp: tr.xp, n: tr.n, prs: tr.prs, best: tr.bestStreak, top: tr.top === null ? null : Math.round(tr.top * 100) / 100, ov: tr.overall === null ? null : Math.round(tr.overall * 100) / 100, last };
   const cur = (ch.status.client || {}).wk || {};
-  if (!tr.n && !cur.n) return; // nothing to report yet (also: no write while a new profile is still being accepted)
+  if (!tr.list.length && !cur.n && !cur.last) return; // nothing to report yet (also: no write while a new profile is still being accepted)
   if (ch.profilePending) return;
   if (['xp', 'n', 'prs', 'best', 'top', 'ov', 'last'].every((k) => (cur[k] ?? null) === (wk[k] ?? null))) return;
   fire(st().merge(`${ch.base}/status/client`, { wk }));
@@ -235,7 +266,7 @@ function healSummary(ch, date) {
   const today = date === S.today;
   const same = (k) => (cur[k] || 0) === (t[k] || 0);
   if (cur && cur.k === t.k && cur.n === t.n && cur.p === t.p && ['c', 'f', 'fb', 'w', 'sg', 'na', 'po', 'sf', 'cl'].every(same) && (!today || (cur.t === d.ep.target && cur.e === d.ep.tdee))) return;
-  const rec = { ...t, t: (!today && cur && cur.t) || d.ep.target, e: (!today && cur && cur.e) || d.ep.tdee };
+  const rec = { ...t, ...dayLimit(ch, d, date) };
   fire(st().merge(`${ch.base}/summary/${date.slice(0, 4)}`, { days: { [date]: rec } }));
 }
 
@@ -311,12 +342,10 @@ export async function saveFood(ch, date, id, entry, { photo, removePhoto } = {})
   entries[id] = e;
   const after = C.dayTotals(entries);
   const d = derive(ch);
-  const prevRec = (ch.summary || {})[date];
   // edit = replace that one entry (update on a field path replaces it); new = merge into the day
   ops.push(old ? { op: 'update', path: `${ch.base}/days/${date}`, data: { [`entries.${id}`]: e } }
     : { op: 'merge', path: `${ch.base}/days/${date}`, data: { entries: { [id]: e } } });
-  const today = date === S.today; // today's record always carries the current limit; past days keep theirs
-  ops.push({ op: 'merge', path: `${ch.base}/summary/${date.slice(0, 4)}`, data: { days: { [date]: { ...after, t: (!today && prevRec && prevRec.t) || d.ep.target, e: (!today && prevRec && prevRec.e) || d.ep.tdee } } } });
+  ops.push({ op: 'merge', path: `${ch.base}/summary/${date.slice(0, 4)}`, data: { days: { [date]: { ...after, ...dayLimit(ch, d, date) } } } });
   // remember the food for quick re-logging
   if (entry.name && !entry.est) {
     const key = hash(entry.name);
@@ -352,11 +381,9 @@ export async function saveFoods(ch, date, list) {
   list.forEach((e, i) => { const id = newId(); add[id] = { ...e, at: Date.now() + i, by: ch.role }; entries[id] = add[id]; });
   const after = C.dayTotals(entries);
   const d = derive(ch);
-  const prevRec = (ch.summary || {})[date];
-  const today = date === S.today;
   const ops = [
     { op: 'merge', path: `${ch.base}/days/${date}`, data: { entries: add } },
-    { op: 'merge', path: `${ch.base}/summary/${date.slice(0, 4)}`, data: { days: { [date]: { ...after, t: (!today && prevRec && prevRec.t) || d.ep.target, e: (!today && prevRec && prevRec.e) || d.ep.tdee } } } },
+    { op: 'merge', path: `${ch.base}/summary/${date.slice(0, 4)}`, data: { days: { [date]: { ...after, ...dayLimit(ch, d, date) } } } },
   ];
   if (ch.role === 'client') ops.push({ op: 'merge', path: `${ch.base}/status/client`, data: { lastLog: Date.now(), lastActive: Date.now() } });
   ch.dayDocs[date] = entries; rerender();

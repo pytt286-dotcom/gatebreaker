@@ -47,6 +47,7 @@ export const I = {
   search: P('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'),
   down: P('<path d="M6 9l6 6 6-6"/>', 'stroke-width="2.4"'),
   expand: P('<path d="M4 10V4h6M20 14v6h-6M4 4l6 6M20 20l-6-6"/>'),
+  run: P('<circle cx="14.5" cy="4.5" r="1.9"/><path d="M6 9.5l4-2.5 4 2-2.5 5 3.5 2.5-1 5"/><path d="M11 14.5l-2 3.5H5"/><path d="M14 9l2 2.5h3"/>', 'stroke-width="2"'),
   // 1.11 training
   dumbbell: P('<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>', 'stroke-width="2.2"'),
   timer: P('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>'),
@@ -96,12 +97,16 @@ export function toast(msg, bad = false) {
 
 // ---------- sheets / dialogs ----------
 const openSheets = [];
-export function sheet({ title, html, onMount, center = false, onClose }) {
+/**
+ * 1.15: the title row with × never scrolls away, and whatever is in `<div class="sfoot">` (Save, Add…) stays
+ * at the bottom edge while the rest scrolls. Put .sfoot next to the .stack, not inside it (a sticky item can't
+ * leave its own grid row). guard = async () => true when it is fine to close (asks about unsaved changes).
+ */
+export function sheet({ title, html, onMount, center = false, onClose, guard = null }) {
   const ov = document.createElement('div');
   ov.className = 'ov' + (center ? ' center' : '');
   ov.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title || t('Dialog'))}">
-    ${center ? '' : '<div class="grab"></div>'}
-    <div class="hd"><h2>${esc(title || '')}</h2><button class="iconbtn" data-x aria-label="${esc(t('Close'))}">${I.x}</button></div>
+    <div class="hd">${center ? '' : '<i class="grab" aria-hidden="true"></i>'}<h2>${esc(title || '')}</h2><button class="iconbtn" data-x aria-label="${esc(t('Close'))}">${I.x}</button></div>
     <div class="sb">${html}</div></div>`;
   $('#layer').appendChild(ov);
   document.body.style.overflow = 'hidden';
@@ -115,21 +120,36 @@ export function sheet({ title, html, onMount, center = false, onClose }) {
       if (onClose) onClose();
     },
   };
+  let asking = false;
+  api.ask = async () => { // ×, Esc, a tap outside or a swipe down
+    if (closed || asking) return;
+    if (guard) { asking = true; const ok = await guard(); asking = false; if (!ok) return; }
+    api.close();
+  };
   openSheets.push(api);
-  ov.addEventListener('click', (e) => { if (e.target === ov || e.target.closest('[data-x]')) api.close(); });
+  ov.addEventListener('click', (e) => { if (e.target === ov || e.target.closest('.hd [data-x]')) api.ask(); });
+  if (!center) swipeClose(ov, api);
   if (onMount) onMount(api.el, api);
   return api;
 }
+/** Pull the title row down to close, like any phone sheet. Only the title row listens, so lists still scroll. */
+function swipeClose(ov, api) {
+  const hd = ov.querySelector('.hd'), sh = ov.querySelector('.sheet'); let y0 = null, dy = 0;
+  const end = () => { if (y0 === null) return; y0 = null; sh.style.transition = 'transform .18s'; sh.style.transform = ''; if (dy > 90) api.ask(); dy = 0; };
+  hd.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; y0 = e.clientY; dy = 0; sh.style.transition = 'none'; try { hd.setPointerCapture(e.pointerId); } catch (err) { /* fine without */ } });
+  hd.addEventListener('pointermove', (e) => { if (y0 === null) return; dy = Math.max(0, e.clientY - y0); sh.style.transform = dy ? `translateY(${dy}px)` : ''; });
+  hd.addEventListener('pointerup', end); hd.addEventListener('pointercancel', end);
+}
 export const closeAllSheets = () => { while (openSheets.length) openSheets[openSheets.length - 1].close(); };
 export const anySheetOpen = () => openSheets.length > 0;
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openSheets.length) openSheets[openSheets.length - 1].close(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openSheets.length) openSheets[openSheets.length - 1].ask(); });
 
-export function confirmBox(text, { ok = t('OK'), danger = false, title = t('Confirm') } = {}) {
+export function confirmBox(text, { ok = t('OK'), no = t('Cancel'), danger = false, title = t('Confirm') } = {}) {
   return new Promise((res) => {
     let v = false;
     const s = sheet({
       title, center: true,
-      html: `<p style="margin:0 0 16px">${esc(text)}</p><div class="grid2"><button class="btn ghost" data-no>${esc(t('Cancel'))}</button><button class="btn ${danger ? 'danger' : 'primary'}" data-ok>${esc(ok)}</button></div>`,
+      html: `<p style="margin:0 0 16px">${esc(text)}</p><div class="grid2"><button class="btn ghost" data-no>${esc(no)}</button><button class="btn ${danger ? 'danger' : 'primary'}" data-ok>${esc(ok)}</button></div>`,
       onMount: (el, api) => {
         el.querySelector('[data-no]').onclick = () => api.close();
         el.querySelector('[data-ok]').onclick = () => { v = true; api.close(); };
@@ -416,7 +436,7 @@ export function barChart(el, days, { statusText = {} } = {}) {
     days.forEach((d, i) => {
       const x = L + i * bw, w = Math.max(1, bw * (n > 40 ? 0.8 : 0.66));
       const h = Math.max(d.v ? 2 : 0, (H - T - B) * (d.v || 0) / top);
-      if (!d.v && d.st === 'none') g += `<rect x="${(x + (bw - w) / 2).toFixed(1)}" y="${(H - B - 3).toFixed(1)}" width="${w.toFixed(1)}" height="3" rx="1" fill="${cssVar('--mute') || '#5e7398'}"/>`; // nothing logged
+      if (!d.v && d.st === 'none') g += `<rect x="${(x + (bw - w) / 2).toFixed(1)}" y="${(H - B - 3).toFixed(1)}" width="${w.toFixed(1)}" height="3" rx="1" fill="${cssVar('--mute') || '#7b90b4'}"/>`; // nothing logged
       else g += `<rect x="${(x + (bw - w) / 2).toFixed(1)}" y="${(H - B - h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(3, w / 3)}" fill="${colors[d.st] || colors.none}"/>`;
     });
     // limit line (steps if the limit changed)

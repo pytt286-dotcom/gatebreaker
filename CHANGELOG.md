@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.15.0 — 2026-12-16
+Pytt's list: calmer muscle colours, More nutrients that invites a tap, easier day switching, no giant plus, simpler plans, cardio, an obvious Discard, insulin + myth buster in the guide, X and Save always visible, a tidier Train page, and a UX/UI/colour check of the whole app.
+- **Train has four tabs: Workout · Ranks · History · Plan.** Workout shows only today: strength rank + body map, today's workout, this week. Muscle ranks, history + records, and plan + settings each have their own tab. Train in the menu always opens on Workout.
+- **Body map:** rank colours are now tinted fills with a clear outline, not solid bright colours.
+- **Day buttons** on the Today card: tap Push, Pull or Legs to switch. "Pick another day" is gone.
+- **Simple plans:** one of each day (Push, Pull, Legs · Upper, Lower · Full body). Nobody needs A and B versions to progress. One switch in Plan brings two versions back. Old A/B plans are simplified once by themselves; plans edited by the client or the coach are left alone; history keeps its old names.
+- **Plan editor:** one day at a time; add (ready-made, cardio or empty), copy, move and remove days. Up to 8 days.
+- **Cardio:** 18 activities with minutes, distance and effort. On its own, inside a workout, or as a plan day. Calories are a careful estimate on top of resting (2024 Compendium of Physical Activities), with a weekly meter against the WHO's 150 active minutes. XP +20 for 10 minutes in a day, +40 for 20. Impossible speeds are questioned.
+- **Cardio calories per client:** the coach chooses No (default), Half or All for "Add cardio calories to their daily limit?". Forecasts keep using the normal day.
+- **Discard this workout** is a red button of its own and always asks.
+- **Every sheet:** the title and X stay at the top, Save stays at the bottom. The plan editor asks before unsaved changes are lost.
+- **More nutrients:** five rings with percentages, a status in words, and "See details" with what each one does and today's biggest source.
+- **Guide** (was Food guide): an Insulin page, and a Myth buster with 26 common claims to guess, each with the answer, what to do and the study behind it.
+- **Audit:** small grey text was too dim in all 12 themes (about 3:1) and is now at least 4.5:1; button and own-message text too (both guarded by tests). Bigger touch areas for chips and small links. New looks show a quiet dot instead of a red number. Long food names wrap. Checked at 320, 360 and 390 px in English and Thai.
+- **Fixed:** icons in text buttons had no size, which made the giant plus sign.
+- No security-rule change.
+- Tests: 69 unit, 121 rules, 375 demo UI, 237 training UI, 73 real-backend.
+
 ## 1.14.0 — 2026-12-14
 Pytt: "add more exercises — you forgot core lifts like the barbell bench press 😂". Bench press (barbell) was in the library; the **search** couldn't find it when typed as "barbell bench press". That was the real bug.
 - **Search fixed.** Every word must match, in any order; hyphens, brackets and plurals don't matter ("pullups", "pull up" and "pull-up" all work); gym nicknames and short forms work (military press, flat bench, RDL, BSS, DB/BB/KB, hex bar, gravitron, skull crushers, farmers walk…); muscle names find their exercises ("abs", "chest"); Thai still works.

@@ -12,6 +12,9 @@ import { BODY } from '../app/js/bodymap.js';
 import { MICRO, MICROS } from '../app/js/foods-micro.js';
 import { FOODS, searchFoods } from '../app/js/foods.js';
 import * as C from '../app/js/calc.js';
+import * as CA from '../app/js/cardio.js';
+import { MYTHS, MYTH_CATS, dailyMyth, cleanGuesses, guessedRight } from '../app/js/myths.js';
+import { searchGuide } from '../app/js/guide.js';
 
 const APP = join(dirname(fileURLToPath(import.meta.url)), '../app');
 const gids = GROUPS.map((g) => g.id);
@@ -230,7 +233,7 @@ test('pictures (1.13): no plan or rank pictures anywhere; every tier keeps its b
     assert.ok(existsSync(join(APP, f)) && statSync(join(APP, f)).size < 40000, f);
     assert.ok(sw.includes(`'${f}'`), `${f} in SHELL`);
   }
-  for (const f of ['js/exercises.js', 'js/strength.js', 'js/programs.js', 'js/bodymap.js', 'js/train.js', 'js/avatar.js', 'js/foods-micro.js', 'js/lang/th-train.js']) assert.ok(sw.includes(`'${f}'`), f + ' in SHELL');
+  for (const f of ['js/exercises.js', 'js/strength.js', 'js/programs.js', 'js/bodymap.js', 'js/train.js', 'js/avatar.js', 'js/foods-micro.js', 'js/lang/th-train.js', 'js/cardio.js', 'js/myths.js']) assert.ok(sw.includes(`'${f}'`), f + ' in SHELL');
 });
 
 test('tier colours are clearly different from each other', () => {
@@ -350,4 +353,95 @@ test('own exercises (1.14): validated, stored by id, logged with records, never 
   assert.equal(customsOf(map, { all: true }).length, 2);
   assert.ok(searchExercises('nordic', { extra: customsOf(map) }).some((e) => e.id === id3), 'own exercises are searchable');
   assert.ok(P.cleanPlan({ type: 'fb', days: 3, cycle: [{ slots: [{ x: id3, sets: 3, lo: 5, hi: 8 }] }], wd: [1] }).cycle[0].slots[0].x === id3, 'plans can hold own exercises');
+});
+
+// ---------------------------------------------------------------------------
+// 1.15: simple plans, cardio, Myth buster
+// ---------------------------------------------------------------------------
+test('plans start simple (1.15): one of each day, plain names; variety adds A and B days', () => {
+  const names = (o) => P.buildPlan({ days: 4, ...o }).cycle.map((d) => d.name);
+  assert.deepEqual(names({ type: 'ppl', days: 6 }), ['Push', 'Pull', 'Legs']);
+  assert.deepEqual(names({ type: 'ul' }), ['Upper', 'Lower']);
+  assert.deepEqual(names({ type: 'fb', days: 3 }), ['Full body']);
+  assert.deepEqual(names({ type: 'hyb', days: 5 }), ['Upper', 'Lower', 'Push', 'Pull', 'Legs']);
+  assert.deepEqual(names({ type: 'ppl', days: 6, variety: true }), ['Push A', 'Pull A', 'Legs A', 'Push B', 'Pull B', 'Legs B']);
+  assert.equal(P.buildPlan({ type: 'hyb', days: 5, variety: true }).variety, undefined, 'five different days already: nothing to vary');
+});
+test('old A/B plans are simplified once, edited ones never (1.15)', () => {
+  const old = (o = {}) => { const p = { ...P.buildPlan({ type: 'ppl', days: 6, variety: true }), by: 'client', ...o }; delete p.v; delete p.variety; return p; };
+  const n = P.simplifyPlan(old({ next: 4 })); // next was Pull B
+  assert.deepEqual(n.cycle.map((d) => d.name), ['Push', 'Pull', 'Legs']);
+  assert.equal(P.nextDay(n).name, 'Pull', 'the same kind of day stays next');
+  assert.equal(n.days, 6); assert.equal(n.v, 2); assert.equal(P.simplifyPlan(n), n, 'only once');
+  const ed = old({ edited: true }); assert.equal(P.simplifyPlan(ed), ed, 'edited plans stay as they are');
+  const va = P.buildPlan({ type: 'ul', days: 4, variety: true }); assert.equal(P.simplifyPlan(va), va, 'variety chosen on purpose stays');
+  const hy = P.buildPlan({ type: 'hyb', days: 5 }); delete hy.v; hy.cycle[2].name = 'Push B';
+  assert.deepEqual(P.simplifyPlan(hy).cycle.map((d) => d.name), ['Upper', 'Lower', 'Push', 'Pull', 'Legs'], 'only the letters go');
+  const rn = old(); rn.cycle[0].name = 'Chest day'; assert.equal(P.simplifyPlan(rn).cycle[0].name, 'Chest day', 'own names are kept');
+  for (const bad of [null, undefined, 'x', {}, { cycle: 'x' }, { cycle: [] }, { cycle: [null] }]) assert.doesNotThrow(() => P.simplifyPlan(bad));
+});
+test('adding days (1.15): a second Push has other exercises and its own name and id', () => {
+  const p = P.buildPlan({ type: 'ppl', days: 6 });
+  const d = P.templateDay('push', p.cycle, { level: 'some', len: 60 });
+  assert.equal(d.name, 'Push 2'); assert.notEqual(d.id, p.cycle[0].id);
+  assert.notDeepEqual(d.slots.map((s) => s.x), p.cycle[0].slots.map((s) => s.x));
+  const third = P.templateDay('push', [...p.cycle, d], { level: 'some', len: 60 });
+  assert.equal(third.name, 'Push 3'); assert.equal(new Set([...p.cycle, d, third].map((x) => x.id)).size, 5);
+  assert.equal(P.nextName('Push 2', [...p.cycle, d]), 'Push 3'); assert.equal(P.nextName('Cardio', p.cycle), 'Cardio');
+  // days with cardio only survive cleaning; broken cardio doesn't
+  const c = P.cleanPlan({ type: 'fb', days: 3, wd: [1], cycle: [{ id: 'a', name: 'Run', slots: [], c: [{ k: 'run', min: 999 }, { k: 'nope', min: 5 }, null] }, { id: 'b', c: [{ k: 'bike', min: 'x' }] }] });
+  assert.deepEqual(c.cycle[0].c, [{ k: 'run', min: 180 }]); assert.deepEqual(c.cycle[1], { id: 'b', name: 'Day 2', c: [{ k: 'bike', min: 20 }], slots: [] });
+  assert.equal(P.dayMinutes(c.cycle[0], 60), 180);
+});
+test('cardio (1.15): calories on top of resting, speed beats effort, typos are caught', () => {
+  for (const a of CA.CARDIO) { assert.equal(a.met.length, 3); assert.ok(a.met[0] > 1 && a.met[0] <= a.met[1] && a.met[1] <= a.met[2] && a.met[2] <= 12, a.id); }
+  assert.equal(new Set(CA.CARDIO.map((a) => a.id)).size, CA.CARDIO.length);
+  const bike = { k: 'bike', min: 30, ef: 'mod' };
+  assert.equal(CA.cardioKcal(bike, 80), 200, '(6 - 1) x 80 kg x 0.5 h');
+  assert.ok(CA.cardioKcal({ ...bike, ef: 'hard' }, 80) > 200 && CA.cardioKcal({ ...bike, ef: 'easy' }, 80) < 200);
+  assert.equal(CA.cardioKcal(bike, null), 0, 'no body weight, no guess');
+  // running costs about 1 kcal per kg per km whatever the pace
+  for (const [min, km] of [[30, 4], [30, 5], [25, 5]]) { const k = CA.cardioKcal({ k: 'run', min, km, ef: 'easy' }, 80) / 80 / km; assert.ok(k > 0.75 && k < 1.15, `${km} km in ${min} min: ${k.toFixed(2)}`); }
+  assert.equal(CA.activeMin(bike), 60, '6 MET or more counts double'); assert.equal(CA.activeMin({ k: 'walk', min: 30, ef: 'mod' }), 30);
+  assert.ok(CA.oddSpeed({ k: 'run', min: 10, km: 10 }) && !CA.oddSpeed({ k: 'run', min: 50, km: 10 })); assert.equal(CA.pace({ k: 'run', min: 50, km: 10 }), '5:00');
+  assert.equal(CA.cleanCardio({ k: 'run', min: 0 }), null); assert.equal(CA.cleanCardio({ k: '__proto__', min: 5 }), null); assert.equal(CA.cleanCardio({ k: 'run', min: 1e9 }), null); assert.equal(CA.cleanCardio(null), null);
+  assert.deepEqual(CA.cleanCardio({ k: 'rope', min: '12', km: 3, ef: 'x', evil: 1 }), { k: 'rope', min: 12, ef: 'mod' }, 'no distance for jump rope, nothing extra stored');
+});
+test('cardio in the history (1.15): XP per day, weekly minutes, never a rank or a fake workout', () => {
+  const run = (id, d, min, extra = {}) => ST.cleanWorkout({ d, at: Date.parse(d + 'T07:00:00'), name: 'Cardio', ex: [], c: [{ k: 'run', min, km: min / 6, ef: 'mod' }], ...extra }, id);
+  assert.ok(run('a', '2026-12-14', 30), 'a session without exercises is kept');
+  assert.equal(ST.cleanWorkout({ d: '2026-12-14', c: [{ k: 'zzz', min: 5 }] }, 'x'), null, 'nothing usable is dropped');
+  const o = { bwOn: () => 80, today: '2026-12-16', goalNow: 3 };
+  const one = ST.trainStats([run('a', '2026-12-14', 30)], 'male', o);
+  assert.equal(one.xp, ST.XP.cardioL); assert.equal(one.n, 0, 'not counted as a workout'); assert.equal(one.overall, null); assert.equal(one.week.n, 0);
+  assert.equal(one.cardio.week, 60); assert.equal(one.cardio.best.run.km, 5); assert.ok(one.per.a.cKcal > 250);
+  const split = ST.trainStats([run('a', '2026-12-14', 15), run('b', '2026-12-14', 15)], 'male', o);
+  assert.equal(split.xp, ST.XP.cardioL, 'two short runs in a day earn the same as one long one');
+  assert.equal(ST.trainStats([run('a', '2026-12-14', 9)], 'male', o).xp, 0);
+  assert.equal(ST.trainStats([run('a', '2026-12-14', 30, { day: 'xabc' })], 'male', o).week.n, 1, 'a planned cardio day counts towards the week');
+  const mix = ST.trainStats([ST.cleanWorkout({ d: '2026-12-14', at: 1, ex: [{ x: 'bench', s: [{ w: 60, r: 8 }, { w: 60, r: 8 }, { w: 60, r: 8 }] }], c: [{ k: 'bike', min: 20, ef: 'easy' }] }, 'm')], 'male', o);
+  assert.equal(mix.xp, ST.XP.workout + ST.XP.cardioL); assert.equal(mix.n, 1);
+  assert.equal(ST.trainStats([run('a', '2026-12-07', 30)], 'male', o).cardio.week, 0, 'last week is not this week');
+});
+test('cardio calories and the daily limit (1.15): off by default, same deficit when on', () => {
+  const p = { sex: 'male', startWeight: 80, heightCm: 178, dob: '1990-01-01', activity: 'light', deficit: 500 };
+  const pl = { proteinPerKg: 1.8, fatPct: 0.25 }, ep = C.energyPlan(p, pl, 80, '2026-12-16');
+  assert.equal(C.withCardio(ep, 0, pl), ep);
+  const e2 = C.withCardio(ep, 300, pl);
+  assert.equal(e2.target, ep.target + 300); assert.equal(e2.tdee - e2.target, ep.tdee - ep.target); assert.equal(e2.protein, ep.protein); assert.ok(e2.carbs > ep.carbs); assert.equal(e2.cardio, 300);
+});
+test('Myth buster (1.15): complete, sourced, some true, guesses are cleaned', () => {
+  assert.ok(MYTHS.length >= 20); assert.equal(new Set(MYTHS.map((m) => m.id)).size, MYTHS.length);
+  for (const m of MYTHS) {
+    assert.ok(MYTH_CATS.some((c) => c.id === m.cat) && ['myth', 'true', 'part'].includes(m.v), m.id);
+    for (const k of ['claim', 'short', 'why', 'tip']) assert.ok(m[k].length > 10, `${m.id} ${k}`);
+    if (m.src) assert.match(m.src[1], /^https:\/\//, m.id);
+  }
+  for (const c of MYTH_CATS) assert.ok(MYTHS.filter((m) => m.cat === c.id).length >= 2, c.id);
+  assert.ok(MYTHS.filter((m) => m.src).length >= MYTHS.length - 4, 'almost every answer names its source');
+  assert.ok(MYTHS.filter((m) => m.v === 'true').length >= 2, 'guessing "myth" every time must not win');
+  assert.equal(dailyMyth('2026-12-16'), dailyMyth('2026-12-16')); assert.ok(new Set(Array.from({ length: 28 }, (_, i) => dailyMyth(`2026-11-${String(i + 1).padStart(2, '0')}`).id)).size > 8);
+  assert.deepEqual(cleanGuesses({ spot: 'm', nope: 't', eggs: 'x' }), { spot: 'm' }); assert.deepEqual(cleanGuesses('x'), {});
+  assert.ok(guessedRight(MYTHS.find((m) => m.id === 'spot'), 'm') && guessedRight(MYTHS.find((m) => m.id === 'sleep'), 't'));
+  assert.ok(searchGuide('insulin').length >= 5 && searchGuide('creatine').some((h) => h.s.id === 'myths'), 'search finds insulin and myths');
 });

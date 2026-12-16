@@ -1,5 +1,5 @@
 // ============================================================================
-// guide.js — the Food guide: what to eat for each nutrient and food group,
+// guide.js — the Guide (1.15: food, insulin and the Myth buster): what to eat for each nutrient and food group,
 // what fits each goal (lose fat / maintain / build muscle), eating out, drinks,
 // labels, bloating (FODMAP), blood sugar (GI) and salt. Plain data + one renderer.
 // Written for beginners and for eating in Thailand. Every number here is from
@@ -8,6 +8,7 @@
 // only pure imports: this file is also loaded by the unit tests (Node), which have no screen
 import { FOODS, foodName } from './foods.js';
 import { t, tn, N_, isTh } from './i18n.js';
+import { MYTHS, MYTH_CATS, dailyMyth, guessedRight } from './myths.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /** The three goals (same keys as profile.mode). */
@@ -488,6 +489,47 @@ export const GUIDE = [
   },
   // ---------------- good to know ----------------
   {
+    id: 'insulin', tier: 'extra', title: 'Insulin', color: 'var(--green)',
+    intro: 'Insulin is a hormone made by your pancreas. After you eat, it moves sugar out of your blood and into your muscles, liver and fat cells, to be used or stored. It is not good or bad: nobody can live without it. What matters is how well your body responds to it.',
+    blocks: [
+      { kind: 'info', h: 'What happens after a meal', items: [
+        'Blood sugar rises, insulin rises to bring it back down, and after a few hours both are low again.',
+        'Most of that sugar goes into your muscles. The more muscle you have and use, the more room there is for carbs.',
+        'While insulin is up, your body burns less fat. Between meals and overnight it falls, and you burn more fat again.',
+        'Protein raises insulin too, not only carbs. That is normal and helps you recover.',
+      ] },
+      { kind: 'info', h: 'Insulin and body fat', items: [
+        'Insulin on its own doesn\'t make you fat. Eating more calories than you burn does.',
+        'With the same calories and protein, low-carb and low-fat diets lead to almost the same fat loss in studies.',
+        'Some scientists still argue that carbs and insulin matter more than that. So far, total calories and protein explain most of the results.',
+        'Low-carb can still be a good choice if it keeps you full and helps you eat less.',
+      ] },
+      { kind: 'info', h: 'Insulin and muscle', items: [
+        'Insulin slows down muscle breakdown. A normal meal with protein is enough for that.',
+        'You don\'t need sugar or an "insulin spike" after training.',
+        'Never inject insulin to build muscle. Without a medical reason it can drop your blood sugar so low that it kills within hours.',
+      ] },
+      { kind: 'limit', h: 'Insulin resistance: when cells stop listening', items: [
+        'Your muscles, liver and fat respond less, so the pancreas has to make more insulin. Over years, blood sugar can rise to prediabetes and type 2 diabetes.',
+        'It usually has no symptoms. Dark, velvety skin on the neck or in the armpits can be a sign.',
+        'More likely with extra fat around the waist, little movement, poor sleep, age over 35, PCOS, or diabetes in the family.',
+        'Only a blood test can tell. Ask your doctor for one if several of these fit you.',
+      ] },
+      { kind: 'good', h: 'What helps your body respond better', items: [
+        'Train: a single session makes your muscles respond better to insulin for about a day.',
+        'Do both weights and cardio. Together they may work better than either one alone.',
+        'Walk for 10–15 minutes after a meal: working muscles take up sugar straight away.',
+        'If you are overweight, losing 5–7% of your weight already lowers the risk of type 2 diabetes.',
+        'Sleep 7–9 hours, and eat carbs with protein, vegetables or beans.',
+        'Swap sweet drinks for water or unsweetened ones: that is the easiest big win.',
+      ] },
+      { kind: 'limit', h: 'See a doctor if you', items: [
+        'Are very thirsty, need to pee a lot, feel tired all the time, see blurry, or lose weight without trying.',
+        'Use insulin or diabetes medicine and want to change how you eat, fast or train. Your dose may need to change, or your blood sugar can drop too low.',
+      ] },
+    ],
+  },
+  {
     id: 'out', tier: 'extra', title: 'Eating out & 7-Eleven', color: 'var(--m-p)',
     intro: 'Most meals in Thailand are bought, not cooked. Here is what to order at street stalls, food courts and the convenience store, so eating out still fits your goal.',
     goals: {
@@ -786,6 +828,10 @@ export const SOURCES = [
   ['Glycemic index of jasmine rice (Int J Food Sci Nutr, 2014)', 'https://pubmed.ncbi.nlm.nih.gov/24438213/'],
   ['Sodium intake in Thailand (Preventing Chronic Disease, 2026)', 'https://www.cdc.gov/pcd/issues/2026/25_0382.htm'],
   ['A satiety index of common foods (Eur J Clin Nutr, 1995): the 38 measured scores', 'https://pubmed.ncbi.nlm.nih.gov/7498104/'],
+  ['Insulin resistance and prediabetes (NIDDK)', 'https://www.niddk.nih.gov/health-information/diabetes/overview/what-is-diabetes/prediabetes-insulin-resistance'],
+  ['Diet types, insulin and body weight (Gastroenterology, 2017)', 'https://pubmed.ncbi.nlm.nih.gov/28193517/'],
+  ['Exercise and type 2 diabetes: joint position of ACSM and ADA', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC2992214'],
+  ['Exercise and insulin sensitivity: how muscle takes up sugar (2021)', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8352615'],
   ['Building muscle: aim to gain 0.25–0.5% of body weight a week (Sports, 2019)', 'https://pubmed.ncbi.nlm.nih.gov/31247944/'],
 ];
 
@@ -819,6 +865,10 @@ export function searchGuide(q) {
       const items = loc.filter((it, i) => words.every((w) => norm(`${s.title} ${b.h} ${b.items[i]} ${t(s.title)} ${t(b.h)} ${it}`).includes(w)));
       if (items.length) out.push({ s, b: { ...b, items, kind: b.kind === 'rank' ? 'info' : b.kind } });
     }
+  }
+  for (const m of MYTHS) { // 1.15: the Myth buster is searchable too
+    const hay = norm([m.claim, m.short, m.why, m.tip].flatMap((x) => [x, t(x)]).join(' '));
+    if (words.every((w) => hay.includes(w))) out.push({ s: { id: 'myths', title: N_('Myth buster') }, b: { kind: m.v === 'true' ? 'good' : 'info', h: m.claim, items: [`${t(VERDICT[m.v][0])}: ${t(m.short)}`, t(m.why), t(m.tip)] } });
   }
   return out;
 }
@@ -857,6 +907,34 @@ function goalCard(s, goal, mine) {
     ${goalBlocks(s, goal).map((b) => block(b)).join('')}</div>`;
 }
 
+// ---------------------------------------------------------------------------
+// Myth buster (1.15): guess first, then read. Guesses stay on this device (pt-myths).
+// ---------------------------------------------------------------------------
+const VERDICT = { myth: [N_('Myth'), 'v-myth', '✕'], true: [N_('True'), 'v-true', '✓'], part: [N_('Partly true'), 'v-part', '~'] };
+const mythBanner = (o) => { const m = dailyMyth(o.today || ''), n = Object.keys(o.guesses || {}).length; return `<a class="mythban" href="#guide/myths"><i aria-hidden="true">?</i><span><small>${esc(t('Myth buster'))}${n ? ` · ${esc(t('{a} of {b} checked', { a: n, b: MYTHS.length }))}` : ''}</small><b>“${esc(t(m.claim))}”</b><em>${esc(t('True or myth? Take a guess'))} ›</em></span></a>`; };
+function mythCard(m, g) {
+  const [word, cls, mark] = VERDICT[m.v];
+  const head = `<p class="mclaim">“${esc(t(m.claim))}”</p>`;
+  if (!g) return `<section class="win myth" id="myth-${m.id}">${head}<div class="grid2"><button class="btn" data-act="myth-guess" data-id="${m.id}" data-v="t">${esc(t('True'))}</button><button class="btn" data-act="myth-guess" data-id="${m.id}" data-v="m">${esc(t('Myth'))}</button></div></section>`;
+  const right = guessedRight(m, g);
+  return `<section class="win myth open ${cls}" id="myth-${m.id}">${head}<div class="mverd"><b class="${cls}"><i aria-hidden="true">${mark}</i>${esc(t(word))}</b><span class="small dim">${esc(right ? t('You got it right') : t('Not quite. Here is why'))}</span></div>
+    <p class="mshort">${esc(t(m.short))}</p><p class="mwhy">${esc(t(m.why))}</p>
+    <div class="gblock g-tip"><h3><span class="gmark" aria-hidden="true">→</span><span class="gt">${esc(t('What to do'))}</span></h3><p style="margin:0">${esc(t(m.tip))}</p></div>
+    ${m.src ? `<a class="msrc" href="${esc(m.src[1])}" target="_blank" rel="noopener noreferrer">${esc(t('Source'))}: ${esc(m.src[0])} ↗</a>` : ''}</section>`;
+}
+function mythsView(o) {
+  const g = o.guesses || {}, cat = MYTH_CATS.some((c) => c.id === o.mythCat) ? o.mythCat : '';
+  const n = Object.keys(g).length, right = MYTHS.filter((m) => g[m.id] && guessedRight(m, g[m.id])).length;
+  const list = MYTHS.filter((m) => !cat || m.cat === cat);
+  return `<a class="link mback" href="#guide">‹ ${esc(t('All guide topics'))}</a>
+    <section class="win mythhead"><div class="win-h"><span class="tag">${esc(t('Myth buster'))}</span><span class="grow"></span>${n ? `<span class="dim small">${esc(t('{a} of {b} right', { a: right, b: n }))}</span>` : ''}</div>
+      <p style="margin:0 0 10px">${esc(t('Things people often say about fitness. Guess first, then see what the research says. Careful: some are true.'))}</p>
+      <span class="meter"><i style="width:${Math.round((n / MYTHS.length) * 100)}%"></i></span><div class="row" style="margin-top:6px"><span class="grow small dim">${esc(t('{a} of {b} checked', { a: n, b: MYTHS.length }))}</span>${n ? `<button class="btn ghost xs" data-act="myth-reset">${esc(t('Start again'))}</button>` : ''}</div></section>
+    <div class="chips gchips mcats" role="tablist" aria-label="${esc(t('Topics'))}"><button class="chip ${cat ? '' : 'on'}" role="tab" aria-selected="${!cat}" data-act="myth-cat" data-v="">${esc(t('All'))}</button>${MYTH_CATS.map((c) => `<button class="chip ${cat === c.id ? 'on' : ''}" role="tab" aria-selected="${cat === c.id}" data-act="myth-cat" data-v="${c.id}">${esc(t(c.name))}</button>`).join('')}</div>
+    ${list.map((m) => mythCard(m, g[m.id])).join('')}
+    <p class="dim small" style="margin:0 4px">${esc(t('General information for healthy adults, not medical advice. Research can change; we update this page when it does.'))}</p>`;
+}
+
 export const MAIN = GUIDE.filter((s) => s.tier === 'main');
 export const EXTRA = GUIDE.filter((s) => s.tier === 'extra');
 
@@ -868,9 +946,11 @@ const ICON = {
   label: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
   wind: '<path d="M3 9h11a3 3 0 1 0-3-3"/><path d="M3 15h15a3 3 0 1 1-3 3"/><path d="M3 12h7"/>',
   wave: '<path d="M3 20h18"/><path d="M3 15c2.5 0 3.5-9 6-9s3.5 9 6 9 3-3 6-3"/>',
+  key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M13.5 9.5l2 2"/>',
   drop: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
 };
 export const HOOK = {
+  insulin: ['Insulin', 'What it does to fat, muscle and health', 'key'],
   out: ['Eating out', 'Best picks at stalls, cafés and 7-Eleven', 'bag'],
   satiety: ['Satiety index', 'Which foods keep you full the longest', 'bowl'],
   drinks: ['Drinks & alcohol', 'The calories you drink without noticing', 'glass'],
@@ -893,6 +973,7 @@ export function readMins(s) {
  * opts.goal = goal to show (defaults to opts.mine, the reader's own goal, if any).
  */
 export function guideView(section, q, opts = {}) {
+  if (section === 'myths' && !q) return mythsView(opts);
   const cur = GUIDE.find((s) => s.id === section) || GUIDE[0];
   const mine = opts.mine || null;
   const goal = GOALS.some((g) => g.id === opts.goal) ? opts.goal : (mine || 'lose');
@@ -911,8 +992,8 @@ export function guideView(section, q, opts = {}) {
     <div class="grow-h"><span>${esc(t('Essentials'))}</span><small>${esc(nRead ? t('{n} of {of} read', { n: nRead, of: MAIN.length }) : t('Read these first, in order'))}</small></div>
     <div class="gmain" role="tablist" aria-label="${esc(t('Essentials'))}">${MAIN.map(mainChip).join('')}</div>
     <div class="grow-h"><span>${esc(t('Good to know'))}</span><small>${esc(t('{n} short reads · swipe', { n: EXTRA.length }))}</small></div>
-    <div class="gextra" role="tablist" aria-label="${esc(t('Good to know'))}">${EXTRA.map(chip).join('')}</div></nav>`;
-  const search = `<label class="f gsearch"><input class="in" id="guideQ" aria-label="${esc(t('Search the food guide'))}" data-keep type="search" autocomplete="off" placeholder="${esc(t('Search, e.g. mango, oats, beer, 7-Eleven'))}" value="${esc(q || '')}" maxlength="40"></label>`;
+    <div class="gextra" role="tablist" aria-label="${esc(t('Good to know'))}">${EXTRA.map(chip).join('')}</div>${mythBanner(opts)}</nav>`;
+  const search = `<label class="f gsearch"><input class="in" id="guideQ" aria-label="${esc(t('Search the guide'))}" data-keep type="search" autocomplete="off" placeholder="${esc(t('Search, e.g. mango, insulin, beer, 7-Eleven'))}" value="${esc(q || '')}" maxlength="40"></label>`;
   let body;
   if (q) {
     const hits = searchGuide(q);

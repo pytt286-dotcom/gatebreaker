@@ -6,7 +6,7 @@ import * as C from './calc.js';
 import * as T from './train.js';
 import { avatar, avatarSheet } from './avatar.js';
 import { CONFIG } from './config.js';
-import { S, rerender, derive } from './state.js';
+import { S, rerender, derive, cardioShare } from './state.js';
 import { I, esc, fmtN, fmtKg, signed, fmtDate, ago, toast, sheet, confirmBox, rankBadge, $, $$ } from './ui.js';
 import * as D from './data.js';
 import { ACTIONS, INPUTS, gauge, foodView, progressView, chatView, notesView, topbar, nav, unreadFor, macroRow, kcalSection, pushPrefs, notifState, langCard, langSwitch, mLabel, mUnit } from './views.js';
@@ -130,7 +130,7 @@ ACTIONS.broadcast = () => {
       <textarea class="in" id="bc-t" maxlength="4000" placeholder="${esc(t('e.g. The gym is closed tomorrow for maintenance.'))}"></textarea>
       <div class="chips" id="bc-q">${((c.settings && c.settings.quickReplies) || []).map((q, i) => `<button type="button" class="chip" data-i="${i}">${esc(q)}</button>`).join('')}</div>
       <div class="f"><span class="dim small" style="font-weight:500">${esc(t('Send to'))}</span><div class="chips" id="bc-who">${list.map((cl) => `<button type="button" class="chip on" data-id="${esc(cl.id)}">${esc(cl.name || t('Client'))}</button>`).join('')}</div></div>
-      <button class="btn primary block" id="bc-send">${I.send} ${t('Send to <span id="bc-n">{n}</span>', { n: sel.size })}</button></div>`,
+      </div><div class="sfoot"><button class="btn primary block" id="bc-send">${I.send} ${t('Send to <span id="bc-n">{n}</span>', { n: sel.size })}</button></div>`,
     onMount(el, api) {
       $('#bc-who', el).onclick = (e) => { const b = e.target.closest('[data-id]'); if (!b) return; b.classList.toggle('on'); b.classList.contains('on') ? sel.add(b.dataset.id) : sel.delete(b.dataset.id); $('#bc-n', el).textContent = sel.size; };
       $('#bc-q', el).onclick = (e) => { const b = e.target.closest('[data-i]'); if (!b) return; $('#bc-t', el).value = c.settings.quickReplies[Number(b.dataset.i)]; };
@@ -167,7 +167,7 @@ export function settingsView() {
     <p class="dim small" style="margin:0 0 10px">${esc(t('One tap in chat. One per line.'))}</p>
     <textarea class="in" id="cs-qr" data-keep style="min-height:140px">${esc((st.quickReplies || []).join('\n'))}</textarea>
     <button class="btn primary block" data-act="save-qr" style="margin-top:10px">${esc(t('Save quick replies'))}</button></section>
-  <section class="win" aria-label="${esc(t('Food guide'))}"><div class="win-h"><span class="tag">${esc(t('Food guide'))}</span></div>
+  <section class="win" aria-label="${esc(t('Guide'))}"><div class="win-h"><span class="tag">${esc(t('Guide'))}</span></div>
     <p class="dim small" style="margin:0 0 10px">${esc(t('The guide your clients see: what to eat for protein, carbs, fat and fibre, food groups, bloating (FODMAP), blood sugar (GI) and salt. Clients open it from the Guide button in their Food log, from Profile, or by tapping a nutrient.'))}</p>
     <a class="btn block" href="#guide">${I.book} ${esc(t('Open the food guide'))}</a></section>
   <section class="win" aria-label="${esc(t('Appearance'))}"><div class="win-h"><span class="tag">${esc(t('Appearance'))}</span></div>
@@ -257,7 +257,7 @@ export function clientTabView(ch, tab) {
 
 function overviewView(ch) {
   if (!(ch.loaded.profile && ch.loaded.plan && ch.loaded.summary && ch.loaded.progress && ch.loaded.workouts)) return `<div class="empty">${esc(t('Loading…'))}</div>`;
-  const d = derive(ch), p = d.p, ep = d.ep, j = d.j;
+  const d = derive(ch), p = d.p, ep = d.ep, eb = d.epBase, j = d.j; // eb = a normal day, ep = today with cardio if it counts
   const pr = d.pr;
   const pend = Object.entries(d.days).filter(([k, r]) => r && r.w && k >= C.addDays(S.today, -30)).sort((x, y) => (x[0] < y[0] ? 1 : -1));
   const age = ep.age;
@@ -283,8 +283,8 @@ function overviewView(ch) {
     <dl class="kv"><dt>${esc(t('Sex · age'))}</dt><dd>${esc(p.sex === 'female' ? t('Female') : t('Male'))} · ${age ?? '–'}</dd><dt>${esc(t('Height'))}</dt><dd>${fmtN(p.heightCm)} cm</dd>
     <dt>${esc(t('Start → now'))}</dt><dd>${fmtKg(Number(p.startWeight))} → ${fmtKg(d.weight)}</dd>${p.mode !== 'maintain' ? `<dt>${esc(t('Goal'))}</dt><dd>${fmtKg(Number(p.goalWeight))}</dd>` : `<dt>${esc(t('Goal'))}</dt><dd>${esc(t('Maintain'))}</dd>`}
     <dt>${esc(t('Activity'))}</dt><dd>${esc(t((C.ACTIVITY.find((a) => a.id === p.activity) || {}).label || '–'))}</dd>${p.bodyFat ? `<dt>${esc(t('Body fat'))}</dt><dd>${fmtN(p.bodyFat, 1)}%</dd>` : ''}
-    <dt>${esc(t('Resting · daily burn'))}</dt><dd>${fmtN(ep.bmr)} · ${fmtN(ep.tdee)} kcal</dd><dt>${esc(ep.deficit >= 0 ? t('Deficit') : t('Surplus'))}</dt><dd>${fmtN(Math.abs(ep.deficit))} kcal${ep.capped ? ' ' + esc(t('(held by minimum)')) : ''}</dd>
-    <dt>${esc(t('Daily limit'))}</dt><dd class="c-blue">${fmtN(ep.target)} kcal${ep.source === 'coach' ? ' ' + esc(t('(set by you)')) : ''}</dd>${ep.protein ? `<dt><i class="mdot p"></i>${esc(t('Protein'))}</dt><dd>${ep.protein} g</dd>` : ''}${ep.carbs !== null ? `<dt><i class="mdot c"></i>${esc(t('Carbs'))}</dt><dd>${ep.carbs} g</dd>` : ''}${ep.fat !== null ? `<dt><i class="mdot f"></i>${esc(t('Fat'))}</dt><dd>${ep.fat} g</dd>` : ''}${ep.fibre !== null ? `<dt><i class="mdot fb"></i>${esc(t('Fibre'))}</dt><dd>${esc(t('at least {n} g', { n: ep.fibre }))}${ep.fibreSource === 'coach' ? ' ' + esc(t('(set by you)')) : ''}</dd>` : ''}
+    <dt>${esc(t('Resting · daily burn'))}</dt><dd>${fmtN(eb.bmr)} · ${fmtN(eb.tdee)} kcal</dd><dt>${esc(eb.deficit >= 0 ? t('Deficit') : t('Surplus'))}</dt><dd>${fmtN(Math.abs(eb.deficit))} kcal${eb.capped ? ' ' + esc(t('(held by minimum)')) : ''}</dd>
+    <dt>${esc(t('Daily limit'))}</dt><dd class="c-blue">${fmtN(eb.target)} kcal${eb.source === 'coach' ? ' ' + esc(t('(set by you)')) : ''}</dd>${eb.protein ? `<dt><i class="mdot p"></i>${esc(t('Protein'))}</dt><dd>${eb.protein} g</dd>` : ''}${eb.carbs !== null ? `<dt><i class="mdot c"></i>${esc(t('Carbs'))}</dt><dd>${eb.carbs} g</dd>` : ''}${eb.fat !== null ? `<dt><i class="mdot f"></i>${esc(t('Fat'))}</dt><dd>${eb.fat} g</dd>` : ''}${eb.fibre !== null ? `<dt><i class="mdot fb"></i>${esc(t('Fibre'))}</dt><dd>${esc(t('at least {n} g', { n: eb.fibre }))}${eb.fibreSource === 'coach' ? ' ' + esc(t('(set by you)')) : ''}</dd>` : ''}
     <dt>${esc(t('Joined'))}</dt><dd>${esc(fmtDate(p.startDate, { year: true }))}</dd></dl>
     <div class="grid2" style="margin-top:12px"><a class="btn" href="#c/${esc(ch.uid)}/chat">${I.chat} ${esc(t('Message'))}</a><a class="btn" href="#c/${esc(ch.uid)}/plan">${I.gear} ${esc(t('Plan'))}</a></div></section>`;
 }
@@ -346,7 +346,9 @@ function planView(ch) {
     <p class="hint" style="margin:-4px 0 0">${esc(t('Automatic = 14 g per 1,000 kcal of their daily limit, at least 25 g and at most 38 g (dietary guidelines). Raise fibre slowly with plenty of water; a sudden jump causes bloating.'))}</p>
     <div class="grid2"><label class="f"><span>${esc(t('Sodium limit per day (blank = 2,000 mg)'))}</span><span class="unit" data-u="mg"><input class="in" type="number" inputmode="numeric" min="500" max="5000" step="50" data-ch="plan-top" data-f="naMax" value="${esc(pl.naMax ?? '')}" placeholder="2000"></span></label>
     <label class="f"><span>${esc(t('Sugar limit per day (blank = automatic, {n} g)', { n: d ? C.microTargets(C.energyPlan(d.p, pl, d.weight, S.today).target, {}).sg.max : '–' }))}</span><span class="unit" data-u="g"><input class="in" type="number" inputmode="numeric" min="10" max="200" data-ch="plan-top" data-f="sgMax" value="${esc(pl.sgMax ?? '')}"></span></label></div>
-    <p class="hint" style="margin:-4px 0 0">${esc(t('Shown quietly under "More nutrients" in their Food log (no alerts, no XP). Lower sodium for clients with high blood pressure, as their doctor advises.'))}</p>
+    <p class="hint" style="margin:-4px 0 0">${esc(t('Shown under "More nutrients" in their Food log (no alerts, no XP). Lower sodium for clients with high blood pressure, as their doctor advises.'))}</p>
+    <div class="f"><span>${esc(t('Add cardio calories to their daily limit?'))}</span><div class="seg" role="radiogroup" aria-label="${esc(t('Add cardio calories to their daily limit?'))}">${[[0, t('No')], [0.5, t('Half')], [1, t('All')]].map(([v, n]) => `<button type="button" role="radio" aria-checked="${cardioShare(pl) === v}" class="${cardioShare(pl) === v ? 'on' : ''}" data-act="plan-cardio" data-v="${v}">${esc(n)}</button>`).join('')}</div></div>
+    <p class="hint" style="margin:-4px 0 0">${esc(t('No suits most people: their activity level already covers normal training. Choose Half for long or extra cardio. The client sees the estimate either way.'))}</p>
     <div class="grid2"><label class="f"><span>${esc(t('Day counts as cleared from'))}</span><span class="unit" data-u="%"><input class="in" type="number" min="50" max="100" data-ch="plan-top" data-f="clearLow" data-pct="1" value="${Math.round((pl.clearLow ?? C.DEFAULT_CLEAR.low) * 100)}"></span></label>
     <label class="f"><span>${esc(t('…to (% of daily limit)'))}</span><span class="unit" data-u="%"><input class="in" type="number" min="100" max="130" data-ch="plan-top" data-f="clearHigh" data-pct="1" value="${Math.round((pl.clearHigh ?? C.DEFAULT_CLEAR.high) * 100)}"></span></label></div>
     <p class="hint" style="margin:-4px 0 0">${esc(t('A day is "cleared" (earns XP and streak) when intake is inside this % of the daily limit.'))}</p></div></section>
@@ -404,6 +406,7 @@ ACTIONS['plan-rm'] = async (el) => {
   if (!(await confirmBox(t('Stop tracking {metric}? Past logs are kept.', { metric: mLabel(m) }), { ok: t('Remove'), danger: true }))) return;
   pl.metrics.splice(Number(el.dataset.i), 1); rerender();
 };
+ACTIONS['plan-cardio'] = (el) => { const v = Number(el.dataset.v); draftFor(S.ch).cardioEat = v === 0.5 || v === 1 ? v : null; rerender(); };
 ACTIONS['plan-reset'] = () => { delete S.draft['plan-' + S.ch.uid]; rerender(); };
 ACTIONS['plan-save'] = async () => {
   const ch = S.ch, pl = draftFor(ch);

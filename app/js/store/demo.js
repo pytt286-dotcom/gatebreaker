@@ -10,7 +10,7 @@ import { buildPlan } from '../programs.js';
 import { MICRO } from '../foods-micro.js';
 import { trainStats } from '../strength.js';
 
-const KEY = 'pt-demo-db-v5'; // v5 (1.11): sample workouts + training plans
+const KEY = 'pt-demo-db-v6'; // v6 (1.15): one of each training day, sample cardio
 const SKEY = 'pt-demo-user';
 const DEL = { __del: true };
 
@@ -236,20 +236,20 @@ function seed() {
 }
 
 /**
- * 1.11 sample training: Mint (Upper/Lower, 4 days, some experience) and Ton (Full body,
- * 3 days, new to the gym), a few weeks of workouts with steady progress and a few misses.
+ * 1.11 sample training: Mint (Upper/Lower, 4 days, some experience) and Ton (Push/Pull/Legs,
+ * 3 days, some experience, with a little cardio since 1.15), a few weeks of workouts with steady progress and a few misses.
  */
 function seedTraining(d, c, today) {
   // its own random numbers, so the food samples stay exactly as they were before 1.11
   let rnd = c.uid === 'mint' ? 11 : 13; const r = () => { rnd = (rnd * 16807) % 2147483647; return (rnd - 1) / 2147483646; };
   const mint = c.uid === 'mint';
-  const plan = { ...buildPlan({ type: mint ? 'ul' : 'fb', days: mint ? 4 : 3, level: mint ? 'some' : 'new', len: 60, sex: c.sex }), by: 'client', at: Date.now() };
+  const plan = { ...buildPlan({ type: mint ? 'ul' : 'ppl', days: mint ? 4 : 3, level: 'some', len: 60, sex: c.sex }), by: 'client', at: Date.now() };
   const weeks = mint ? 5 : 3;
   const items = {}; const years = {};
   // starting weights (kg) per exercise and how much they grow per session
   const start = mint
     ? { chestpress: 25, cablerow: 30, dbpress: 8, pulldown: 30, latraise: 4, dbcurl: 6, pushdown: 15, goblet: 16, bench: 30, bbrow: 25, squat: 40, rdl: 35, legpress: 80, lycurl: 20, calf: 40, cablecrunch: 20, hipthrust: 50, ohp: 20, pullup: -25, incdb: 10, reardelt: 15, hammer: 6, ohext: 12, deadlift: 50, bss: 8, legext: 25, securl: 25, abduct: 35, legraise: 0 }
-    : { goblet: 20, chestpress: 40, pulldown: 45, rdl: 50, latraise: 6, cablecrunch: 30, legpress: 120, incdb: 16, cablerow: 45, hipthrust: 60, dbpress: 14, pushdown: 20, shpress: 30, dbbench: 18, securl: 35, calf: 60, hammer: 10, squat: 60, bench: 50 };
+    : { goblet: 20, chestpress: 40, pulldown: 45, rdl: 50, latraise: 6, cablecrunch: 30, legpress: 120, incdb: 16, cablerow: 45, hipthrust: 60, dbpress: 14, pushdown: 20, shpress: 30, dbbench: 18, securl: 35, calf: 60, hammer: 10, squat: 60, bench: 50, ohp: 30, ohext: 15, pecdeck: 35, pullup: -15, bbrow: 45, facepull: 20, bbcurl: 20, shrug: 50, lycurl: 30 };
   let n = 0;
   const first = C.addDays(today, -7 * weeks + 1);
   for (let k = first; k < today; k = C.addDays(k, 1)) {
@@ -258,12 +258,18 @@ function seedTraining(d, c, today) {
     const day = plan.cycle[n % plan.cycle.length];
     const ex = day.slots.map((sl) => {
       const base = start[sl.x] ?? 10; const step = sl.x === 'pullup' ? 2.5 : base >= 20 ? 2.5 : base >= 10 ? 1 : 0.5;
-      const w = Math.round((base + step * Math.floor(n / plan.cycle.length)) * 4) / 4;
+      const w = Math.round((base + step * Math.floor(n / (mint ? 4 : 3))) * 4) / 4;
       return { x: sl.x, s: Array.from({ length: sl.sets }, (_, i) => ({ w, r: Math.max(sl.lo, sl.hi - 1 - i - (r() < 0.3 ? 1 : 0)) })) };
     });
     const at = Date.parse(k + 'T18:10:00');
-    items['w' + k.replace(/-/g, '')] = { d: k, at, end: at + (48 + Math.round(r() * 20)) * 60000, day: day.id, name: day.name, ex, bw: c.startWeight, goal: plan.days, by: 'client' };
+    items['w' + k.replace(/-/g, '')] = { d: k, at, end: at + (48 + Math.round(r() * 20)) * 60000, day: day.id, name: day.name, ex, ...(!mint && n % 3 === 1 ? { c: [{ k: 'incwalk', min: 20, ef: 'mod' }] } : {}), bw: c.startWeight, goal: plan.days, by: 'client' };
     years[k.slice(0, 4)] = true; n++;
+  }
+  // 1.15: cardio on its own days
+  for (const [ago, entry] of mint ? [[2, { k: 'walk', min: 40, km: 3.6, ef: 'mod' }]] : [[9, { k: 'run', min: 22, km: 3, ef: 'mod' }], [1, { k: 'run', min: 25, km: 3.6, ef: 'mod' }]]) {
+    const k = C.addDays(today, -ago), at = Date.parse(k + 'T07:00:00');
+    items['c' + k.replace(/-/g, '')] = { d: k, at, end: at + entry.min * 60000, name: 'Cardio', ex: [], c: [entry], bw: c.startWeight, goal: plan.days, by: 'client' };
+    years[k.slice(0, 4)] = true;
   }
   plan.next = n % plan.cycle.length;
   d[`clients/${c.uid}/meta/train`] = { plan, unit: 'kg', years, at: Date.now() };

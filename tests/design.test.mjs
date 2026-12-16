@@ -35,3 +35,30 @@ test('fibre is not the "cleared" green, carbs is not the daily-limit line', () =
   assert.ok(dE(rgb(macros.fibre), rgb(v('st-cleared'))) > 20, 'fc ' + dE(rgb(macros.fibre), rgb(v('st-cleared'))).toFixed(1));
   assert.ok(dE(rgb(macros.carbs), rgb(v('st-limit'))) > 20);
 });
+// 1.15: small grey text (hints, dates, menu labels) has to be readable in every colour theme.
+test('hint and label text reaches 4.5:1 on panels, sheets and the page in every theme', () => {
+  const full = (h) => (h.length === 4 ? '#' + [...h.slice(1)].map((c) => c + c).join('') : h);
+  const L = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+  const cr = (a, b) => (Math.max(L(a), L(b)) + 0.05) / (Math.min(L(a), L(b)) + 0.05);
+  const blocks = [...css.matchAll(/(:root|\[data-theme=([a-z]+)\]) \{([^}]*--mute:[^}]*)\}/g)];
+  assert.ok(blocks.length >= 12, `themes found: ${blocks.length}`);
+  for (const [, , name = 'azure', b] of blocks) {
+    const hex = (k) => rgb(full(b.match(new RegExp(`--${k}: (#[0-9a-f]{3,6})`, 'i'))[1]));
+    const bg = hex('bg'), pa = b.match(/--panel-a: rgba\(([^)]*)\)/)[1].split(',').map(Number);
+    const panel = [0, 1, 2].map((i) => (pa[i] / 255) * pa[3] + bg[i] * (1 - pa[3]));
+    for (const k of ['mute', 'dim', 'ink']) for (const [w, back] of [['page', bg], ['panel', panel], ['sheet', hex('sheet-a')]]) {
+      const c = cr(hex(k), back); assert.ok(c >= 4.5, `${name}: --${k} on ${w} is ${c.toFixed(2)}:1`);
+    }
+  }
+});
+test('button and own-message text reaches 4.5:1 in every theme', () => {
+  const L = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+  const cr = (a, b) => (Math.max(L(a), L(b)) + 0.05) / (Math.min(L(a), L(b)) + 0.05);
+  for (const [, , name = 'azure', b] of css.matchAll(/(:root|\[data-theme=([a-z]+)\]) \{([^}]*--mute:[^}]*)\}/g)) {
+    const hex = (k) => rgb(b.match(new RegExp(`--${k}: (#[0-9a-f]{6})`, 'i'))[1]);
+    for (const [k, ink] of [['btn', [1, 1, 1]], ['me', hex('me-meta')]]) {
+      const a = hex(k + '-a'), z = hex(k + '-b'), c = cr(ink, a.map((x, i) => (x + z[i]) / 2));
+      assert.ok(c >= 4.5, `${name}: text on --${k} is ${c.toFixed(2)}:1`);
+    }
+  }
+});

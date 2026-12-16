@@ -4,7 +4,7 @@
 // ============================================================================
 import * as C from './calc.js';
 import { CONFIG } from './config.js';
-import { S, rerender, derive } from './state.js';
+import { S, rerender, derive, dayLimit } from './state.js';
 import { I, esc, fmtN, fmtKg, signed, fmtDate, dowShort, fmtTime, ago, toast, sheet, confirmBox, lightbox, systemAlert, rankBadge, compressImage, lineChart, barChart, $, $$ } from './ui.js';
 import { THEMES, themeFor, applyTheme } from './theme.js';
 import * as D from './data.js';
@@ -12,6 +12,7 @@ import { searchFoods, localName } from './foods.js';
 import { MICROS } from './foods-micro.js';
 import { avatar, avatarSheet } from './avatar.js';
 import { foodTags, dailyTip, goalOf, GOALS, GUIDE } from './guide.js';
+import { dailyMyth } from './myths.js';
 import * as L from './looks.js';
 import { coachTheme, setCoachTheme } from './theme.js';
 import { t, tn, N_, lang, isTh, loadLang, LANGS } from './i18n.js';
@@ -75,7 +76,7 @@ export function topbar({ title, sub = '', left = '', right = '' }) {
 /** Bottom tab bar. `prime` (1.13): the one tab that always stands out (clients: Train); `primeLive` = a workout is open. */
 export function nav(items, active, prime = '', primeLive = false) {
   return `<nav class="nav" aria-label="${esc(t('Main'))}"><div class="inner">${items.map(([id, label, icon, badge]) =>
-    `<a href="#${id}" class="${active === id ? 'on' : ''}${id === prime ? ' prime' : ''}${id === prime && primeLive ? ' live' : ''}" ${active === id ? 'aria-current="page"' : ''}><span class="ic">${I[icon]}</span><span>${label}</span>${badge ? `<span class="badge">${badge > 99 ? '99+' : badge}</span>` : ''}</a>`).join('')}</div></nav>`;
+    `<a href="#${id}" class="${active === id ? 'on' : ''}${id === prime ? ' prime' : ''}${id === prime && primeLive ? ' live' : ''}" ${active === id ? 'aria-current="page"' : ''}><span class="ic">${I[icon]}</span><span>${label}</span>${badge === 'dot' ? `<span class="badge dot" role="img" aria-label="${esc(t('New looks'))}"></span>` : badge ? `<span class="badge">${badge > 99 ? '99+' : badge}</span>` : ''}</a>`).join('')}</div></nav>`;
 }
 export function clientNav(active) {
   const ch = S.ch;
@@ -84,7 +85,7 @@ export function clientNav(active) {
   // 1.5: five clear tabs. Chat + Notes live together under "Coach"; profile, rank and settings under "Me".
   const tab = { notes: 'chat', rank: 'me', guide: 'food', look: 'me', workout: 'train' }[active] || active;
   const fresh = ch && ch.profile ? L.unseen(ch.uid, (ch.profile.look || {}).got).length : 0; // new looks not opened yet
-  return nav([['home', t('Status'), 'home'], ['food', t('Food'), 'food'], ['train', t('Train'), 'dumbbell'], ['progress', t('Progress'), 'chart', d ? d.due.length : 0], ['chat', t('Coach'), 'chat', unread], ['me', t('Profile'), 'user', fresh]], tab, 'train', !!(ch && tab !== 'train' && S.trainHooks && S.trainHooks.live(ch)));
+  return nav([['home', t('Status'), 'home'], ['food', t('Food'), 'food'], ['train', t('Train'), 'dumbbell'], ['progress', t('Progress'), 'chart', d ? d.due.length : 0], ['chat', t('Coach'), 'chat', unread], ['me', t('Profile'), 'user', fresh ? 'dot' : 0]], tab, 'train', !!(ch && tab !== 'train' && S.trainHooks && S.trainHooks.live(ch)));
 }
 /** Chat | Notes switch at the top of the client's Coach tab. */
 export function coachSubnav(cur) {
@@ -130,7 +131,7 @@ function weekStrip(d, n = 7) {
   let h = '';
   for (let i = n - 1; i >= 0; i--) {
     const k = C.addDays(S.today, -i);
-    const st = C.dayStatus(d.days[k], d.ep.target, d.plan, k === S.today);
+    const st = C.dayStatus(d.days[k], (k === S.today ? d.ep : d.epBase).target, d.plan, k === S.today);
     h += `<div class="d"><span>${dowShort(k)}</span><span class="dot st-${st}" title="${esc(t(ST_WORD[st] || st))}">${Number(k.slice(8))}</span></div>`;
   }
   return `<div class="week">${h}</div>`;
@@ -162,7 +163,7 @@ export function clientHome() {
     <p class="sysline" style="margin:0 0 6px">${n === 0 ? t('Daily quest has arrived. <b>Log your first meal.</b>') : LV_TEXT[b.level](b)}</p>
     <div class="statgrid">${gauge(b)}
     <div class="kpis"><div><b class="num">${fmtN(b.used)}</b><span>${esc(t('Eaten'))}</span></div><div><b class="num">${fmtN(d.ep.target)}</b><span>${esc(t('Daily limit'))}</span></div><div><b class="num">${fmtN(d.ep.tdee)}</b><span>${esc(t('Daily burn'))}</span></div></div></div>
-    ${macroRow(d.today, d.ep)}
+    ${cardioNote(d)}${macroRow(d.today, d.ep)}
     ${d.today.w ? `<p class="small c-amber" style="margin:10px 0 0">${esc(tn(d.today.w, '{n} food is waiting for {coach}\'s calorie estimate. Your total goes up when it is added.', '{n} foods are waiting for {coach}\'s calorie estimate. Your total goes up when they are added.', { coach: coachName() }))}</p>` : ''}
   </section>
   <section class="win" aria-label="${esc(t('Daily quest'))}">
@@ -175,11 +176,13 @@ export function clientHome() {
     <div class="win-h"><span class="tag">${esc(t('Last 7 days'))}</span><span class="grow"></span><span class="small">${tn(j.streak, 'Streak: <span class="c-blue num">{n}</span> day · best <span class="num">{best}</span>', 'Streak: <span class="c-blue num">{n}</span> days · best <span class="num">{best}</span>', { best: j.best })}</span></div>
     ${weekStrip(d)}<div style="margin-top:10px">${legend()}</div>
   </section>
-  ${pr ? `<section class="win" aria-label="${esc(t('Forecast'))}"><div class="win-h"><span class="tag">${esc(t('Forecast'))}</span><span class="grow"></span><a href="#progress">${esc(t('Full forecast'))}</a></div>
+  ${pr ? `<section class="win" aria-label="${esc(t('Forecast'))}"><div class="win-h"><span class="tag">${esc(t('Forecast'))}</span><span class="grow"></span><a class="link" style="display:inline-grid;align-items:center;text-decoration:none" href="#progress">${esc(t('Full forecast'))}</a></div>
     <p class="dim small" style="margin:0 0 10px">${t('Your expected weight on your goal date, <span class="nowrap">{date}</span> ({n} days to go)', { date: esc(fmtDate(d.p.goalDate, { year: true })), n: pr.left })}</p>
     ${forecastCards(d)}</section>` : ''}
   <button class="fab" data-act="add-food" aria-label="${esc(t('Log food'))}">${I.plus}</button>`;
 }
+/** 1.15: says where the extra calories come from on a day the coach lets cardio count. */
+const cardioNote = (d) => (d.ep.cardio ? `<p class="cardnote small">${I.run}<span>${esc(t('+{n} kcal today from your cardio', { n: fmtN(d.ep.cardio) }))}</span></p>` : '');
 const GUIDE_ID = { 'm-p': 'protein', 'm-c': 'carbs', 'm-f': 'fat', 'm-fb': 'fibre' };
 /** Protein / carbs / fat / fibre eaten vs target (protein, carbs, fat targets come from the coach's plan; fibre is automatic unless the coach changes it). */
 export function macroRow(rec, ep) {
@@ -201,24 +204,37 @@ export const macroPills = (e) => {
   return h ? `<span class="mps">${h}</span>` : '';
 };
 const hasMicro = (e) => MICROS.some((m) => e[m.k] !== undefined && e[m.k] !== null);
+const MICRO_SHORT = { sg: N_('Sugar'), na: N_('Sodium'), po: N_('Potassium'), sf: N_('Sat. fat'), cl: N_('Cholest.') };
+const MICRO_WHY = {
+  sg: N_('Easy to overdo in drinks and sauces. It leaves you hungry again soon.'),
+  na: N_('Too much makes you hold water, and over years it raises blood pressure.'),
+  po: N_('Helps your muscles and nerves work, and balances out sodium.'),
+  sf: N_('From fatty meat, coconut milk and fried food. Less is better for your heart.'),
+  cl: N_('Mostly from eggs, seafood and organ meat. Saturated fat matters more.'),
+};
 /**
- * 1.11 "More nutrients": sugar, sodium, potassium, saturated fat, cholesterol. Quiet on purpose:
- * folded away by default, no XP, no alerts; amber (never red) when a limit is passed.
+ * "More nutrients": sugar, sodium, potassium, saturated fat, cholesterol. 1.15: five small rings that are always
+ * visible, so people see at a glance how the day is going and that there is more behind a tap. Opened, each one
+ * says what it does and which food today added most. Still no XP and no alerts; amber (never red) over a limit.
  */
 export function microRow(rec, ep, plan, entries) {
   rec = rec || {};
   const tg = C.microTargets(ep.target, plan);
   let open = false; try { open = localStorage.getItem('pt-micro-open') === '1'; } catch (e) { /* ignore */ }
-  const missing = entries ? Object.values(entries).filter((e) => e && !e.est && !hasMicro(e)).length : 0;
-  const overs = MICROS.filter((m) => tg[m.k].max && (Number(rec[m.k]) || 0) > tg[m.k].max);
+  const all = entries ? Object.values(entries).filter((e) => e && !e.est) : [];
+  const missing = all.filter((e) => !hasMicro(e)).length;
   const fmt = (m, v) => fmtN(v, m.dp && v < 10 && v % 1 ? 1 : 0);
-  const rows = MICROS.map((m) => {
+  const info = MICROS.map((m) => {
     const have = Number(rec[m.k]) || 0, tgt = tg[m.k], lim = tgt.max ?? tgt.min;
-    const pct = lim ? Math.min(100, (have / lim) * 100) : 0;
-    const over = tgt.max && have > tgt.max;
-    return `<div class="mi ${over ? 'over' : ''} ${m.good ? 'good' : ''}"><span class="mn">${esc(t(m.name))}</span><span class="mv num">${fmt(m, have)}<small> / ${esc(fmt(m, lim))} ${m.unit}</small></span><span class="mm"><i style="width:${pct.toFixed(1)}%"></i></span><small class="ml">${esc(tgt.max ? (over ? t('over the limit') : t('limit')) : t('aim for at least'))}</small></div>`;
-  }).join('');
-  return `<div class="micro ${open ? 'open' : ''}"><button type="button" class="mic-h" data-act="micro-tog" aria-expanded="${open}"><span>${esc(t('More nutrients'))}</span>${overs.length ? `<span class="mic-flag">${esc(overs.map((m) => t(m.name)).join(', '))} · ${esc(t('over'))}</span>` : `<span class="dim small">${esc(t('sugar, sodium, potassium…'))}</span>`}<span class="grow"></span>${I.down}</button>
+    const top = all.reduce((x, e) => ((Number(e[m.k]) || 0) > (x ? Number(x[m.k]) || 0 : 0) ? e : x), null);
+    return { m, have, tgt, lim, pct: lim ? (have / lim) * 100 : 0, over: !!(tgt.max && have > tgt.max), met: !!(tgt.min && have >= tgt.min), top };
+  });
+  const overs = info.filter((x) => x.over), any = info.some((x) => x.have > 0);
+  const R = 17, Q = 2 * Math.PI * R;
+  const ring = (x) => `<span class="mr5 ${x.over ? 'over' : x.met ? 'met' : ''}"><svg viewBox="0 0 42 42" aria-hidden="true"><circle class="t" cx="21" cy="21" r="${R}"/><circle class="b" cx="21" cy="21" r="${R}" stroke-dasharray="${Q.toFixed(1)}" stroke-dashoffset="${(Q * (1 - Math.min(1, x.pct / 100))).toFixed(1)}"/></svg><b class="num">${Math.min(999, Math.round(x.pct))}<i>%</i></b><small>${esc(t(MICRO_SHORT[x.m.k]))}</small></span>`;
+  const state = !any ? t('Fills in as you log food') : overs.length ? tn(overs.length, '{n} over the limit', '{n} over the limit') : t('All within limits');
+  const rows = info.map(({ m, have, tgt, lim, pct, over, met, top }) => `<div class="mi ${over ? 'over' : ''} ${met ? 'met' : ''}"><span class="mn">${esc(t(m.name))}</span><span class="mv num">${fmt(m, have)}<small> / ${esc(fmt(m, lim))} ${m.unit}</small></span><span class="mm"><i style="width:${Math.min(100, pct).toFixed(1)}%"></i></span><small class="ml">${esc(tgt.max ? (over ? t('over the limit') : t('limit')) : met ? t('reached') : t('aim for at least'))}</small><small class="mw">${esc(t(MICRO_WHY[m.k]))}${top && have > 0 ? ` <b>${esc(t('Most today: {food} ({n} {u})', { food: localName(top.name), n: fmt(m, Number(top[m.k]) || 0), u: m.unit }))}</b>` : ''}</small></div>`).join('');
+  return `<div class="micro ${open ? 'open' : ''}"><button type="button" class="mic-h" data-act="micro-tog" aria-expanded="${open}"><span class="mic-t"><b>${esc(t('More nutrients'))}</b><small class="${overs.length ? 'c-amber' : any ? 'c-green' : 'dim'}">${esc(state)}</small><span class="mic-go">${esc(open ? t('Close') : t('See details'))}${I.down}</span></span><span class="mic-r">${info.map(ring).join('')}</span></button>
     ${open ? `<div class="mic-b">${rows}<p class="hint" style="margin:6px 0 0">${esc(t('Limits: sugar 13% of your daily limit (Thai label guide), sodium 2,000 mg and saturated fat under 10% of calories (WHO), cholesterol 300 mg (Thai label). Potassium: at least 3,510 mg (WHO); follow your doctor if you have kidney problems.'))}${missing ? ' ' + esc(tn(missing, 'Only counts foods that have these numbers ({n} food without).', 'Only counts foods that have these numbers ({n} foods without).')) : ''}</p></div>` : ''}</div>`;
 }
 ACTIONS['micro-tog'] = () => { let o = false; try { o = localStorage.getItem('pt-micro-open') === '1'; localStorage.setItem('pt-micro-open', o ? '0' : '1'); } catch (e) { /* ignore */ } rerender(); };
@@ -229,9 +245,9 @@ const hasFibre = (e) => e.fb !== undefined && e.fb !== null;
 function guideCard() {
   let seen = false; try { seen = localStorage.getItem('pt-guide-seen') === '1'; } catch (e) { /* ignore */ }
   if (seen) return '';
-  return `<section class="win guide-new" aria-label="${esc(t('Food guide'))}"><div class="win-h"><span class="tag">${esc(t('New'))}</span><span class="grow"></span><button class="iconbtn" data-act="guide-dismiss" aria-label="${esc(t('Hide this card'))}" style="width:36px;height:36px">${I.x}</button></div>
-    <p style="margin:0 0 12px">${t('<b>Food guide:</b> what to eat for protein, carbs, fat and fibre, foods that cause bloating (FODMAP), blood sugar and salt. Tap Protein, Carbs, Fat or Fibre above to jump in.')}</p>
-    <a class="btn block" href="#guide" data-act="guide-open">${I.book} ${esc(t('Open the food guide'))}</a></section>`;
+  return `<section class="win guide-new" aria-label="${esc(t('Guide'))}"><div class="win-h"><span class="tag">${esc(t('New'))}</span><span class="grow"></span><button class="iconbtn" data-act="guide-dismiss" aria-label="${esc(t('Hide this card'))}" style="width:36px;height:36px">${I.x}</button></div>
+    <p style="margin:0 0 12px">${t('<b>Guide:</b> what to eat for protein, carbs, fat and fibre, how insulin works, what causes bloating, and a Myth buster. Tap Protein, Carbs, Fat or Fibre above to jump in.')}</p>
+    <a class="btn block" href="#guide" data-act="guide-open">${I.book} ${esc(t('Open the guide'))}</a></section>`;
 }
 ACTIONS['guide-dismiss'] = () => { try { localStorage.setItem('pt-guide-seen', '1'); } catch (e) { /* ignore */ } rerender(); };
 ACTIONS['guide-open'] = () => { try { localStorage.setItem('pt-guide-seen', '1'); } catch (e) { /* ignore */ } location.hash = 'guide'; };
@@ -255,7 +271,7 @@ export function appearanceRow(ch, j) {
   const got = (ch.profile.look || {}).got || [];
   const fresh = L.unseen(ch.uid, got).length;
   const { n, of } = lookCounts(j, got, false);
-  return `<a class="linkrow" href="#look">${I.palette}<span class="grow">${esc(t('Appearance'))}${fresh ? ` <span class="badge" style="position:static;margin-left:4px">${esc(t('{n} new', { n: fresh }))}</span>` : ''}<small>${esc(t('Colours, backgrounds, frames, ring, titles · {n} of {of} unlocked', { n, of }))}</small></span><span class="chev">${I.right}</span></a>`;
+  return `<a class="linkrow" href="#look">${I.palette}<span class="grow">${esc(t('Appearance'))}${fresh ? ` <span class="badge new">${esc(t('{n} new', { n: fresh }))}</span>` : ''}<small>${esc(t('Colours, backgrounds, frames, ring, titles · {n} of {of} unlocked', { n, of }))}</small></span><span class="chev">${I.right}</span></a>`;
 }
 /** What the next rewards are (for the Rank screen). */
 export function rewardsSection(ch, j) {
@@ -337,7 +353,7 @@ export function lookView() {
   </section>
   <nav class="chips lslots" aria-label="${esc(t('Parts'))}">${L.SLOTS.map((x) => {
     const nNew = fresh.filter((id) => id.startsWith(x.id + ':')).length;
-    return `<button type="button" class="chip ${x.id === slot ? 'on' : ''}" data-act="look-slot" data-s="${x.id}" ${x.id === slot ? 'aria-current="true"' : ''}>${esc(t(x.name))}${nNew ? ` <span class="badge" style="position:static">${nNew}</span>` : ''}</button>`;
+    return `<button type="button" class="chip ${x.id === slot ? 'on' : ''}" data-act="look-slot" data-s="${x.id}" ${x.id === slot ? 'aria-current="true"' : ''}>${esc(t(x.name))}${nNew ? ` <span class="badge new">${nNew}</span>` : ''}</button>`;
   }).join('')}</nav>
   <section class="win" aria-label="${esc(slotName(slot))}"><div class="win-h"><span class="tag">${esc(slotName(slot))}</span></div>
     <p class="dim small" style="margin:-6px 0 12px">${esc(t((L.SLOTS.find((x) => x.id === slot) || {}).desc || ''))}</p>
@@ -433,9 +449,9 @@ export function foodView(ch, opts = {}) {
   D.watchDay(ch, yday);
   const yEntries = Object.values(ch.dayDocs[yday] || {});
   const rec = d.days[date] || { k: 0, p: 0, n: 0 };
-  const target = date === S.today ? d.ep.target : (rec.t || d.ep.target); // past days keep the limit they had
+  const target = dayLimit(ch, d, date).t; // past days keep the limit they had
   const b = C.budget(rec.k, target);
-  const st = C.dayStatus(rec, d.ep.target, d.plan, date === S.today);
+  const st = C.dayStatus(rec, target, d.plan, date === S.today);
   const stLabel = { cleared: t('Cleared: on target'), over: t('Over the limit'), under: t('Ate too little (under {n}% of limit)', { n: Math.round(C.clearBand(d.plan).low * 100) }), progress: t('Today so far'), none: t('Nothing logged') }[st];
   let body;
   const coachSide = ch.role === 'coach';
@@ -474,7 +490,7 @@ export function foodView(ch, opts = {}) {
     <div class="row"><div class="grow"><b class="num" style="font-size:22px">${fmtN(rec.k)}</b> <span class="dim">/ ${fmtN(target)} kcal</span></div>
     <div class="num ${b.level === 'over' ? 'c-red' : 'c-blue'}" style="font-weight:600">${esc(b.left >= 0 ? t('{n} kcal left', { n: fmtN(b.left) }) : t('{n} kcal over', { n: fmtN(-b.left) }))}</div></div>
     <div class="meter ${b.level === 'over' ? 'red' : b.level === 'p5' || b.level === 'p10' || b.level === 'p20' ? 'amber' : ''}" style="margin-top:8px"><i style="width:${Math.min(100, b.pctUsed).toFixed(1)}%"></i></div>
-    ${macroRow(rec, d.ep)}
+    ${date === S.today ? cardioNote(d) : ''}${macroRow(rec, d.ep)}
     ${microRow(rec, d.ep, d.plan, entries)}
     ${rec.w ? `<p class="small c-amber" style="margin:10px 0 0">${esc(coachSide ? tn(rec.w, '{n} food waiting for your estimate (counted as 0 kcal until then).', '{n} foods waiting for your estimate (counted as 0 kcal until then).') : tn(rec.w, '{n} food waiting for {who}\'s estimate (counted as 0 kcal until then).', '{n} foods waiting for {who}\'s estimate (counted as 0 kcal until then).', { who }))}</p>` : ''}
     ${noMacro ? `<p class="hint" style="margin:8px 0 0">${esc(tn(noMacro, 'Protein, carbs, fat and fibre only count foods that have them ({n} food without).', 'Protein, carbs, fat and fibre only count foods that have them ({n} foods without).'))}</p>` : ''}
@@ -496,12 +512,13 @@ function guideNudge(rec, ep, b, profile) {
   let to, kick, big, sub;
   if (pLeft >= 20) { to = 'protein'; kick = t('Protein'); big = t('{n} g protein to go today', { n: fmtN(pLeft) }); sub = t('Best protein picks for {goal}', { goal: gn }); }
   else if (fLeft >= 8) { to = 'fibre'; kick = t('Fibre'); big = t('{n} g fibre to go today', { n: fmtN(fLeft) }); sub = t('Easy fibre picks for {goal}', { goal: gn }); }
-  else if (goal !== 'gain' && ['p10', 'p5', 'over'].includes(b.level)) { to = 'basics'; kick = t('Still hungry?'); big = t('Foods that fill you up for very few calories'); sub = t('Open the Food guide'); }
+  else if (goal !== 'gain' && ['p10', 'p5', 'over'].includes(b.level)) { to = 'basics'; kick = t('Still hungry?'); big = t('Foods that fill you up for very few calories'); sub = t('Open the guide'); }
+  else if (Number(S.today.slice(8)) % 2) { to = 'myths'; kick = t('True or myth?'); big = `“${t(dailyMyth(S.today).claim)}”`; sub = t('Take a guess'); } // 1.15: a belief to check every other day
   else { const tip = dailyTip(goal, S.today); to = tip.s.id; kick = t('Tip of the day · {topic}', { topic: t(tip.s.title) }); big = t(tip.text); sub = t('More picks for {goal}', { goal: gn }); }
   const topic = GUIDE.find((s) => s.id === to);
-  return `<a class="gnudge" href="#guide/${to}" style="--gc:${topic ? topic.color : 'var(--acc)'}" aria-label="${esc(t('Food guide: {what}', { what: big }))}">
+  return `<a class="gnudge" href="#guide/${to}" style="--gc:${topic ? topic.color : 'var(--acc)'}" aria-label="${esc(t('Guide: {what}', { what: big }))}">
     <span class="gn-ic" aria-hidden="true">${I.book}</span>
-    <span class="gn-t"><small>${esc(t('Food guide · {what}', { what: kick }))}</small><b>${esc(big)}</b><span>${esc(sub)} ${I.right}</span></span></a>`;
+    <span class="gn-t"><small>${esc(t('Guide · {what}', { what: kick }))}</small><b>${esc(big)}</b><span>${esc(sub)} ${I.right}</span></span></a>`;
 }
 
 ACTIONS['food-day'] = (el) => {
@@ -576,11 +593,10 @@ export function foodSheet(ch, date, id, meal) {
       <div class="photo-pick"><button type="button" class="thumb" id="fs-thumb" aria-label="${esc(t('Photo'))}" ${f.ph ? `data-ph="${esc(f.ph)}"` : ''}>${f.ph ? '' : I.camera}</button>
         <div class="grow"><b>${esc(t('Photo'))}</b> <span class="dim small">${esc(t('(optional)'))}</span><br><span class="dim small" id="fs-phl">${esc(f.ph ? t('Tap the photo to see it full-screen') : t('Tap to take or choose a photo'))}</span>
         <div class="acts"><label class="link" id="fs-pickl" style="cursor:pointer">${esc(f.ph ? t('Change photo') : t('Add photo'))}<input type="file" accept="image/*" id="fs-file" class="hide"></label>${f.ph ? `<button class="link" id="fs-rmph" type="button">${esc(t('Remove photo'))}</button>` : ''}</div></div></div>
-      <div class="preview" id="fs-prev"></div>
-      <p class="err hide" id="fs-err"></p>
-      <button class="btn primary block" id="fs-save">${esc(estFor ? t('Save estimate') : old ? t('Save changes') : t('Add to food log'))}</button>
       ${old ? `<button class="btn danger block" id="fs-del">${I.trash} ${esc(t('Delete'))}</button>` : ''}
-    </div>`,
+    </div><div class="sfoot"><div class="preview" id="fs-prev"></div>
+      <p class="err hide" id="fs-err"></p>
+      <button class="btn primary block" id="fs-save">${esc(estFor ? t('Save estimate') : old ? t('Save changes') : t('Add to food log'))}</button></div>`,
     onMount(el, api) {
       const name = $('#fs-name', el), g = $('#fs-g', el), k = $('#fs-k', el), p = $('#fs-p', el), c = $('#fs-c', el), fat = $('#fs-f', el), fib = $('#fs-fb', el), sugg = $('#fs-sugg', el), ask = $('#fs-ask', el);
       const mi = Object.fromEntries(MICROS.map((m) => [m.k, $('#fs-' + m.k, el)]));
@@ -601,7 +617,7 @@ export function foodSheet(ch, date, id, meal) {
         if (date !== S.today && !old) { $('#fs-prev', el).textContent = t('Logging for {date}.', { date: fmtDate(date, { dow: true }) }); return; }
         const d = derive(ch);
         const rec = d.days[date] || { k: 0 };
-        const tgt = date === S.today ? d.ep.target : (rec.t || d.ep.target);
+        const tgt = dayLimit(ch, d, date).t;
         const after = rec.k - (old ? Number(old.kcal) || 0 : 0) + (Number(k.value) || 0);
         const b = C.budget(after, tgt);
         const col = b.level === 'over' || b.level === 'p5' ? 'c-red' : b.level === 'p10' || b.level === 'p20' ? 'c-amber' : 'c-blue';
@@ -957,7 +973,7 @@ export function kcalSection(d, title = t('Calories')) {
   let sum = 0, cleared = 0, done = 0;
   for (let k = w.from; k <= w.to && k < S.today; k = C.addDays(k, 1)) {
     const r = d.days[k];
-    if (r && r.n) { done++; sum += r.k; if (C.dayStatus(r, d.ep.target, d.plan, false) === 'cleared') cleared++; }
+    if (r && r.n) { done++; sum += r.k; if (C.dayStatus(r, d.epBase.target, d.plan, false) === 'cleared') cleared++; }
   }
   const tr = w.to >= S.today ? d.days[S.today] : null;
   const summary = [done ? tn(done, 'Average <b class="num">{avg}</b> kcal over {n} finished day with food logged · {cleared} cleared', 'Average <b class="num">{avg}</b> kcal over {n} finished days with food logged · {cleared} cleared', { avg: fmtN(sum / done), cleared }) : esc(t('No finished days with food logged in this period')),
@@ -999,7 +1015,7 @@ export function drawCharts(root, ch) {
       const days = [];
       for (let k = w.from; k <= w.to; k = C.addDays(k, 1)) {
         const r = d.days[k];
-        days.push({ k, v: r ? r.k : 0, t: k === S.today ? d.ep.target : (r && r.t) || d.ep.target, st: C.dayStatus(r, d.ep.target, d.plan, k === S.today), n: r ? r.n : 0 });
+        days.push({ k, v: r ? r.k : 0, t: k === S.today ? d.ep.target : (r && r.t) || d.epBase.target, st: C.dayStatus(r, (k === S.today ? d.ep : d.epBase).target, d.plan, k === S.today), n: r ? r.n : 0 });
       }
       barChart(el, days, { statusText: { cleared: t('Cleared: in the target range'), over: t('Over the limit'), under: t('Ate too little (or logged too little)'), progress: t('Today so far (not finished)'), none: t('Nothing logged') } });
     } else {
@@ -1037,9 +1053,8 @@ export function checkinSheet(ch, mid, itemId) {
         ? `<div class="photo-pick"><label class="thumb" style="width:110px;height:140px" id="ck-thumb" ${old && old.ph ? `data-ph="${esc(old.ph)}"` : ''}>${old && old.ph ? '' : I.camera}<input type="file" accept="image/*" id="ck-file" class="hide"></label><span class="dim small">${esc(t('Same spot, same light, same pose each time makes changes easy to see.'))}</span></div>`
         : `<label class="f"><span>${esc(mLabel(m))}</span><span class="unit" data-u="${esc(mUnit(m.unit))}"><input class="in" id="ck-v" type="number" inputmode="decimal" step="${m.unit === 'steps' ? 1 : 0.1}" min="0" value="${esc(old ? old.v : '')}"></span></label>
            ${m.id === 'weight' ? `<p class="hint" style="margin:-4px 0 0">${esc(t('Weigh in the morning, after the toilet, before eating.'))}</p>` : ''}`}
-      <p class="err hide" id="ck-err"></p>
-      <button class="btn primary block" id="ck-save">${esc(old ? t('Save') : t('Submit check-in'))}</button>
-      ${old ? `<button class="btn danger block" id="ck-del">${I.trash} ${esc(t('Delete'))}</button>` : ''}</div>`,
+      ${old ? `<button class="btn danger block" id="ck-del">${I.trash} ${esc(t('Delete'))}</button>` : ''}</div>
+      <div class="sfoot"><p class="err hide" id="ck-err"></p><button class="btn primary block" id="ck-save">${esc(old ? t('Save') : t('Submit check-in'))}</button></div>`,
     onMount(el, api) {
       hydratePhotos(el, ch);
       const v = $('#ck-v', el); if (v) setTimeout(() => v.focus(), 250);
@@ -1172,7 +1187,7 @@ ACTIONS['msg-menu'] = async (el, e) => {
 function editSheet(ch, m) {
   sheet({
     title: t('Edit message'),
-    html: `<div class="stack"><textarea class="in" id="em-t" maxlength="4000" style="min-height:140px">${esc(m.text)}</textarea><p class="hint" style="margin:0">${esc(t('The message will show "edited".'))}</p><button class="btn primary block" id="em-save">${esc(t('Save'))}</button></div>`,
+    html: `<div class="stack"><textarea class="in" id="em-t" maxlength="4000" style="min-height:140px">${esc(m.text)}</textarea><p class="hint" style="margin:0">${esc(t('The message will show "edited".'))}</p></div><div class="sfoot"><button class="btn primary block" id="em-save">${esc(t('Save'))}</button></div>`,
     onMount(el, api) {
       const ta = $('#em-t', el); setTimeout(() => ta.focus(), 200);
       $('#em-save', el).onclick = () => {
@@ -1260,8 +1275,8 @@ function noteSheet(ch, id) {
     html: `<div class="stack"><label class="f"><span>${esc(t('Title'))}</span><input class="in" id="nt-t" maxlength="100" value="${esc(n ? n.title : '')}"></label>
       <label class="f"><span>${esc(t('Note'))}</span><textarea class="in" id="nt-b" maxlength="10000" style="min-height:180px">${esc(n ? n.body : '')}</textarea></label>
       <label class="toggle"><span>${esc(t('Pin to top'))}</span><input type="checkbox" id="nt-p" ${n && n.pinned ? 'checked' : ''}></label>
-      <p class="err hide" id="nt-err"></p>
-      <button class="btn primary block" id="nt-save">${esc(t('Save'))}</button>${n ? `<button class="btn danger block" id="nt-del">${I.trash} ${esc(t('Delete'))}</button>` : ''}</div>`,
+      ${n ? `<button class="btn danger block" id="nt-del">${I.trash} ${esc(t('Delete'))}</button>` : ''}</div>
+      <div class="sfoot"><p class="err hide" id="nt-err"></p><button class="btn primary block" id="nt-save">${esc(t('Save'))}</button></div>`,
     onMount(el, api) {
       setTimeout(() => $(n ? '#nt-b' : '#nt-t', el).focus(), 250);
       $('#nt-save', el).onclick = () => {
@@ -1329,7 +1344,7 @@ function reqLabel(r) {
 // ---------------------------------------------------------------------------
 export function meView(ch) {
   if (!needs(ch)) return loading();
-  const d = derive(ch), p = d.p, ep = d.ep;
+  const d = derive(ch), p = d.p, ep = d.epBase; // 1.15: the plan's normal day, without today's cardio
   const act = C.ACTIVITY.find((a) => a.id === p.activity);
   const ns = notifState();
   const modeText = { lose: t('Lose fat'), maintain: t('Maintain'), gain: t('Build muscle') }[p.mode || 'lose'];
@@ -1341,7 +1356,7 @@ export function meView(ch) {
       <a class="linkrow" href="#train">${I.dumbbell}<span class="grow">${esc(t('Train: plan, workouts, muscle ranks'))}<small>${esc(d.tr && d.tr.overall !== null ? t('Strength rank: {rank}', { rank: tierText(d.tr.overall) }) : t('Pick a gym plan and start ranking your muscles'))}</small></span><span class="chev">${I.right}</span></a>
       <a class="linkrow" href="#rank">${I.bolt}<span class="grow">${esc(t('Hunter rank, titles and XP'))}<small>${esc(j.next ? t('Next: {rank}', { rank: t(j.next.name) }) : t('Highest rank reached'))}</small></span><span class="chev">${I.right}</span></a>
       ${appearanceRow(ch, j)}
-      <a class="linkrow" href="#guide">${I.book}<span class="grow">${esc(t('Food guide'))}<small>${esc(t('What to eat, bloating (FODMAP), blood sugar, salt'))}</small></span><span class="chev">${I.right}</span></a>
+      <a class="linkrow" href="#guide">${I.book}<span class="grow">${esc(t('Guide'))}<small>${esc(t('What to eat, insulin, bloating, and the Myth buster'))}</small></span><span class="chev">${I.right}</span></a>
       <a class="linkrow" href="#notes">${I.notes}<span class="grow">${esc(t('Notes with {coach}', { coach: coachName() }))}<small>${esc(t('Meal ideas, plans and reminders'))}</small></span><span class="chev">${I.right}</span></a>
     </div></section>
   ${langCard()}
@@ -1444,7 +1459,7 @@ function bodySheet(ch) {
     title: t('Body data'),
     html: `<div class="stack">${bodyFields({ ...p, existing: true })}<div class="f"><span class="dim small" style="font-weight:500">${esc(t('Activity level'))}</span>${activityPicker(p.activity)}</div>
       <p class="hint">${esc(t('Your current weight comes from your weigh-ins. Start weight is where your journey began.'))}</p>
-      <p class="err hide" id="b-err"></p><button class="btn primary block" id="b-save">${esc(t('Save'))}</button></div>`,
+      </div><div class="sfoot"><p class="err hide" id="b-err"></p><button class="btn primary block" id="b-save">${esc(t('Save'))}</button></div>`,
     onMount(el, api) {
       segPick(el, '#b-sex');
       $('#b-act', el).onclick = (e) => { const b = e.target.closest('.opt'); if (!b) return; $$('.opt', el).forEach((x) => x.classList.toggle('on', x === b)); };
@@ -1529,7 +1544,7 @@ function goalSheet(ch) {
     const el = $('#g-body', s.el);
     el.innerHTML = `<div class="stack">${goalFields(v)}${deficitBlock(v)}
       <label class="toggle"><span>${esc(t('Restart my forecast from today'))}<br><span class="hint">${esc(t('Your start date becomes today and your start weight {kg}. Rank, XP and history are kept.', { kg: fmtKg(d.weight) }))}</span></span><input type="checkbox" id="g-restart" ${v.restart ? 'checked' : ''}></label>
-      <p class="err hide" id="g-err"></p><button class="btn primary block" id="g-save">${esc(t('Save'))}</button></div>`;
+      </div><div class="sfoot"><p class="err hide" id="g-err"></p><button class="btn primary block" id="g-save">${esc(t('Save'))}</button></div>`;
     bindGoal(el, v, build); bindDeficit(el, v);
     $('#g-restart', el).onchange = (e) => { v.restart = e.target.checked; };
     $('#g-save', el).onclick = () => {

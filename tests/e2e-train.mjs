@@ -14,7 +14,8 @@ const hash = async (p, h) => { await p.evaluate((x) => { location.hash = x; }, h
 const closeSheets = async (p) => { for (const x of await p.locator('.ov .hd [data-x]').all()) await x.click().catch(() => {}); await wait(p, 250); };
 const fits = (p) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 0);
 const okBtn = (p) => p.locator('.ov button.primary, .ov button.danger').last();
-const db = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('pt-demo-db-v5')));
+const tab = async (p, v) => { if (await p.locator('.ttabs').count() === 0) return; await p.locator(`.ttabs [data-v=${v}]`).click(); await wait(p, 350); }; // 1.15: Workout, Ranks, History, Plan
+const db = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('pt-demo-db-v6')));
 
 const page = await ctx.newPage(); watch(page, '[client]');
 await page.goto(B); await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('pt-guide-seen', '1'); }); await page.reload(); await wait(page, 600);
@@ -36,7 +37,7 @@ ok(await page.locator('.nav a').count() === 6, 'bottom bar has 6 tabs');
 await hash(page, 'train');
 let T = await txt(page);
 ok(/unranked/i.test(T) && T.includes('Finish a workout to get your first ranks'), 'new client: unranked with a clear first step');
-ok(T.includes('Build my plan') && T.includes('Log a workout without a plan') && T.includes('See every plan instead'), 'new client: build a plan step by step, see every plan, or log freely');
+ok(T.includes('Build my plan') && T.includes('Other workout') && T.includes('See every plan instead'), 'new client: build a plan step by step, see every plan, or log freely');
 ok(await page.locator('.strhero .tb.none').count() === 1, 'strength card shows a greyed badge before any workout');
 ok(await page.locator('.strhero .bmap').count() === 2 && await page.locator('.strhero .bmap .hair path').count() > 0, 'Train always shows the female body map front and back, hair drawn as hair');
 ok(await page.locator('[data-act=wk-view]').count() === 0 && !/\bSimple\b/.test(T), 'no Simple / Detailed switch any more');
@@ -85,10 +86,10 @@ ok(await page.locator('#nextwk img').count() === 0, 'no picture on the card');
 await page.evaluate(() => window.scrollTo(0, 0)); await wait(page, 300);
 const dockVis = async () => page.locator('#wk-dock').evaluate((e) => !e.hidden).catch(() => false);
 ok(await dockVis(), 'start bar shows while the card is further down');
-await page.click('#wk-dock [data-act=dock-go]'); await wait(page, 900);
+await tab(page, 'workout'); await page.click('#wk-dock [data-act=dock-go]'); await wait(page, 900);
 ok(!(await dockVis()) && await page.locator('#nextwk').evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; }), 'arrow scrolls to the card and the bar hides');
 await page.evaluate(() => window.scrollTo(0, 0)); await wait(page, 300);
-await page.click('#wk-dock [data-act=wk-start]'); await wait(page, 800);
+await tab(page, 'workout'); await page.click('#wk-dock [data-act=wk-start]'); await wait(page, 800);
 ok(await page.evaluate(() => location.hash) === '#workout', 'Start on the bar opens the workout screen');
 ok(await page.locator('.wkex').count() >= 3 && await page.locator('.gwcard').count() === 0, 'workouts open as the full table');
 ok(await page.locator('.nav a.prime.live').count() === 0, 'no pulse while on the workout itself');
@@ -148,18 +149,18 @@ const cel = (await page.locator('.sysalert').innerText().catch(() => '')).toLowe
 ok(cel.includes('xp') && await page.locator('.sysalert .tb img').count() >= 1, 'finishing shows XP earned and the rank badge');
 await clearAlerts(page); await wait(page, 400);
 ok(await page.evaluate(() => location.hash) === '#train', 'back on Train after finishing');
-T = await txt(page);
+await tab(page, 'workout'); T = await txt(page);
 ok(!/unranked/i.test(T), 'first ranks given after a workout');
 ok(await page.locator('.strhero .tb:not(.none) img[src*="badges/tier-"]').count() === 1, 'strength card shows the tier badge');
 ok(await page.locator('#nextwk.hot').count() === 0 && await page.locator('#wk-dock').count() === 0, 'trained today: card calms down, no start bar');
-ok(await page.locator('[data-act=wk-open]').count() === 1, 'history has the workout');
+await tab(page, 'history'); ok(await page.locator('[data-act=wk-open]').count() === 1, 'history has the workout');
 d0 = await db(page);
 const yr = String(new Date().getFullYear());
 const wkDoc = d0[`clients/${fernId}/meta/wk${yr}`];
 ok(wkDoc && Object.keys(wkDoc.items).length === 1, 'workout saved under meta/wk{year}');
 const saved1 = Object.values(wkDoc.items)[0];
 ok(saved1.ex[0].s.length >= 2 && saved1.ex[0].s[0].w === 20 && saved1.ex[0].s[1].w > 20, 'sets saved as lifted (feel adjustment included)');
-ok(d0[`clients/${fernId}/meta/train`].plan.next === 1, 'plan moves on to the next day');
+ok(d0[`clients/${fernId}/meta/train`].plan.cycle.length === 1 && d0[`clients/${fernId}/meta/train`].plan.next === 0, 'full body is one simple day (1.15), so the same day is next again');
 const stW = (d0[`clients/${fernId}/status/client`] || {}).wk;
 ok(stW && stW.n === 1 && stW.xp > 0, 'coach summary (status.wk) updated');
 await hash(page, 'rank');
@@ -169,7 +170,7 @@ ok(await page.locator('img[src*="img/art/"], .art').count() === 0 && await page.
 // ---------- D. free workout, lb, edit + delete ----------
 console.log('D. Free workout, lb, edit and delete');
 await hash(page, 'train');
-await page.click('[data-act=wk-free]'); await wait(page, 900);
+await tab(page, 'workout'); await page.click('[data-act=wk-free]'); await wait(page, 900);
 ok(await page.locator('#xp-q').count() === 1, 'free workout opens the exercise picker');
 await page.fill('#xp-q', 'bench'); await wait(page, 300);
 ok((await page.locator('#xp-list').innerText()).includes('Bench press'), 'search finds Bench press');
@@ -182,13 +183,13 @@ await page.fill('#wk-w-0-0', '95'); await page.fill('#wk-r-0-0', '5');
 await page.click('.gdone'); await wait(page, 400);
 if (await page.locator('.ov button', { hasText: "Yes, it's right" }).count()) { await page.locator('.ov button', { hasText: "Yes, it's right" }).click(); await wait(page, 300); }
 await page.click('[data-act=wk-finish]'); await wait(page, 1200); await clearAlerts(page);
-ok(await page.locator('[data-act=wk-open]').count() === 2, 'free workout in history');
+await tab(page, 'history'); ok(await page.locator('[data-act=wk-open]').count() === 2, 'free workout in history');
 d0 = await db(page);
 const free = Object.values(d0[`clients/${fernId}/meta/wk${yr}`].items).find((w) => w.ex.some((e) => e.x === 'bench'));
 ok(free && Math.abs(free.ex[0].s[0].w - 43.09) < 0.05 && free.ex[0].lb, 'lb saved as kg (95 lb = 43.09 kg) and remembered as lb');
 ok(free.ex[0].s.length === 1, 'only the finished set is saved (the pre-filled ones are not)');
-ok(d0[`clients/${fernId}/meta/train`].plan.next === 1, 'a free workout does not move the plan');
-await page.locator('[data-act=wk-open]').first().click(); await wait(page, 500);
+ok(d0[`clients/${fernId}/meta/train`].plan.next === 0, 'a free workout does not move the plan');
+await tab(page, 'history'); await page.locator('[data-act=wk-open]').first().click(); await wait(page, 500);
 ok((await page.locator('.ov').innerText()).includes('95 lb'), 'history detail shows the lb the client typed');
 await page.click('#wd-edit'); await wait(page, 700);
 ok(await page.evaluate(() => location.hash) === '#workout', 'edit reopens it in the logger');
@@ -198,12 +199,12 @@ await page.click('[data-act=wk-finish]'); await wait(page, 1000); await clearAle
 d0 = await db(page);
 ok(Object.values(d0[`clients/${fernId}/meta/wk${yr}`].items).find((w) => w.ex.some((e) => e.x === 'bench')).ex[0].s[0].r === 6, 'edit saved');
 ok(Object.keys(d0[`clients/${fernId}/meta/wk${yr}`].items).length === 2, 'edit does not duplicate');
-await page.locator('[data-act=wk-open]').first().click(); await wait(page, 500);
+await tab(page, 'history'); await page.locator('[data-act=wk-open]').first().click(); await wait(page, 500);
 await page.click('#wd-del'); await wait(page, 400);
 await okBtn(page).click(); await wait(page, 800);
-ok(await page.locator('[data-act=wk-open]').count() === 1, 'workout deleted');
+await tab(page, 'history'); ok(await page.locator('[data-act=wk-open]').count() === 1, 'workout deleted');
 // discard needs a yes once sets are done
-await page.click('[data-act=wk-free]'); await wait(page, 900);
+await tab(page, 'workout'); await page.click('[data-act=wk-free]'); await wait(page, 900);
 await page.locator('#xp-list [data-x]').first().click(); await wait(page, 500);
 ok(await page.locator('.wkex').count() === 1 && await page.locator('.gwcard').count() === 0, 'the last layout used (table) is remembered');
 await page.fill('#wk-r-0-0', '10'); await page.fill('#wk-w-0-0', '10');
@@ -213,11 +214,11 @@ await page.click('[data-act=wk-discard]'); await wait(page, 400);
 ok((await page.locator('.ov').innerText()).includes('Discard this workout'), 'discard asks first');
 await okBtn(page).click(); await wait(page, 700);
 ok(await page.evaluate(() => location.hash) === '#train' && await page.locator('.livebar').count() === 0, 'discarded, nothing saved');
-ok(await page.locator('[data-act=wk-open]').count() === 1, 'history unchanged after discard');
+await tab(page, 'history'); ok(await page.locator('[data-act=wk-open]').count() === 1, 'history unchanged after discard');
 
 // ---------- E. plan editor, library, sheets, units, detailed view ----------
 console.log('E. Plan editor, library, muscle and exercise sheets, units, detailed view');
-await page.click('[data-act=plan-edit]'); await wait(page, 600);
+await tab(page, 'plan'); await page.click('[data-act=plan-edit]'); await wait(page, 600);
 const setsTxt = await page.locator('.ov .stepper b').first().innerText();
 await page.locator('.ov [data-a="sets+"]').first().click(); await wait(page, 200);
 ok((await page.locator('.ov .stepper b').first().innerText()) !== setsTxt, 'sets stepper works');
@@ -229,25 +230,25 @@ await page.click('#pe-save'); await wait(page, 700);
 d0 = await db(page);
 ok(d0[`clients/${fernId}/meta/train`].plan.cycle[0].slots[0].sets === tr0.plan.cycle[0].slots[0].sets + 1, 'plan edit saved');
 ok(d0[`clients/${fernId}/meta/train`].plan.focus === 'lower' && d0[`clients/${fernId}/meta/train`].plan.len === 30, 'editing keeps the focus and time');
-await page.click('[data-act=ex-library]'); await wait(page, 500);
+await tab(page, 'plan'); await page.click('[data-act=ex-library]'); await wait(page, 500);
 ok(await page.locator('#xp-list [data-x]').count() >= 50, 'library lists the exercises');
 await page.click('#xp-g [data-g=glutes]'); await wait(page, 300);
 ok((await page.locator('#xp-list').innerText()).includes('Hip thrust'), 'muscle filter works');
 await page.locator('#xp-list [data-x=hipthrust]').click(); await wait(page, 600);
 ok(await page.locator('.ov', { hasText: 'How to do it' }).count() === 1, 'exercise sheet opens from the library');
 await closeSheets(page); await closeSheets(page);
-await page.locator('.strhero .bmap .mu.on').first().dispatchEvent('click'); await wait(page, 500);
+await tab(page, 'workout'); await page.locator('.strhero .bmap .mu.on').first().dispatchEvent('click'); await wait(page, 500);
 ok(await page.locator('.ov .mhero').count() === 1, 'tapping a muscle on the body map opens its sheet');
 await closeSheets(page);
-await page.locator('.mranks .mr').first().click(); await wait(page, 500);
+await tab(page, 'ranks'); await page.locator('.mranks .mr').first().click(); await wait(page, 500);
 ok(await page.locator('.ov .mhero').count() === 1, 'muscle sheet opens from the muscle ranks list');
 await closeSheets(page);
-await page.click('[data-act=wk-unit][data-u=lb]'); await wait(page, 500);
-ok((await txt(page)).includes(' lb'), 'whole app switches to lb');
-await page.click('[data-act=wk-unit][data-u=kg]'); await wait(page, 500);
+await tab(page, 'plan'); await page.click('[data-act=wk-unit][data-u=lb]'); await wait(page, 500);
+await tab(page, 'history'); ok((await txt(page)).includes(' lb'), 'whole app switches to lb');
+await tab(page, 'plan'); await page.click('[data-act=wk-unit][data-u=kg]'); await wait(page, 500); await tab(page, 'history');
 ok(!(await page.locator('.hist').first().innerText()).includes(' lb'), 'back to kg');
 // full plan picker (Change plan) keeps focus and 20-minute sessions
-await page.click('[data-act=plan-pick]'); await wait(page, 600);
+await tab(page, 'plan'); await page.click('[data-act=plan-pick]'); await wait(page, 600);
 ok(await page.locator('.ov #pp-focus .chip').count() === 3 && await page.locator('.ov #pp-len [data-v="20"]').count() === 1, 'plan picker has focus and 20-minute sessions');
 ok(await page.locator('.ov img').count() === 0, 'plan cards have no pictures');
 await page.click('.ov #pp-wiz'); await wait(page, 600);
@@ -312,18 +313,18 @@ ok((await row.innerText()).includes('Trained today'), 'roster shows the training
 await hash(page, `c/${fernId}/overview`);
 ok(/training/i.test(await txt(page)) && /full body|upper|push/i.test(await txt(page)), 'overview has a training card');
 await hash(page, `c/${fernId}/train`);
-T = await txt(page);
+await tab(page, 'ranks'); T = await txt(page);
 ok(await page.locator('.tabs a').count() === 7 && /muscle ranks/i.test(T), 'coach sees the Train tab with muscle ranks');
-ok(await page.locator('[data-act=wk-open]').count() === 1, 'coach sees the history');
-ok(await page.locator('[data-act=plan-edit]').count() === 1, 'coach can edit the plan');
+await tab(page, 'history'); ok(await page.locator('[data-act=wk-open]').count() === 1, 'coach sees the history');
+await tab(page, 'plan'); ok(await page.locator('[data-act=plan-edit]').count() === 1, 'coach can edit the plan');
 ok(await fits(page), 'coach Train fits');
-await page.click('[data-act=plan-edit]'); await wait(page, 600);
+await tab(page, 'plan'); await page.click('[data-act=plan-edit]'); await wait(page, 600);
 await page.locator('.ov [data-a="sets-"]').first().click(); await wait(page, 200);
 await page.click('#pe-save'); await wait(page, 700);
 d0 = await db(page);
 ok(d0[`clients/${fernId}/meta/train`].plan.by === 'coach' || d0[`clients/${fernId}/meta/train`].plan.edited, 'coach edit marked as the coach\'s');
 await hash(page, 'c/ton/train');
-ok(await page.locator('[data-act=wk-open]').count() >= 2, 'coach sees demo client Ton\'s history');
+await tab(page, 'history'); ok(await page.locator('[data-act=wk-open]').count() >= 2, 'coach sees demo client Ton\'s history');
 // the coach never sees a client's unfinished workout from the client's phone
 ok(await page.locator('.livebar').count() === 0, 'no live bar from another account');
 await hash(page, 'settings');
@@ -335,7 +336,7 @@ await page.click('[data-act=demo-switch]').catch(() => {}); await wait(page, 400
 await page.locator(`[data-act=demo-login][data-id="${fernId}"]`).click().catch(() => {}); await wait(page, 900); await clearAlerts(page);
 if (await page.evaluate(() => sessionStorage.getItem('pt-demo-user')) === fernId) {
   await hash(page, 'train');
-  await page.click('[data-act=plan-pick]'); await wait(page, 500);
+  await tab(page, 'plan'); await page.click('[data-act=plan-pick]'); await wait(page, 500);
   await page.locator('.ov [data-pick]').first().click(); await wait(page, 500);
   ok((await page.locator('.ov').last().innerText()).includes('adjusted your current plan'), 'replacing a coach-edited plan asks first');
   await page.locator('.ov button', { hasText: 'Cancel' }).last().click(); await wait(page, 300);
@@ -355,15 +356,15 @@ console.log('J. Thai, small screens');
   ok(await fits(tp), 'Thai Train fits 360px');
   const dk = tp.locator('#wk-dock');
   if (await dk.count()) ok(await dk.evaluate((e) => e.hidden || (e.scrollWidth <= e.clientWidth + 1 && e.getBoundingClientRect().right <= innerWidth)), 'Thai start bar fits 360px');
-  await tp.click('#nextwk [data-act=wk-start]'); await wait(tp, 800);
+  await tab(tp, 'workout'); await tp.click('#nextwk [data-act=wk-start]'); await wait(tp, 800);
   ok(await fits(tp), 'Thai table logger fits 360px');
   ok(!/Add set|Finish|\bRest\b|Show one exercise/i.test(await txt(tp)), 'table logger fully Thai');
   await tp.click('[data-act=gw-simple]'); await wait(tp, 400);
   ok(await fits(tp), 'Thai one-at-a-time logger fits 360px');
   ok(!/Add set|Finish|\bRest\b|\bDone\b|Set \d of|Exercise \d/i.test(await txt(tp)), 'one-at-a-time logger fully Thai');
-  await tp.click('[data-act=wk-discard]'); await wait(tp, 500);
+  await tp.locator('[data-act=wk-discard]').last().click(); await wait(tp, 500); ok(await fits(tp) && /ทิ้ง/.test(await tp.locator('.ov').innerText()), 'discard always asks, in Thai'); await okBtn(tp).click(); await wait(tp, 600);
   await hash(tp, 'train');
-  await tp.click('[data-act=plan-pick]'); await wait(tp, 600);
+  await tab(tp, 'plan'); await tp.click('[data-act=plan-pick]'); await wait(tp, 600);
   ok(await fits(tp), 'Thai plan picker fits 360px');
   await tp.click('.ov #pp-wiz'); await wait(tp, 600);
   for (let k = 0; k < 5; k++) { ok(await fits(tp), `Thai plan wizard step ${k + 1} fits 360px`); await tp.click('.ov [data-nav="1"]'); await wait(tp, 300); }
@@ -387,9 +388,9 @@ console.log('K. Search, new exercises, holds, assisted machines, own exercises')
   const kp = await kx.newPage(); watch(kp, '[k]');
   await kp.goto(B); await kp.evaluate(() => { localStorage.clear(); localStorage.setItem('pt-guide-seen', '1'); }); await kp.reload(); await wait(kp, 700);
   await kp.click('[data-act=demo-login][data-id=mint]'); await wait(kp, 900); await clearAlerts(kp);
-  const mintId = await kp.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('pt-demo-db-v5'))).find((k) => /^clients\/[^/]+$/.test(k) && JSON.parse(localStorage.getItem('pt-demo-db-v5'))[k].name === 'Mint').split('/')[1]);
+  const mintId = await kp.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('pt-demo-db-v6'))).find((k) => /^clients\/[^/]+$/.test(k) && JSON.parse(localStorage.getItem('pt-demo-db-v6'))[k].name === 'Mint').split('/')[1]);
   await hash(kp, 'train');
-  await kp.click('[data-act=ex-library]'); await wait(kp, 500);
+  await tab(kp, 'plan'); await kp.click('[data-act=ex-library]'); await wait(kp, 500);
   const first = async (q) => { await kp.fill('#xp-q', q); await wait(kp, 250); return kp.locator('#xp-list [data-x]').first().getAttribute('data-x'); };
   ok(await first('barbell bench press') === 'bench', '"barbell bench press" finds Bench press (barbell) first');
   ok(await first('pullups') === 'pullup' && await first('military press') === 'ohp' && await first('lunges') === 'lunge', 'plurals, hyphens and nicknames work');
@@ -414,11 +415,11 @@ console.log('K. Search, new exercises, holds, assisted machines, own exercises')
   ok(cid && /^c[a-z0-9]{8}$/.test(cid) && cust[cid].p.length === 3 && cust[cid].k === 'w', 'own exercise saved in meta/train with a random id');
   ok(await kp.locator('.ov img').count() === 0 && (await kp.locator('.ov').last().innerText()).includes('<img src=x'), 'the name is shown as text, never run as HTML');
   await closeSheets(kp); await closeSheets(kp);
-  await kp.click('[data-act=ex-library]'); await wait(kp, 500); await kp.fill('#xp-q', 'glute'); await wait(kp, 250);
+  await tab(kp, 'plan'); await kp.click('[data-act=ex-library]'); await wait(kp, 500); await kp.fill('#xp-q', 'glute'); await wait(kp, 250);
   ok(await kp.locator(`#xp-list [data-x="${cid}"] .owntag`).count() === 1, 'own exercise is in the library, marked "Yours"');
   await closeSheets(kp);
   // a workout with a hold, an own exercise and an assisted machine
-  await kp.click('[data-act=wk-free]'); await wait(kp, 800);
+  await tab(kp, 'workout'); await kp.click('[data-act=wk-free]'); await wait(kp, 800);
   await kp.fill('#xp-q', 'plank'); await wait(kp, 250); await kp.locator('#xp-list [data-x=plank]').click(); await wait(kp, 500);
   for (const [q, x] of [['glute', cid], ['assisted pull', 'apullup']]) { await kp.click('[data-act=wk-add]'); await wait(kp, 400); await kp.fill('#xp-q', q); await wait(kp, 250); await kp.locator(`#xp-list [data-x="${x}"]`).click(); await wait(kp, 500); }
   const heads = await kp.locator('.wkex .sh').allInnerTexts();
@@ -446,26 +447,26 @@ console.log('K. Search, new exercises, holds, assisted machines, own exercises')
   const yr = String(new Date().getFullYear());
   const saved = Object.values(d[`clients/${mintId}/meta/wk${yr}`].items).find((w) => w.ex.some((e) => e.x === 'plank'));
   ok(saved && saved.ex.find((e) => e.x === 'plank').s[0].r === 45 && saved.ex.find((e) => e.x === cid).s[0].w === 50 && saved.ex.find((e) => e.x === 'apullup').s[0].w === 30, 'saved: 45 s plank, own exercise 50 kg, 30 kg of help');
-  await kp.click('[data-act=wk-records]'); await wait(kp, 500);
+  await tab(kp, 'history'); await kp.click('[data-act=wk-records]'); await wait(kp, 500);
   const rec = await kp.locator('.ov').last().innerText();
   ok(rec.includes('45 s') && rec.includes('Longest hold') && rec.includes('30 kg help'), 'records: longest hold and help shown in plain words');
   ok(await kp.locator(`.ov [data-x="plank"] .tb, .ov [data-x="${cid}"] .tb`).count() === 0, 'holds and own exercises have no strength badge');
   await closeSheets(kp);
   // remove the own exercise: gone from the list, history keeps its name
-  await kp.click('[data-act=ex-library]'); await wait(kp, 500); await kp.fill('#xp-q', 'glute drive'); await wait(kp, 250);
+  await tab(kp, 'plan'); await kp.click('[data-act=ex-library]'); await wait(kp, 500); await kp.fill('#xp-q', 'glute drive'); await wait(kp, 250);
   await kp.locator(`#xp-list [data-x="${cid}"]`).click(); await wait(kp, 500);
   await kp.click('.ov #ox-del'); await wait(kp, 300); await okBtn(kp).click(); await wait(kp, 700);
   await closeSheets(kp); await closeSheets(kp);
-  await kp.click('[data-act=ex-library]'); await wait(kp, 500); await kp.fill('#xp-q', 'glute drive'); await wait(kp, 250);
+  await tab(kp, 'plan'); await kp.click('[data-act=ex-library]'); await wait(kp, 500); await kp.fill('#xp-q', 'glute drive'); await wait(kp, 250);
   ok(await kp.locator(`#xp-list [data-x="${cid}"]`).count() === 0, 'removed from the list');
   await closeSheets(kp);
-  await kp.locator('[data-act=wk-open]').first().click(); await wait(kp, 500);
+  await tab(kp, 'history'); await kp.locator('[data-act=wk-open]').first().click(); await wait(kp, 500);
   ok((await kp.locator('.ov').last().innerText()).includes('glute drive'), 'history still shows its name');
   await closeSheets(kp);
   // the coach can add one for a client
   await kp.click('[data-act=demo-switch]'); await wait(kp, 300); await kp.click('[data-act=demo-login][data-id=coach]'); await wait(kp, 900); await clearAlerts(kp);
   await hash(kp, 'c/ton/train');
-  await kp.click('[data-act=ex-library]'); await wait(kp, 500); await kp.fill('#xp-q', 'reverse hyper'); await wait(kp, 250);
+  await tab(kp, 'plan'); await kp.click('[data-act=ex-library]'); await wait(kp, 500); await kp.fill('#xp-q', 'reverse hyper'); await wait(kp, 250);
   await kp.click('#xp-list [data-own]'); await wait(kp, 500);
   await kp.click('.ov #ox-k [data-v=r]'); await kp.click('.ov #ox-p [data-v=lowback]'); await kp.click('.ov #ox-save'); await wait(kp, 800);
   d = await db(kp);
@@ -480,13 +481,155 @@ console.log('K. Search, new exercises, holds, assisted machines, own exercises')
   await tp.goto(B); await tp.evaluate(() => { localStorage.clear(); localStorage.setItem('pt-guide-seen', '1'); }); await tp.reload(); await wait(tp, 700);
   await tp.click('[data-act=demo-login][data-id=mint]'); await wait(tp, 900); await clearAlerts(tp);
   await hash(tp, 'train');
-  await tp.click('[data-act=ex-library]'); await wait(tp, 500);
+  await tab(tp, 'plan'); await tp.click('[data-act=ex-library]'); await wait(tp, 500);
   await tp.fill('#xp-q', 'แพลงก์'); await wait(tp, 250);
   ok(await tp.locator('#xp-list [data-x=plank]').count() === 1, 'Thai search finds แพลงก์');
   ok(await fits(tp), 'Thai library fits 360px');
   await tp.click('#xp-list [data-own]'); await wait(tp, 500);
   ok(await fits(tp) && !/Weight × reps|Hold for time|Main muscles/.test(await tp.locator('.ov').last().innerText()), 'Thai own-exercise form fits 360px and is Thai');
   await tx.close();
+}
+
+// ---------- L. 1.15: tabs, day buttons, cardio, plan editor, old plans, Myth buster ----------
+console.log('L. Tabs, day buttons, cardio, flexible plans, coach cardio choice, Myth buster');
+{
+  const lx = await browser.newContext({ ...devices['Pixel 5'], isMobile: true, hasTouch: true });
+  const lp = await lx.newPage(); watch(lp, '[l]');
+  await lp.goto(B); await lp.evaluate(() => { localStorage.clear(); localStorage.setItem('pt-guide-seen', '1'); }); await lp.reload(); await wait(lp, 700);
+  const login = async (id) => { if (await lp.locator('[data-act=demo-login]').count() === 0) { await lp.click('[data-act=demo-switch]'); await wait(lp, 400); } await lp.click(`[data-act=demo-login][data-id=${id}]`); await wait(lp, 900); await clearAlerts(lp); };
+  const doc = async (k) => (await db(lp))[k];
+  const yr = String(new Date().getFullYear()), wk = async () => Object.entries((await doc(`clients/ton/meta/wk${yr}`)).items || {}).map(([id, w]) => ({ id, ...w }));
+  const plan = async () => (await doc('clients/ton/meta/train')).plan;
+  const kcalLeft = async () => { await hash(lp, 'food'); return Number((await lp.locator('.view').innerText()).match(/\/ ([\d,]+) kcal/)[1].replace(',', '')); };
+  const bottomVisible = (sel) => lp.locator(sel).last().evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 1; });
+  await login('ton');
+  // tabs
+  await hash(lp, 'train');
+  ok((await lp.locator('.ttabs').innerText()).replace(/\s+/g, ' ').trim() === 'Workout Ranks History Plan', 'four tabs: Workout, Ranks, History, Plan');
+  ok(await lp.locator('.mranks, .hist, [data-act=plan-edit]').count() === 0, 'the Workout tab holds only today: no ranks list, history or plan');
+  await tab(lp, 'ranks'); ok(await lp.locator('.mranks .mr').count() >= 10, 'Ranks: every muscle'); ok(await fits(lp), 'Ranks fits');
+  await tab(lp, 'history'); ok(/personal records/i.test(await txt(lp)) && await lp.locator('.hist').count() >= 3, 'History: records and workouts in one place'); ok(await fits(lp), 'History fits');
+  await tab(lp, 'plan'); ok(await lp.locator('[data-act=plan-edit]').count() === 1, 'Plan: the plan, days and settings'); ok(await fits(lp), 'Plan fits');
+  await hash(lp, 'home'); await lp.click('.nav a[href="#train"]'); await wait(lp, 600);
+  ok(await lp.locator('.ttabs .on, .ttabs [aria-selected=true]').first().innerText() === 'Workout', 'Train in the menu always opens on Workout');
+  // day buttons: simple plan, one tap to switch
+  ok((await plan()).cycle.map((d) => d.name).join() === 'Push,Pull,Legs', 'the plan has one Push, one Pull, one Legs');
+  ok(await lp.locator('.daypick [data-act=day-pick]').count() === 3, 'the training days are buttons on the card');
+  await lp.locator('.daypick [data-act=day-pick]', { hasText: 'Legs' }).click(); await wait(lp, 400);
+  ok(/Start Legs/.test(await lp.locator('#nextwk').innerText()), 'one tap changes the day');
+  await lp.click('#nextwk [data-act=wk-start]'); await wait(lp, 800);
+  ok(/Legs/.test(await lp.locator('.topbar').innerText()), 'and Start opens that day');
+  // add exercise icon is text sized (it once filled the panel)
+  ok(await lp.locator('.wkadd svg').evaluateAll((x) => x.every((e) => e.getBoundingClientRect().width <= 26)), 'plus signs are small');
+  // discard: its own red button, always asks, can be called off
+  const disc = lp.locator('.wkdanger [data-act=wk-discard]');
+  ok(await disc.evaluate((e) => e.classList.contains('danger') && e.getBoundingClientRect().height >= 44), 'discard is a red full-size button');
+  await disc.click(); await wait(lp, 400);
+  ok((await lp.locator('.ov').innerText()).includes('Discard this workout'), 'asks even when nothing is ticked');
+  await lp.locator('.ov button', { hasText: 'Keep training' }).first().click(); await wait(lp, 300);
+  ok(await lp.evaluate(() => location.hash) === '#workout', 'Keep training goes back to the workout');
+  // cardio inside a workout
+  await lp.click('[data-act=wk-addc]'); await wait(lp, 500);
+  await lp.locator('.ov button', { hasText: 'Exercise bike' }).first().click(); await wait(lp, 600);
+  ok(await lp.locator('.wkcard').count() === 1, 'cardio added to the workout');
+  await lp.fill('#wc-m-0', ''); await lp.click('[data-act=wk-cdone]'); await wait(lp, 300);
+  ok((await txt(lp)).includes('Enter how many minutes'), 'no minutes: clear message');
+  await lp.fill('#wc-m-0', '25'); await lp.click('[data-act=wk-cef][data-v=hard]'); await wait(lp, 300);
+  ok(/About \d+ kcal/.test(await lp.locator('.wkcard').innerText()), 'calories shown as an estimate');
+  await lp.reload(); await wait(lp, 1200); await clearAlerts(lp);
+  ok(await lp.inputValue('#wc-m-0') === '25' && await lp.locator('[data-act=wk-cef][data-v=hard].on').count() === 1, 'reload keeps the cardio');
+  await lp.click('[data-act=wk-finish]'); await wait(lp, 600);
+  ok((await lp.locator('.ov').innerText().catch(() => '')).length > 0, 'finishing with unticked cardio asks');
+  await lp.locator('.ov button', { hasText: 'Cancel' }).first().click(); await wait(lp, 300);
+  const n0 = (await wk()).length;
+  await lp.click('[data-act=wk-cdone]'); await wait(lp, 400);
+  await lp.click('[data-act=wk-finish]'); await wait(lp, 1200); await clearAlerts(lp); await wait(lp, 300);
+  let all = await wk(); const mix = all.sort((a, b) => b.at - a.at)[0];
+  ok(all.length === n0 + 1 && mix.c && mix.c[0].k === 'bike' && mix.c[0].min === 25 && mix.c[0].ef === 'hard', 'saved with its cardio');
+  ok((await plan()).next === 0, 'plan carries on from Legs: Push is next');
+  // cardio on its own
+  await hash(lp, 'train'); await tab(lp, 'workout');
+  const lim0 = await kcalLeft(); await hash(lp, 'train');
+  await lp.click('[data-act=cardio-log]'); await wait(lp, 500);
+  ok(await bottomVisible('#cs-ok') && await bottomVisible('.ov .hd [data-x]'), 'cardio sheet: X and Save both visible');
+  await lp.locator('#cs-k button', { hasText: 'Running' }).click(); await wait(lp, 200);
+  await lp.fill('#cs-m', '10'); await lp.fill('#cs-d', '20'); await lp.click('#cs-ok'); await wait(lp, 400);
+  ok((await lp.locator('.ov').last().innerText()).includes('faster than world-class'), '20 km in 10 minutes: asks');
+  await lp.locator('.ov').last().locator('button', { hasText: 'Cancel' }).first().click(); await wait(lp, 300);
+  await lp.fill('#cs-m', '30'); await lp.fill('#cs-d', '5'); await wait(lp, 200);
+  ok(/About \d+ kcal/.test(await lp.locator('#cs-p').innerText()) && (await lp.locator('#cs-p').innerText()).includes('6:00'), 'live estimate and pace');
+  await lp.click('#cs-ok'); await wait(lp, 900);
+  all = await wk(); const run = all.find((w) => !(w.ex || []).length && w.c[0].k === 'run' && w.c[0].km === 5 && w.c[0].min === 30);
+  ok(!!run, 'run saved'); ok((await plan()).next === 0, 'cardio does not move the plan');
+  ok(await kcalLeft() === lim0, 'daily limit unchanged (the coach has not switched it on)');
+  // edit + delete
+  await hash(lp, 'train'); await tab(lp, 'history');
+  ok(/Running/.test(await txt(lp)) && /Longest|Farthest/.test(await txt(lp)), 'history and cardio bests show the run');
+  await lp.click(`[data-act=wk-open][data-id="${run.id}"]`); await wait(lp, 500); await lp.click('#wd-edit'); await wait(lp, 500);
+  ok(await lp.inputValue('#cs-m') === '30', 'edit opens the cardio form filled in');
+  await lp.fill('#cs-m', '40'); await lp.click('#cs-ok'); await wait(lp, 800);
+  ok((await wk()).find((w) => w.id === run.id).c[0].min === 40, 'edit saved');
+  // coach switches cardio calories on
+  await login('coach'); await hash(lp, 'c/ton/plan');
+  await lp.locator('[data-act=plan-cardio]', { hasText: 'Half' }).click(); await wait(lp, 300); await lp.click('[data-act=plan-save]'); await wait(lp, 900);
+  await login('ton');
+  const lim1 = await kcalLeft(); ok(lim1 > lim0 + 100, `half of today's cardio added to the limit (${lim0} → ${lim1})`);
+  ok(/kcal today from your cardio/.test(await txt(lp)), 'and it says why');
+  await hash(lp, 'train'); await tab(lp, 'history'); await lp.click(`[data-act=wk-open][data-id="${run.id}"]`); await wait(lp, 500); await lp.click('#wd-del'); await wait(lp, 400); await okBtn(lp).click(); await wait(lp, 900);
+  const lim2 = await kcalLeft(); ok(lim2 < lim1 && lim2 > lim0, 'deleting the run takes its calories out again');
+  const days = await doc('clients/ton/summary/days').catch(() => null); void days;
+  await login('coach'); await hash(lp, 'c/ton/plan'); await lp.locator('[data-act=plan-cardio]', { hasText: 'No' }).click(); await wait(lp, 300); await lp.click('[data-act=plan-save]'); await wait(lp, 900);
+  await login('ton'); ok(await kcalLeft() === lim0, 'switched off: back to the normal limit');
+  // training days
+  await hash(lp, 'train'); await tab(lp, 'plan'); await lp.click('[data-act=plan-days]'); await wait(lp, 400);
+  const on = await lp.locator('#pd-wd .on').count(); await lp.locator('#pd-wd button:not(.on)').first().click(); await wait(lp, 200); await lp.click('#pd-ok'); await wait(lp, 700);
+  ok((await plan()).wd.length === on + 1 && (await plan()).days === on + 1, 'a training day more: plan and weekly goal follow');
+  // plan editor
+  await lp.click('[data-act=plan-edit]'); await wait(lp, 600);
+  await lp.locator('.ov .sb').evaluate((e) => { e.scrollTop = 0; }); ok(await bottomVisible('#pe-save') && await bottomVisible('.ov .hd [data-x]'), 'top of the editor: X and Save plan visible');
+  await lp.locator('.ov .sb').evaluate((e) => { e.scrollTop = e.scrollHeight; }); await wait(lp, 200); ok(await bottomVisible('#pe-save') && await bottomVisible('.ov .hd [data-x]'), 'scrolled to the end: both still visible');
+  ok(await lp.locator('.ov svg').evaluateAll((x) => x.every((e) => e.getBoundingClientRect().width <= 28)), 'no giant plus sign');
+  ok(await lp.locator('#pe-save').innerText() === 'Done', 'nothing changed: the button says Done');
+  await lp.click('#pe-days [data-a=day-add]'); await wait(lp, 400); await lp.locator('.ov [data-t]', { hasText: 'Push 2' }).click(); await wait(lp, 400);
+  await lp.click('#pe-days [data-a=day-add]'); await wait(lp, 400); await lp.click('.ov [data-t=cardio]'); await wait(lp, 400); await lp.locator('.ov').last().locator('button', { hasText: 'Walking' }).first().click(); await wait(lp, 400);
+  await lp.click('.ov [data-a="min+"]'); await wait(lp, 200);
+  await lp.click('#pe-days [data-a=day-add]'); await wait(lp, 400); await lp.click('.ov [data-t=empty]'); await wait(lp, 400);
+  await lp.click('#pe-save'); await wait(lp, 400);
+  ok(/empty/.test(await lp.locator('#pe-err').innerText()), 'an empty day cannot be saved');
+  await lp.click('.ov [data-a=day-rm]'); await wait(lp, 400); await okBtn(lp).click(); await wait(lp, 400);
+  await lp.click('.ov .hd [data-x]'); await wait(lp, 400);
+  ok((await lp.locator('.ov').last().innerText()).includes('Close without saving'), 'X with changes asks first');
+  await lp.locator('.ov').last().locator('button', { hasText: 'Keep editing' }).first().click(); await wait(lp, 300);
+  ok(await lp.locator('#pe-save').count() === 1, 'and Keep editing keeps the changes');
+  await lp.click('#pe-save'); await wait(lp, 900);
+  let pn = await plan(); const names = pn.cycle.map((d) => d.name);
+  ok(names.length === 5 && names.includes('Push 2') && names.includes('Cardio') && new Set(pn.cycle.map((d) => d.id)).size === 5, `days added: ${names.join(', ')}`);
+  ok(pn.cycle[pn.next].name === 'Push', 'the same day stays next');
+  await hash(lp, 'train'); await tab(lp, 'workout'); await lp.locator('.daypick [data-act=day-pick]', { hasText: 'Cardio' }).click(); await wait(lp, 300); await lp.click('#nextwk [data-act=wk-start]'); await wait(lp, 800);
+  ok(await lp.inputValue('#wc-m-0') === '35', 'a cardio day starts with its planned minutes'); ok(await fits(lp), 'fits');
+  await lp.locator('.wkdanger [data-act=wk-discard]').click(); await wait(lp, 400); await okBtn(lp).click(); await wait(lp, 600);
+  // A and B versions on and off again
+  await tab(lp, 'plan'); await lp.locator('[data-ch=plan-variety]').evaluate((e) => e.click()); await wait(lp, 500); if (await lp.locator('.ov button').count()) { await okBtn(lp).click(); await wait(lp, 800); }
+  ok((await plan()).cycle.map((d) => d.name).join() === 'Push A,Pull A,Legs A,Push B,Pull B,Legs B', 'two versions of each day, one switch');
+  await lp.locator('[data-ch=plan-variety]').evaluate((e) => e.click()); await wait(lp, 800); if (await lp.locator('.ov button').count()) { await okBtn(lp).click(); await wait(lp, 800); }
+  ok((await plan()).cycle.map((d) => d.name).join() === 'Push,Pull,Legs', 'and simple again');
+  // a plan from 1.14 (A/B days) becomes simple by itself; history and an edited plan stay
+  const old = (edited) => lp.evaluate((ed) => { const k = 'pt-demo-db-v6', d = JSON.parse(localStorage.getItem(k)), p = d['clients/ton/meta/train'].plan; const c = p.cycle; p.cycle = [...c.map((x) => ({ ...x, id: x.id.replace(/[AB]$/, '') + 'A', name: x.name.replace(/ [AB]$/, '') + ' A' })), ...c.map((x) => ({ ...x, id: x.id.replace(/[AB]$/, '') + 'B', name: x.name.replace(/ [AB]$/, '') + ' B' }))]; p.next = 4; p.days = 6; delete p.v; delete p.variety; if (ed) p.edited = true; else delete p.edited; localStorage.setItem(k, JSON.stringify(d)); }, edited);
+  const h0 = (await wk()).length; await old(false); await lp.reload(); await wait(lp, 1300); await clearAlerts(lp); await hash(lp, 'train'); await wait(lp, 400);
+  ok((await plan()).cycle.map((d) => d.name).join() === 'Push,Pull,Legs' && (await plan()).next === 1, 'old A/B plan simplified, Pull B was next → Pull is next');
+  ok((await wk()).length === h0, 'history untouched');
+  await old(true); await lp.reload(); await wait(lp, 1300); await clearAlerts(lp); await hash(lp, 'train'); await wait(lp, 400);
+  ok((await plan()).cycle.length === 6, 'an edited plan is left alone'); ok(await fits(lp), 'six day buttons fit');
+  // guide
+  await hash(lp, 'guide/insulin'); ok(/hormone/.test(await txt(lp)) && /See a doctor/.test(await txt(lp)), 'insulin page'); ok(await fits(lp), 'insulin fits');
+  await hash(lp, 'guide/myths'); const c0 = await lp.locator('.myth').count(); ok(c0 >= 20, `${c0} claims to guess`);
+  await lp.locator('#myth-spot [data-v=m]').click(); await wait(lp, 400); await lp.locator('#myth-sleep [data-v=m]').click(); await wait(lp, 400);
+  ok(/You got it right/.test(await lp.locator('#myth-spot').innerText()) && /Not quite/.test(await lp.locator('#myth-sleep').innerText()), 'right and wrong guesses both explained');
+  ok(await lp.locator('#myth-spot a[target=_blank][rel*=noopener]').count() === 1, 'with its source');
+  await lp.reload(); await wait(lp, 1200); await clearAlerts(lp); ok(await lp.locator('.myth.open').count() === 2, 'guesses are remembered'); ok(await fits(lp), 'Myth buster fits');
+  await lp.locator('.mcats .chip').nth(1).click(); await wait(lp, 300); ok(await lp.locator('.myth').count() < c0, 'topics filter');
+  await hash(lp, 'guide'); await lp.locator('input[type=search], #gd-q, .view input').first().fill('creatine'); await wait(lp, 400); ok(/creatine/i.test(await txt(lp)), 'guide search finds myths');
+  await lx.close();
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

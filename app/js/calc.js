@@ -113,6 +113,17 @@ export function energyPlan(profile, plan, weight, onKey) {
 }
 
 /**
+ * 1.15: a day on which the coach lets cardio count. The limit and the burn both go up by the same
+ * amount, so the planned deficit stays the same; the extra calories become carbs and fat, not protein.
+ */
+export function withCardio(ep, kcal, plan) {
+  const k = Math.round(num(kcal) || 0);
+  if (!(k > 0)) return ep;
+  const target = ep.target + k, m = macroTargets(target, ep.protein, plan);
+  return { ...ep, target, tdee: ep.tdee + k, fat: m.fat, carbs: m.carbs, cardio: k };
+}
+
+/**
  * Daily fibre target (grams), a minimum like protein. Automatic unless the coach sets one:
  * 14 g per 1,000 kcal of the daily limit (US/Thai dietary guidelines), at least 25 g (WHO and
  * Thai adult minimum) and at most 38 g (the highest adult guideline; more often bloats).

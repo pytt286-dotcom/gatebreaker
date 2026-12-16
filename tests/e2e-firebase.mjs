@@ -136,6 +136,7 @@ await A.evaluate(() => localStorage.removeItem('pt-look')); await A.reload(); aw
 ok(await A.evaluate(() => document.documentElement.dataset.theme) === 'violet', 'theme saved to profile (rules allow it)');
 ok(await A.evaluate(() => document.documentElement.dataset.frame) === 'minimal', 'appearance saved to the profile on the server (rules allow it)');
 
+const tab = async (p, v) => { await p.locator(`.ttabs [data-v=${v}]`).click(); await wait(p, 500); }; // 1.15: Workout, Ranks, History, Plan
 console.log('Training + profile picture (1.11, real backend)');
 await A.goto(B + 'train'); await wait(A, 2000);
 ok((await txt(A)).includes('Build my plan'), 'Train tab loads from Firestore (no plan yet)');
@@ -154,9 +155,10 @@ for (let i = 0; i < 4 && await A.locator('.sysalert button').count(); i++) { awa
 await A.reload(); await wait(A, 4000);
 for (let i = 0; i < 4 && await A.locator('.sysalert button').count(); i++) { await A.locator('.sysalert button').first().click(); await wait(A, 400); }
 await A.goto(B + 'train'); await wait(A, 2000);
-ok(await A.locator('[data-act=wk-open]').count() === 1 && !(await txt(A)).includes('Unranked'), 'workout saved in Firestore (meta/wk{year}) and ranks come back after reload');
+const ranked = !/unranked/i.test(await txt(A)); await tab(A, 'history');
+ok(await A.locator('[data-act=wk-open]').count() === 1 && ranked, 'workout saved in Firestore (meta/wk{year}) and ranks come back after reload');
 // 1.14: an own exercise and a timed hold, through the real rules, and back after a reload
-await A.click('[data-act=wk-free]'); await wait(A, 1000);
+await tab(A, 'workout'); await A.click('[data-act=wk-free]'); await wait(A, 1000);
 await A.fill('#xp-q', 'cable kneeling hip extension'); await wait(A, 300);
 await A.click('#xp-list [data-own]'); await wait(A, 600);
 await A.click('.ov #ox-p [data-v=glutes]'); await A.click('.ov #ox-save'); await wait(A, 2000);
@@ -171,7 +173,7 @@ for (let i = 0; i < 4 && await A.locator('.sysalert button').count(); i++) { awa
 await A.reload(); await wait(A, 4000);
 for (let i = 0; i < 4 && await A.locator('.sysalert button').count(); i++) { await A.locator('.sysalert button').first().click(); await wait(A, 400); }
 await A.goto(B + 'train'); await wait(A, 2000);
-await A.click('[data-act=wk-records]'); await wait(A, 700);
+await tab(A, 'history'); await A.click('[data-act=wk-records]'); await wait(A, 700);
 { const r = await A.locator('.ov').last().innerText(); ok(r.includes('Cable kneeling hip extension') && r.includes('50 s'), 'own exercise and plank saved through the rules and back after reload'); }
 await A.locator('.ov .hd [data-x]').last().click(); await wait(A, 400);
 await A.goto(B + 'me'); await wait(A, 1500);
@@ -184,13 +186,41 @@ await coach.goto(B + 'clients'); await wait(coach, 2500);
   ok((await row.innerText()).includes('Trained today'), "coach's roster shows Alice trained today (status.wk)"); }
 await coach.locator('.cl', { hasText: 'Alice' }).click(); await wait(coach, 2000);
 await coach.click('.tabs a[href$="/train"]'); await wait(coach, 2500);
+await tab(coach, 'history');
 ok(await coach.locator('[data-act=wk-open]').count() === 2, "coach reads Alice's workouts");
 await coach.click('[data-act=wk-records]'); await wait(coach, 700);
 ok((await coach.locator('.ov').last().innerText()).includes('Cable kneeling hip extension'), "coach sees Alice's own exercise by name");
 await coach.locator('.ov .hd [data-x]').last().click(); await wait(coach, 400);
-await coach.click('[data-act=plan-edit]'); await wait(coach, 800);
+await tab(coach, 'plan'); await coach.click('[data-act=plan-edit]'); await wait(coach, 800);
 await coach.locator('.ov [data-a="sets+"]').first().click(); await coach.click('#pe-save'); await wait(coach, 2500);
 ok((await txt(coach)).includes('Train') && !errs.some((e) => /permission/i.test(e)), 'coach edits her plan (rules allow it)');
+// 1.15: cardio, cardio calories, extra days and the one-time tidy-up of old A/B plans, through the real rules
+{
+  const clearA = async () => { for (let i = 0; i < 4 && await A.locator('.sysalert button').count(); i++) { await A.locator('.sysalert button').first().click(); await wait(A, 400); } };
+  const FS = 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js', AU = 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
+  const train = () => A.evaluate(async ([f, a]) => { const F = await import(f), U = await import(a); return (await F.getDoc(F.doc(F.getFirestore(), `clients/${U.getAuth().currentUser.uid}/meta/train`))).data(); }, [FS, AU]);
+  const limit = async () => { await A.goto(B + 'food'); await wait(A, 1200); return Number((await A.locator('.view').innerText()).match(/\/ ([\d,]+) kcal/)[1].replace(',', '')); };
+  const aId = await A.evaluate(async (a) => (await import(a)).getAuth().currentUser.uid, AU);
+  const l0 = await limit();
+  await A.goto(B + 'train'); await wait(A, 1500); await tab(A, 'workout'); await A.click('[data-act=cardio-log]'); await wait(A, 600);
+  await A.locator('#cs-k button', { hasText: 'Running' }).click(); await A.fill('#cs-m', '40'); await A.fill('#cs-d', '6'); await A.click('#cs-ok'); await wait(A, 2500); await clearA();
+  await A.reload(); await wait(A, 4000); await clearA(); await A.goto(B + 'train'); await wait(A, 1500); await tab(A, 'history');
+  ok(/Running/.test(await txt(A)), 'cardio saved through the rules and back after reload');
+  ok(await limit() === l0, 'limit unchanged while the coach has it off');
+  await coach.goto(B + `c/${aId}/plan`); await wait(coach, 2000); await coach.locator('[data-act=plan-cardio]', { hasText: 'All' }).click(); await wait(coach, 400); await coach.click('[data-act=plan-save]'); await wait(coach, 2500);
+  const l1 = await limit(); ok(l1 > l0 + 150, `coach adds cardio calories: her limit follows live (${l0} → ${l1})`);
+  await coach.goto(B + `c/${aId}/train`); await wait(coach, 2000); await tab(coach, 'workout'); await coach.click('[data-act=cardio-log]'); await wait(coach, 600);
+  await coach.locator('#cs-k button', { hasText: 'Walking' }).click(); await coach.fill('#cs-m', '60'); await coach.click('#cs-ok'); await wait(coach, 3000);
+  ok(await limit() > l1, 'the coach can log cardio for her, limit follows');
+  await A.goto(B + 'train'); await wait(A, 1500); await tab(A, 'plan'); ok(await A.locator('[data-act=plan-edit]').count() === 0, 'a plan the coach changed is his to edit');
+  await tab(coach, 'plan'); await coach.click('[data-act=plan-edit]'); await wait(coach, 700);
+  await coach.click('#pe-days [data-a=day-add]'); await wait(coach, 500); await coach.click('.ov [data-t=cardio]'); await wait(coach, 500); await coach.locator('.ov').last().locator('button', { hasText: 'Exercise bike' }).first().click(); await wait(coach, 500);
+  await coach.click('#pe-save'); await wait(coach, 2500);
+  let tr = await train(); ok(tr.plan.cycle.some((d) => d.name === 'Cardio' && d.c[0].k === 'bike'), 'a cardio day in the plan is saved through the rules');
+  await A.evaluate(async ([f, a]) => { const F = await import(f), U = await import(a); const r = F.doc(F.getFirestore(), `clients/${U.getAuth().currentUser.uid}/meta/train`); const sl = [{ x: 'bench', sets: 3, lo: 8, hi: 12 }]; await F.updateDoc(r, { plan: { type: 'ppl', level: 'some', len: 60, days: 6, wd: [1, 2, 3, 4, 5, 6], next: 3, by: 'client', at: 1, cycle: ['Push A', 'Pull A', 'Legs A', 'Push B', 'Pull B', 'Legs B'].map((name) => ({ id: name.replace(/ /g, '').toLowerCase().replace(/.$/, (x) => x.toUpperCase()), name, slots: sl })) } }); }, [FS, AU]);
+  await A.reload(); await wait(A, 5000); await clearA(); tr = await train();
+  ok(tr.plan.cycle.map((d) => d.name).join() === 'Push,Pull,Legs' && tr.plan.v === 2 && tr.plan.next === 0, 'an old A/B plan is simplified once, in Firestore');
+}
 await coach.goto(B + 'settings'); await wait(coach, 1500);
 await coach.click('[data-act=coach-av]'); await wait(coach, 600);
 await coach.setInputFiles('#av-file', './tests/food.jpg'); await wait(coach, 1200); await coach.click('#av-save'); await wait(coach, 3000);

@@ -18,6 +18,7 @@
 // 14 muscles (untrained muscles count 0), so a balanced body ranks highest.
 // ============================================================================
 import { exDef, knownEx, isCustomId, GROUPS, stepKg } from './exercises.js';
+import { cleanCardioList, cardioKcal, activeMin, WEEK_TARGET } from './cardio.js';
 /** 1.14: own exercises and timed holds get records, never a strength rank. */
 export const rankable = (ex) => !!ex && !ex.custom && !ex.hold;
 
@@ -136,7 +137,9 @@ export function volume(w, bw) {
   }
   return Math.round(v);
 }
-export const XP = { workout: 80, short: 20, pr: 20, prMax: 5, week: 100, step: 20, stepMax: 5 };
+/** cardio (1.15): per day, by that day's total minutes (10+ = cardioS, 20+ = cardioL), so splitting a run never earns more. */
+export const XP = { workout: 80, short: 20, pr: 20, prMax: 5, week: 100, step: 20, stepMax: 5, cardioS: 20, cardioL: 40 };
+const cardioXp = (min) => (min >= 20 ? XP.cardioL : min >= 10 ? XP.cardioS : 0);
 
 /**
  * Replay every workout in order. bwOn(date) gives body weight that day (falls back to the
@@ -148,9 +151,11 @@ export const XP = { workout: 80, short: 20, pr: 20, prMax: 5, week: 100, step: 2
  * Returns null when nothing usable is left.
  */
 export function cleanWorkout(w, id) {
-  if (!w || typeof w !== 'object' || typeof w.d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(w.d) || !Array.isArray(w.ex)) return null;
+  if (!w || typeof w !== 'object' || typeof w.d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(w.d)) return null;
+  const c = cleanCardioList(w.c); // 1.15
+  if (!Array.isArray(w.ex) && !c.length) return null;
   const ex = [];
-  for (const e of w.ex.slice(0, 40)) {
+  for (const e of (Array.isArray(w.ex) ? w.ex : []).slice(0, 40)) {
     if (!e || typeof e.x !== 'string' || !knownEx(e.x) || !Array.isArray(e.s)) continue;
     const d = exDef(e.x), maxR = (d && d.hold) || isCustomId(e.x) ? 3600 : 100; // holds log seconds
     const s = [];
@@ -165,6 +170,7 @@ export function cleanWorkout(w, id) {
   const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : undefined);
   const fin = (v) => (Number.isFinite(Number(v)) ? Number(v) : undefined);
   const out = { ...w, ex, name: str(w.name, 60) || 'Workout', day: str(w.day, 40) || null, at: fin(w.at), end: fin(w.end), bw: fin(w.bw), goal: fin(w.goal) };
+  if (c.length) out.c = c; else delete out.c;
   if (id !== undefined) out.id = id;
   for (const k of Object.keys(out)) if (out[k] === undefined) delete out[k]; // Firestore refuses undefined if it's saved again
   return out;
@@ -176,6 +182,9 @@ export function trainStats(workouts, sex, { bwOn = () => null, today = null, goa
   const ex = {};          // exercise id -> {v, score, set, d, bw, n (sessions)}
   const mus = {};         // group id -> {score, x, d}
   let xp = 0, prs = 0, steps = 0, n = 0;
+  // 1.15 cardio: totals, this week's WHO active minutes, and the best of each activity
+  const cardio = { n: 0, min: 0, km: 0, active: 0, week: 0, weekMin: 0, target: WEEK_TARGET, best: {} }, cDay = {};
+  const wkNow = today ? weekOf(today) : null;
   const per = {};         // workout id -> {prs: [x…], ups: [{g, from, to}], xp}
   const weeks = {};       // monday -> {n, goal}
   for (const w of list) {
@@ -203,11 +212,23 @@ export function trainStats(workouts, sex, { bwOn = () => null, today = null, goa
     const sets = setCount(w);
     let wx = sets >= 3 ? XP.workout : sets > 0 ? XP.short : 0;
     wx += Math.min(pr.length, XP.prMax) * XP.pr;
+    const cMin = (w.c || []).reduce((a, c) => a + c.min, 0), cKcal = (w.c || []).reduce((a, c) => a + cardioKcal(c, bw), 0);
+    if (cMin) {
+      const was = cDay[w.d] || 0; cDay[w.d] = was + cMin; wx += cardioXp(was + cMin) - cardioXp(was);
+      for (const c of w.c) {
+        const act = activeMin(c), b = (cardio.best[c.k] ||= { n: 0, min: 0, km: 0 });
+        cardio.n++; cardio.min += c.min; cardio.km += c.km || 0; cardio.active += act; b.n++;
+        if (wkNow && weekOf(w.d) === wkNow && w.d <= today) { cardio.week += act; cardio.weekMin += c.min; }
+        if (c.min > b.min) { b.min = c.min; b.minD = w.d; }
+        if ((c.km || 0) > b.km) { b.km = c.km; b.kmD = w.d; }
+      }
+    }
+    const counts = sets > 0 || (!!w.day && cMin >= 10); // a planned cardio day counts towards the week like any other plan day
     const stepUps = ups.reduce((a, u) => a + (u.to - u.from), 0);
     wx += Math.min(stepUps, XP.stepMax) * XP.step;
-    if (sets > 0) { n++; const wk = weekOf(w.d); const o = (weeks[wk] ||= { n: 0, goal: 0 }); o.n++; o.goal = Math.max(o.goal, num(w.goal) || 0); }
+    if (counts) { n++; const wk = weekOf(w.d); const o = (weeks[wk] ||= { n: 0, goal: 0 }); o.n++; o.goal = Math.max(o.goal, num(w.goal) || 0); }
     xp += wx; prs += pr.length; steps += stepUps;
-    per[w.id || w.d + '|' + (w.at || 0)] = { prs: pr, ups, xp: wx, sets, vol: volume(w, bw) };
+    per[w.id || w.d + '|' + (w.at || 0)] = { prs: pr, ups, xp: wx, sets, vol: volume(w, bw), cMin, cKcal, counts };
   }
   // weekly goals: +100 for every week the goal was met; streak = weeks in a row (this week counts once met)
   const thisWeek = today ? weekOf(today) : null;
@@ -229,7 +250,7 @@ export function trainStats(workouts, sex, { bwOn = () => null, today = null, goa
   for (const g of GROUPS) { const m = mus[g.id]; sum += (m ? m.score : 0) * g.w; wsum += g.w; if (m) { ranked++; top = Math.max(top, m.score); } }
   const overall = ranked ? sum / wsum : null;
   const week = thisWeek ? (weeks[thisWeek] || { n: 0, goal: 0 }) : null;
-  return { n, xp, prs, steps, ex, mus, per, overall, ranked, top: ranked ? top : null, weeksMet, streak, bestStreak, week, list };
+  return { n, xp, prs, steps, ex, mus, per, overall, ranked, top: ranked ? top : null, weeksMet, streak, bestStreak, week, list, cardio };
 }
 
 // ---------------------------------------------------------------------------
