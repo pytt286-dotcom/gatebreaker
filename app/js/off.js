@@ -44,13 +44,15 @@ export function fromOff(p, th = false) {
     const est = 4 * p100 + 4 * c100 + 9 * f100;
     if (p100 + c100 + f100 > 105 || (Math.max(est, k) > 40 && Math.abs(est - k) / Math.max(est, k) > 0.4 && !(num(n.alcohol_100g, 100) > 0))) ok = false;
   }
+  // no serving size on file: a ready meal or a drink is one pack, but nobody eats a whole jar of spread or a family bag of chips
+  const one = pack && k !== null && k > 350 && pack > 100 ? 30 : pack;
   const na = num(n.sodium_100g, 40);
   const out = {
     name, unit: drink ? 'ml' : 'g', ok,
     kcal100: k === null ? null : Math.ceil(k - 1e-6), p100: r1(p100), c100: r1(c100), f100: r1(f100), fb100: r1(fb100),
     sg100: c100 !== null ? r1(num(n.sugars_100g, c100 + 0.5)) : r1(num(n.sugars_100g, 100)), na100: na === null ? null : Math.round(na * 1000), po100: num(n.potassium_100g, 10) === null ? null : Math.round(num(n.potassium_100g, 10) * 1000),
     sf100: f100 !== null ? r1(num(n['saturated-fat_100g'], f100 + 0.5)) : r1(num(n['saturated-fat_100g'], 100)), cl100: num(n.cholesterol_100g, 5) === null ? null : Math.round(num(n.cholesterol_100g, 5) * 1000),
-    serving: Math.round((size && size >= 5 ? size : pack) || 100), pack: pack ? Math.round(pack) : null,
+    serving: Math.round((size && size >= 5 ? size : one) || 100), pack: pack ? Math.round(pack) : null,
   };
   return out;
 }

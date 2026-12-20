@@ -59,6 +59,8 @@ test('barcodes: check digit, spaces, EAN-8, UPC = EAN with a 0', () => {
 test('Open Food Facts: reads numbers, refuses nonsense, says what went wrong', async () => {
   const prod = { product_name: 'Coke', brands: 'Coca-Cola', product_quantity: 325, nutrition_data_per: '100g', nutriments: { 'energy-kcal_100g': 42, proteins_100g: 0, carbohydrates_100g: 10.6, sugars_100g: 10.6, fat_100g: 0, sodium_100g: 0.004 } };
   const x = fromOff(prod, false); assert.equal(x.kcal100, 42); assert.equal(x.sg100, 10.6); assert.equal(x.na100, 4, 'sodium is in grams there, mg here'); assert.ok(/Coke/.test(x.name));
+  const sv = (quantity, kcal) => fromOff({ product_name: 'x', quantity, nutriments: { 'energy-kcal_100g': kcal } }).serving;
+  assert.equal(sv('400 g', 539), 30, 'a jar of spread is not one serving'); assert.equal(sv('350 g', 160), 350, 'a ready meal is'); assert.equal(sv('45 g', 540), 45); assert.equal(sv('1 l', 42), 100); assert.equal(sv('325 ml', 42), 325);
   const via = (json, ok = true, status = 200) => lookupCode('8851959132012', { fetchFn: async () => ({ ok, status, json: async () => json }), ms: 200 });
   assert.equal((await via({ status: 1, product: prod })).st, 'ok'); assert.equal((await via({ status: 0 }, false, 404)).st, 'none'); assert.equal((await via({ status: 1, product: { product_name: 'X', nutriments: {} } })).st, 'nofacts');
   assert.equal((await lookupCode('8851959132012', { fetchFn: async () => { throw new Error('net'); }, ms: 200 })).st, 'offline');
