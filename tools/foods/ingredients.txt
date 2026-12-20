@@ -1,0 +1,126 @@
+rice|Rice, white, long-grain, regular, enriched, cooked
+jrice|Rice, white, short-grain, enriched, cooked
+sticky|=200,3.5,44,0.4,0.8,0.1,5,10,0.1,0
+brown|Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program)
+ricen|=120,1.8,27,0.3,0.5,0.1,15,8,0.1,0
+eggn|Noodles, egg, cooked, enriched
+glass|=90,0.1,22,0.1,0.3,0,8,5,0,0
+udon|=127,3,26,0.6,1,0.3,130,20,0.1,0
+ramen|=145,5,27,1.8,1.2,0.5,250,40,0.4,10
+instn|=160,3.2,21,7,0.8,0.5,300,45,3.3,0
+pasta|Pasta, cooked, enriched, without added salt
+bread|Bread, white, commercially prepared (includes soft bread crumbs)
+bun|Rolls, hamburger or hotdog, plain
+flour|Wheat flour, white, all-purpose, enriched, bleached
+starch|Cornstarch
+potato|Potatoes, boiled, cooked without skin, flesh, without salt
+pork|=245,26,0,15,0,0,60,320,5.3,80
+lpork|Pork, fresh, loin, tenderloin, separable lean only, cooked, roasted
+mpork|Pork, fresh, ground, cooked
+belly|=520,12,0,52,0,0,60,180,19,85
+crispy|=560,17,1,55,0,0.5,650,200,20,85
+redpork|=235,22,13,10.5,0.2,12,700,300,3.6,70
+ribs|=270,22,0,20,0,0,80,220,7.3,90
+pleg|=230,24,0,15,0,0,60,280,5.2,85
+chick|Chicken, broilers or fryers, breast, meat only, cooked, stewed
+thigh|Chicken, broilers or fryers, thigh, meat only, cooked, roasted
+gaiskin|Chicken, broilers or fryers, thigh, meat and skin, cooked, roasted
+fchick|=285,21,10,18,0.3,0.2,600,230,4.3,85
+beef|=230,28,0,13,0,0,55,300,5,85
+lbeef|Beef, round, top round, steak, separable lean only, trimmed to 1/8" fat, select, cooked, broiled
+mbeef|Beef, ground, 80% lean meat / 20% fat, patty, cooked, broiled
+duck|Duck, domesticated, meat and skin, cooked, roasted
+shrimp|=99,21,0.5,1.3,0,0,250,200,0.4,190
+squid|=110,18,3.5,1.8,0,0,200,250,0.5,280
+fish|=125,23,0,3.2,0,0,80,380,0.9,60
+ffish|=220,20,6,13,0.2,0.1,300,330,2.5,65
+salmon|Fish, salmon, Atlantic, farmed, cooked, dry heat
+mussel|Mollusks, mussel, blue, cooked, moist heat
+clam|=150,25,5,2,0,0,480,400,0.3,65
+crab|Crustaceans, crab, blue, cooked, moist heat
+balls|=110,11,9,3.2,0.2,1.5,800,130,1,30
+sausage|Frankfurter, pork
+kc|=500,18,20,39,0.1,19,1300,280,14,85
+ham|=145,17,2,7,0,1.5,1100,280,2.4,50
+bacon|=540,35,1.4,42,0,0,1900,500,14,100
+tuna|=116,25,0,1,0,0,330,230,0.3,40
+egg|Egg, whole, cooked, hard-boiled
+fegg|Egg, whole, cooked, fried
+tofu|=80,8.5,2.5,4.5,0.6,0.5,10,140,0.7,0
+ftofu|=270,18,9,20,3.5,2.5,16,140,2.9,0
+blood|=40,8,0.5,0.4,0,0,200,60,0.1,40
+oil|=884,0,0,100,0,0,0,0,40,0
+coco|=200,2,3.5,20.5,0.5,2.5,15,230,18,0
+cmilk|=134,1.4,2.5,13.5,0.2,1.8,10,150,12,0
+peanut|Peanuts, all types, dry-roasted, without salt
+cashew|Nuts, cashew nuts, dry roasted, without salt added
+fs|=35,5,3.6,0,0,3.6,7850,288,0,0
+soy|=53,8.1,4.9,0.6,0.8,0.4,5490,435,0.1,0
+dsoy|=260,3,62,0.1,0.3,56,3500,300,0,0
+oys|=51,1.4,11,0.3,0.3,0,2733,54,0,0
+sugar|=387,0,100,0,0,100,1,2,0,0
+psugar|=383,0.3,95,0.2,0,90,30,300,0.1,0
+lime|=25,0.4,8.4,0.1,0.4,1.7,2,117,0,0
+tam|=239,2.8,62.5,0.6,5.1,57,28,628,0.3,0
+paste|=120,3.5,18,4,6,5,3500,400,0.7,3
+phao|=420,6,38,28,5,26,2300,500,4.5,10
+kapi|=150,24,8,2.5,0,0,12000,500,0.6,250
+plara|=40,5.5,3.5,0.4,0,1.5,7500,250,0.1,10
+tj|=125,9,12,4.5,3,4,4500,350,0.7,0
+garlic|Garlic, raw
+chili|Peppers, hot chili, red, raw
+shallot|Shallots, raw
+onion|Onions, cooked, boiled, drained, without salt
+veg|=25,1.7,4.5,0.3,2,1.8,20,230,0.1,0
+cab|Cabbage, cooked, boiled, drained, without salt
+sprout|Mung beans, mature seeds, sprouted, raw
+kale|=26,1.8,4,0.6,2.2,0.8,10,240,0.1,0
+carrot|Carrots, cooked, boiled, drained, without salt
+pap|=28,0.9,6,0.1,2,3,10,220,0,0
+tom|Tomatoes, red, ripe, raw, year round average
+bean|Beans, snap, green, cooked, boiled, drained, without salt
+mush|=28,2.2,5.3,0.4,2.2,2,3,330,0.1,0
+bam|=14,1.5,2,0.2,1.2,0.5,5,400,0.1,0
+eggp|Eggplant, cooked, boiled, drained, without salt
+basil|=23,3.2,2.7,0.6,1.6,0.3,4,295,0,0
+pumpkin|=40,1,9,0.2,1.8,4,3,280,0.1,0
+pine|Pineapple, raw, all varieties
+mango|Mangos, raw
+cuc|Cucumber, with peel, raw
+lett|Lettuce, green leaf, raw
+kimchi|Cabbage, kimchi
+corn|Corn, sweet, yellow, cooked, boiled, drained, without salt
+cheese|Cheese, cheddar
+mozz|Cheese, mozzarella, whole milk
+proc|Cheese, pasteurized process, American, without added vitamin D
+parm|Cheese, parmesan, grated
+butter|Butter, salted
+cream|Cream, fluid, heavy whipping
+milk|Milk, whole, 3.25% milkfat, with added vitamin D
+mayo|Salad dressing, mayonnaise, regular
+ket|Catsup
+tsauce|Sauce, pasta, spaghetti/marinara, ready-to-serve
+curryroux|=530,6.5,45,36,4,10,4300,250,18,10
+gochu|=230,4.5,48,1.8,4,28,2900,350,0.3,0
+miso|Miso
+teri|Sauce, teriyaki, ready-to-serve
+panko|=390,12,72,6,3.5,6,500,180,1.3,0
+water|=0,0,0,0,0,0,0,0,0,0
+stock|=8,0.8,0.5,0.3,0,0.2,250,30,0.1,0
+dshrimp|=290,60,1.5,3.5,0,0,3500,600,0.8,600
+nori|=340,38,44,3.5,28,0.5,1500,2000,0.7,0
+sesame|Seeds, sesame seeds, whole, dried
+raisin|Raisins, dark, seedless (Includes foods for USDA's Food Distribution Program)
+wrap|=290,7.5,58,1.5,1.8,0.3,570,80,0.3,5
+ricep|=335,3.5,80,0.3,1,0,600,30,0.1,0
+lentil|Lentils, mature seeds, cooked, boiled, without salt
+chickpea|Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt
+ghee|Butter oil, anhydrous
+yog|Yogurt, plain, whole milk
+avo|Avocados, raw, all commercial varieties
+taro|Taro, cooked, without salt
+salt|=0,0,0,0,0,0,38758,8,0,0
+chorizo|Sausage, pork, chorizo, link or ground, raw
+kbean|Beans, kidney, red, mature seeds, cooked, boiled, without salt
+pickveg|=25,1.2,4,0.3,2,1.5,1200,150,0,0
+sourc|Cream, sour, cultured

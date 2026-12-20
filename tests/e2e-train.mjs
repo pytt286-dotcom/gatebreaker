@@ -53,9 +53,11 @@ ok((await page.locator('.ov').innerText()).includes('How many days a week'), 'wi
 await page.click('.ov [data-k=days][data-v="3"]'); await wait(page, 300);
 ok((await page.locator('.ov').innerText()).includes('Which days suit you'), 'picking an answer moves on');
 ok(await page.locator('.ov [data-wd].on').count() === 3, 'three spread-out weekdays preselected');
-await page.click('.ov [data-wd].on >> nth=0'); await wait(page, 200);
+// today is always one of the training days, so the checks below work on any day of the week
+const twd = String(new Date().getDay()), offTo = await page.locator('.ov [data-wd].on').evaluateAll((x, w) => x.map((y) => y.dataset.wd).find((y) => y !== w), twd);
+await page.click(`.ov [data-wd="${offTo}"]`); await wait(page, 200);
 ok((await page.locator('.ov').innerText()).includes('You picked 2 days'), 'warns when the days do not match');
-await page.click('.ov [data-wd]:not(.on) >> nth=0'); await wait(page, 200);
+await page.click(await page.locator(`.ov [data-wd="${twd}"].on`).count() ? `.ov [data-wd]:not(.on):not([data-wd="${offTo}"]) >> nth=0` : `.ov [data-wd="${twd}"]`); await wait(page, 200);
 await page.click('.ov [data-nav="1"]'); await wait(page, 300);
 ok((await page.locator('.ov').innerText()).includes('How long'), 'time question');
 await page.click('.ov [data-k=len][data-v="30"]'); await wait(page, 300);

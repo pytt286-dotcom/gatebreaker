@@ -78,7 +78,7 @@ export const FOODS = [
 ];
 import { MICRO } from './foods-micro.js';
 import { TH_FOOD } from './foods-th.js';
-import { isTh } from './i18n.js';
+import { isTh, N_ } from './i18n.js';
 
 const BUILTIN = new Map(FOODS.map((f) => [f[0].toLowerCase(), f]));
 const BUILTIN_TH = new Map(FOODS.filter((f) => TH_FOOD[f[0]]).map((f) => [TH_FOOD[f[0]], f]));
@@ -87,10 +87,55 @@ export const foodName = (en) => (isTh() && TH_FOOD[en]) || en;
 /** A logged food's name to show: built-in foods logged in English show their Thai name in Thai (the stored name is unchanged). */
 export const localName = (name) => (isTh() && typeof name === 'string' && TH_FOOD[name]) || name;
 const HAS_TH = /[\u0E00-\u0E7F]/;
-/** Thai search key: no spaces or tone marks, and the usual misspellings folded (กระเพรา → กะเพรา). */
-export const thKey = (s) => String(s || '').replace(/[\s\u0E47-\u0E4E]/g, '').replace(/ก[ระ]+เพ?รา|กะเพา|กระเพา/g, 'กะเพรา').replace(/ผัดไท(?!ย)/g, 'ผัดไทย').replace(/ไอติม/g, 'ไอศกรีม').replace(/โปรตีนเชค/g, 'เวย์โปรตีน');
+/** Thai search key: no spaces or tone marks, doubled letters once, and the usual misspellings folded (กระเพรา → กะเพรา, เชอรี่ → เชอร์รี่). */
+export const thKey = (s) => String(s || '').replace(/[\s\u0E47-\u0E4E]/g, '').replace(/ก[ระ]+เพ?รา|กร?ะเพา(?!ะ)/g, 'กะเพรา').replace(/ผัดไท(?!ย)/g, 'ผัดไทย').replace(/ไอติม/g, 'ไอศกรีม').replace(/โปรตีนเชค/g, 'เวย์โปรตีน').replace(/([\u0E01-\u0E2E])\1+/g, '$1');
 const microOf = (name) => { const m = MICRO[name]; return m ? { sg100: m[0], na100: m[1], po100: m[2], sf100: m[3], cl100: m[4] } : {}; };
-const fromRow = ([name, kcal100, p100, c100, f100, serving, fb100]) => ({ name, kcal100, p100, c100, f100, fb100: fb100 ?? null, serving, ...microOf(name) });
+const fromRow = (r) => {
+  if (r.more) return { name: r[0], kcal100: r[3], p100: r[4], c100: r[5], f100: r[6], fb100: r[7], serving: r[13], sg100: r[8], na100: r[9], po100: r[10], sf100: r[11], cl100: r[12] };
+  const [name, kcal100, p100, c100, f100, serving, fb100] = r;
+  return { name, kcal100, p100, c100, f100, fb100: fb100 ?? null, serving, ...microOf(name) };
+};
+
+// ---------------------------------------------------------------------------
+// The big list (1.16): ~1,100 more foods in foods-more.js, loaded after the first screen.
+// ---------------------------------------------------------------------------
+/** Groups for "Browse" in the food sheet, in display order. */
+export const FOOD_CATS = [['thai', N_('Thai dishes')], ['asia', N_('Japanese, Korean, Chinese')], ['west', N_('Western & world')], ['meat', N_('Meat, fish, eggs')], ['carb', N_('Rice, noodles, bread')], ['fruit', N_('Fruit')], ['veg', N_('Vegetables')], ['dairy', N_('Dairy, nuts, beans, oils')], ['snack', N_('Snacks & sweets')], ['drink', N_('Drinks')], ['sauce', N_('Sauces & supplements')]];
+/** Measures people think in: [code, name]. Thai has its own word for a piece of fruit, an egg, a fish… */
+export const UNITS = { pc: N_('Piece'), fr: N_('Each'), fi: N_('Whole fish'), sl: N_('Slice'), cup: N_('Cup'), tbsp: N_('Tbsp'), tsp: N_('Tsp'), plate: N_('Plate'), bowl: N_('Bowl'), glass: N_('Glass'), can: N_('Can'), bottle: N_('Bottle'), pack: N_('Pack'), box: N_('Box'), stick: N_('Stick'), egg: N_('Egg'), scoop: N_('Scoop'), hand: N_('Handful') };
+const META = new Map(); // lower-case English name → {cat, units:[[code, grams]], alias, est}
+const parseUnits = (s) => String(s || '').split(',').filter(Boolean).map((x) => { const [c, g] = x.split(':'); return [c, Number(g)]; }).filter(([c, g]) => UNITS[c] && g > 0);
+// groups of the first list, by the last food of each group (its order never changes)
+const BASE_CATS = [['Spring rolls, fried', 'thai'], ['Moo satay', 'thai'], ['Thai sausage (sai krok)', 'thai'], ['Roti with condensed milk', 'thai'], ['Fresh orange juice', 'drink'], ['Egg whites', 'meat'], ['Whole egg, raw', 'meat'], ['Tempeh', 'meat'], ['Whey protein powder', 'sauce'], ['Cottage cheese', 'dairy'], ['Bacon, cooked', 'meat'], ['Edamame, shelled', 'dairy'], ['Croissant', 'carb'], ['Avocado', 'fruit'], ['Chinese kale (kana), stir-fried', 'veg'], ['Olive oil', 'dairy'], ['Peanuts, roasted', 'dairy'], ['Cake, sponge with cream', 'snack'], ['Sugar', 'sauce'], ['Chicken nuggets', 'west'], ['Sandwich, ham & cheese', 'west'], ['Ramen, tonkotsu', 'asia'], ['Fried rice (generic)', 'asia'], ['Caesar salad with chicken', 'west'], ['Sports drink', 'drink']];
+{ let k = 0; for (const f of FOODS) { META.set(f[0].toLowerCase(), { cat: BASE_CATS[k][1], units: [], alias: '', est: false }); if (f[0] === BASE_CATS[k][0]) k++; } }
+let ROWS = FOODS.slice();   // every food a search looks at
+let KEYS = null;            // prepared search keys, made once per list
+let morePromise = null;
+export const foodCount = () => ROWS.length;
+/** Fetch and add the big list once. Resolves to true when it is in. Safe to call often; a failed download is tried again next time. */
+export function loadMoreFoods() {
+  return morePromise ||= import('./foods-more.js').then(({ MORE, BASE_UNITS }) => {
+    for (const r of MORE) {
+      const low = r[0].toLowerCase(); if (BUILTIN.has(low)) continue;
+      r.more = true; BUILTIN.set(low, r); BUILTIN_TH.set(r[1], r); TH_FOOD[r[0]] = r[1];
+      META.set(low, { cat: r[2], units: parseUnits(r[14]), alias: r[15], est: !!r[16] });
+      ROWS.push(r);
+    }
+    for (const [n, u] of Object.entries(BASE_UNITS)) { const m = META.get(n.toLowerCase()); if (m) { m.units = parseUnits(u[0]); m.alias = u[1]; } }
+    KEYS = null; setTimeout(prepKeys, 300); // ready before the first letter is typed
+    return true;
+  }).catch(() => { morePromise = null; return false; });
+}
+/** {cat, units, est} for a built-in food by its English or Thai name; null for own foods. */
+export function foodMeta(name) {
+  const n = String(name || '').trim(), b = BUILTIN.get(n.toLowerCase()) || BUILTIN_TH.get(n);
+  return b ? META.get(b[0].toLowerCase()) : null;
+}
+/** All foods of a group, A–Z (or ก–ฮ), as pickable items. */
+export function foodsIn(cat, th = isTh()) {
+  return ROWS.filter((r) => (META.get(r[0].toLowerCase()) || {}).cat === cat).map((r) => { const f = { ...fromRow(r), mine: false }; if (th && TH_FOOD[f.name]) f.name = TH_FOOD[f.name]; return f; }).sort((a, b) => a.name.localeCompare(b.name, th ? 'th' : 'en'));
+}
+
 /** Smaller nutrients (1.11) a saved food carries, per 100 g or per serving. */
 const MK = ['sg', 'na', 'po', 'sf', 'cl'];
 const microPass = (m, suffix) => Object.fromEntries(MK.map((k) => [k + suffix, m[k + suffix] ?? null]));
@@ -104,10 +149,10 @@ const microPass = (m, suffix) => Object.fromEntries(MK.map((k) => [k + suffix, m
  *    "1 g" was typed for an unknown amount, e.g. 300 kcal → 30,000 kcal/100 g)
  */
 export function mineItem(m) {
-  const b = BUILTIN.get(String(m.name || '').toLowerCase());
-  if (b) return { ...fromRow(b), serving: m.g || b[5], mine: true };
-  const bt = BUILTIN_TH.get(String(m.name || '').trim()); // logged with its Thai name
-  if (bt) return { ...fromRow(bt), name: String(m.name).trim(), serving: m.g || bt[5], mine: true };
+  const b = m.bc ? null : BUILTIN.get(String(m.name || '').toLowerCase()); // a scanned pack keeps its own label's numbers
+  if (b) return { ...fromRow(b), serving: m.g || fromRow(b).serving, mine: true };
+  const bt = m.bc ? null : BUILTIN_TH.get(String(m.name || '').trim()); // logged with its Thai name
+  if (bt) return { ...fromRow(bt), name: String(m.name).trim(), serving: m.g || fromRow(bt).serving, mine: true };
   const k100 = Number(m.kcal100);
   if (m.kcalServ !== undefined && m.kcalServ !== null) return { name: m.name, kcalServ: m.kcalServ, pServ: m.pServ ?? null, cServ: m.cServ ?? null, fServ: m.fServ ?? null, fbServ: m.fbServ ?? null, ...microPass(m, 'Serv'), serving: null, mine: true };
   if (!isFinite(k100) || k100 > 900) {
@@ -119,7 +164,7 @@ export function mineItem(m) {
 }
 
 // Words people type for foods that the list names differently.
-const SAME = { prawn: 'shrimp', prawns: 'shrimp', aubergine: 'eggplant', courgette: 'zucchini', mince: 'minced', chips: 'fries' };
+const SAME = { prawn: 'shrimp', prawns: 'shrimp', aubergine: 'eggplant', courgette: 'zucchini', mince: 'minced', chips: 'fries', yoghurt: 'yogurt', yoghurts: 'yogurt', yogurts: 'yogurt', jiao: 'jeow', jiew: 'jeow', donuts: 'donut', doughnut: 'donut', doughnuts: 'donut' };
 
 /** Spelling-tolerant skeleton for romanised Thai (and typos in doubled letters). */
 export function skel(t) {
@@ -128,37 +173,80 @@ export function skel(t) {
     .replace(/ow\b/g, 'ao').replace(/d\b/g, 't').replace(/([aeiou])r(?=[^aeiou]|\b)/g, '$1').replace(/([^aeiou\s])r/g, '$1').replace(/(.)\1+/g, '$1');
 }
 
+/** Letters of difference between two words, at most 2 (then it stops counting). */
+export function near(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]; let low = i;
+    for (let j = 1; j <= b.length; j++) { cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); low = Math.min(low, cur[j]); }
+    if (low > 2) return 3;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+// the plain version people usually mean when they type one word
+const STAPLE = new Set(['Chicken breast, cooked', 'Chicken thigh, skinless, cooked', 'Jasmine rice, cooked', 'Brown rice, cooked', 'Sticky rice, cooked', 'Riceberry rice, cooked', 'Boiled egg', 'Fried egg (kai dao)', 'Milk, whole', 'Milk, low-fat', 'White bread, slice', 'Wholemeal bread, slice', 'Oats, dry', 'Pork loin, cooked', 'Minced pork, cooked', 'Beef steak (sirloin), cooked', 'Salmon, cooked', 'White fish (tilapia), cooked', 'Shrimp, cooked', 'Tuna, canned in water', 'Black coffee', 'Iced latte, no sugar', 'Pasta, cooked', 'Potato, boiled', 'Sweet potato, baked', 'Corn, cooked', 'Broccoli, cooked', 'Grapes', 'Strawberries', 'Cherries', 'Greek yogurt, plain 0%', 'Yogurt, plain, whole milk', 'Cheddar cheese', 'Cola', 'Pad kra pao with rice & fried egg', 'Khao man gai (chicken rice)', 'Som tam Thai (papaya salad)', 'Mushrooms, white, cooked', 'Cabbage, cooked', 'Squid, cooked', 'Crab meat, cooked', 'Instant noodles (Mama), prepared', 'French fries', 'Pizza, cheese', 'Burger, beef (regular)', 'Ice cream, vanilla', 'Dark chocolate 70%', 'Peanuts, roasted', 'Tofu, firm', 'Whey protein powder']);
+const splitWords = (s) => s.split(/[\s(),/&-]+/).filter(Boolean);
+function keyOf(en, th, alias) {
+  const e = en.toLowerCase(); let all = alias ? `${e} ${alias.toLowerCase()}` : e;
+  const ones = splitWords(all).filter((w) => /[a-z](ies|oes)$/.test(w)).map((w) => w.replace(/ies$/, 'y').replace(/oes$/, 'o')); // strawberries → strawberry
+  if (ones.length) all += ' ' + ones.join(' ');
+  const sk = ' ' + skel(all);
+  return { e, all, words: splitWords(all), sk, sk2: sk.replace(/\s+/g, ''), th: thKey(`${th || ''}${HAS_TH.test(alias) ? ' / ' + alias : ''}`), tl: thKey(th || '').length, top: en === 'Jasmine rice, cooked' ? 1.5 : STAPLE.has(en) ? 1 : 0 };
+}
+
+function prepKeys() { KEYS ||= ROWS.map((r) => keyOf(r[0], TH_FOOD[r[0]], (META.get(r[0].toLowerCase()) || {}).alias)); }
+
+/**
+ * Search "My foods" + every built-in food. Exact words first, then Thai spelled any way
+ * (kao/khao, pad/phat), then small typos ("chery", "brocoli"). Plain foods rank above long dish names.
+ */
 export function searchFoods(q, mine = [], max = 12, opts = {}) {
   q = String(q || '').trim().toLowerCase();
-  const thaiQ = HAS_TH.test(q);
-  // built-in foods show in Thai when the app is in Thai, or when the search is typed in Thai
-  const all = [...mine.map(mineItem).map((f) => (TH_FOOD[f.name] && (opts.th || thaiQ) ? { ...f, en: f.name, name: TH_FOOD[f.name] } : f)), ...FOODS.map((r) => { const f = { ...fromRow(r), mine: false }; const th = TH_FOOD[r[0]]; if (th && (opts.th || thaiQ)) { f.en = f.name; f.name = th; } else if (th) f.th = th; return f; })];
-  const seen = new Set();
-  const out = [];
-  if (!q) return all.filter((f) => f.mine).slice(0, max);
+  const thaiQ = HAS_TH.test(q), showTh = opts.th || thaiQ;
+  const mineF = mine.map(mineItem);
+  if (!q) return mineF.map((f) => (TH_FOOD[f.name] && opts.th ? { ...f, name: TH_FOOD[f.name] } : f)).slice(0, max);
+  prepKeys();
   const words = q.split(/\s+/).map((w) => SAME[w] || w);
-  const loose = words.map(skel);
-  const thWords = thaiQ ? q.split(/\s+/).map(thKey).filter(Boolean) : [];
-  const score = (n, f) => {
+  const loose = words.map(skel), thWords = thaiQ ? q.split(/\s+/).map(thKey).filter(Boolean) : [];
+  const one = words.join(' ');
+  const score = (k) => {
     if (thaiQ) { // Thai has no spaces between words: match the letters anywhere in the Thai name
-      const k = thKey(HAS_TH.test(n) ? n : (f && f.th) || n);
-      if (!thWords.every((w) => k.includes(w))) return -1;
-      return 1 + (k.startsWith(thWords[0]) ? 3 : 0);
+      const hay = k.th || k.e;
+      if (!thWords.length || !thWords.every((w) => hay.includes(w))) return -1;
+      return 1 + (hay === thWords[0] ? 4 : 0) + (hay.startsWith(thWords[0]) ? 3 : 0) - Math.min(2, k.tl / 40) + k.top * 1.5;
     }
-    const s = (f && f.en ? f.en : n).toLowerCase();
-    if (!words.every((w) => s.includes(w))) {
-      // Thai dishes are spelled many ways (kao/khao, gai/kai, moo/mu, pad/phat):
-      // match on a spelling-tolerant skeleton, ranked below exact matches.
-      const k = skel(s), k2 = k.replace(/\s+/g, '');
-      return loose.every((w) => w && (k.includes(w) || k2.includes(w))) ? 0 : -1;
-    }
-    return 1 + (s.startsWith(q) ? 3 : 0) + (s.split(/[\s(,]+/).some((t) => t.startsWith(words[0])) ? 2 : 0);
+    if (!words.every((w) => k.all.includes(w))) return loose.every((w) => w && (w.length < 5 ? k.sk.includes(' ' + w) : k.sk.includes(w) || k.sk2.includes(w))) ? 0 - Math.min(0.9, k.e.length / 60) : -1;
+    const first = words[0], starts = k.words.some((w) => w.startsWith(first)), whole = words.every((w) => k.words.includes(w) || k.words.includes(w + 's') || k.words.includes(w + 'es'));
+    return 1 + (k.e.startsWith(one) ? 3 : 0) + (starts ? 2 : 0) + (whole ? 1.5 : 0) + (whole ? k.top * 3 : 0) - Math.min(2, k.e.length / 30);
   };
-  for (const f of all) {
-    const sc = score(f.name, f); if (sc < 0) continue;
-    const key = f.name.toLowerCase(); if (seen.has(key)) continue; seen.add(key);
-    const o = { ...f, sc: sc + (f.mine ? 4 : 0) }; delete o.en; delete o.th;
-    out.push(o);
+  const seen = new Set(), out = [];
+  const add = (f, sc) => { const key = f.name.toLowerCase(); if (seen.has(key)) return; seen.add(key); out.push({ ...f, sc }); };
+  for (const f of mineF) {
+    const en = f.name, th = TH_FOOD[en], isT = HAS_TH.test(en), m = foodMeta(en);
+    const sc = score(keyOf(en, th || (isT ? en : ''), m ? m.alias : ''));
+    if (sc > -1) add(th && showTh ? { ...f, name: th } : f, sc + 4);
   }
-  return out.sort((a, b) => b.sc - a.sc).slice(0, max);
+  ROWS.forEach((r, i) => {
+    const sc = score(KEYS[i]); if (sc <= -1) return;
+    const th = TH_FOOD[r[0]];
+    add({ ...fromRow(r), mine: false, ...(th && showTh ? { name: th } : {}) }, sc + (r.more ? 0 : 0.4));
+  });
+  if (!out.length && !thaiQ && q.length >= 4) { // nothing at all: allow a typo or two per word
+    ROWS.forEach((r, i) => {
+      let d = 0;
+      for (const w of words) { const lim = w.length >= 8 ? 2 : w.length >= 4 ? 1 : 0; const best = Math.min(...KEYS[i].words.map((x) => Math.min(near(w, x), near(w + 's', x)))); if (best > lim) return; d += best; }
+      const th = TH_FOOD[r[0]];
+      add({ ...fromRow(r), mine: false, typo: true, ...(th && showTh ? { name: th } : {}) }, -d - r[0].length / 100 + KEYS[i].top * 0.5);
+    });
+  } else if (!out.length && thaiQ && thWords[0] && thWords[0].length >= 4) {
+    ROWS.forEach((r, i) => {
+      const hay = KEYS[i].th, w = thWords.join(''); let best = 3;
+      for (let a = 0; a + w.length - 1 <= hay.length && best > 1; a++) for (const n of [w.length, w.length - 1, w.length + 1]) best = Math.min(best, near(w, hay.slice(a, a + n)));
+      if (best <= (w.length >= 8 ? 2 : 1)) add({ ...fromRow(r), name: TH_FOOD[r[0]], mine: false, typo: true }, -best - hay.length / 100);
+    });
+  }
+  const exact = out.filter((f) => f.sc >= 0.5); // enough real matches: leave out the sound-alikes
+  return (exact.length >= 4 ? exact : out).sort((a, b) => b.sc - a.sc).slice(0, max);
 }

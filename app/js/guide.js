@@ -8,7 +8,8 @@
 // only pure imports: this file is also loaded by the unit tests (Node), which have no screen
 import { FOODS, foodName } from './foods.js';
 import { t, tn, N_, isTh } from './i18n.js';
-import { MYTHS, MYTH_CATS, dailyMyth, guessedRight } from './myths.js';
+import { MYTHS, MYTH_CATS, guessedRight } from './myths.js';
+import { dailyQuiz, quizRight, quizAnswerOk, DUEL_Q } from './quiz.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /** The three goals (same keys as profile.mode). */
@@ -889,7 +890,7 @@ function block(b, s) {
     const max = b.rows[0][1], n = b.show || b.rows.length;
     const top = rankRows(b.rows.slice(0, n), 1, max, b.unit, b.nameOf), rest = b.rows.slice(n);
     return `<div class="gblock g-rank"><h3><span class="gmark" aria-hidden="true">#</span><span class="gt">${esc(t(b.h))}</span></h3>
-      <ol class="grank">${top}</ol>${rest.length ? `<details class="grank-more"><summary>${esc(t('Show all {n} foods', { n: b.rows.length }))}</summary><ol class="grank" start="${n + 1}">${rankRows(rest, n + 1, max, b.unit, b.nameOf)}</ol></details>` : ''}</div>`;
+      <ol class="grank">${top}</ol>${rest.length ? `<details class="grank-more" id="gr-${esc(String(b.h).replace(/\W+/g, '').slice(0, 24))}"><summary>${esc(t('Show all {n} foods', { n: b.rows.length }))}</summary><ol class="grank" start="${n + 1}">${rankRows(rest, n + 1, max, b.unit, b.nameOf)}</ol></details>` : ''}</div>`;
   }
   const k = KIND[b.kind] || KIND.info;
   return `<div class="gblock ${k.cls}"><h3><span class="gmark" aria-hidden="true">${k.mark}</span><span class="gt">${esc(t(b.h))}</span>${s ? `<span class="gfrom">${esc(t(s.title))}</span>` : ''}</h3>
@@ -911,7 +912,6 @@ function goalCard(s, goal, mine) {
 // Myth buster (1.15): guess first, then read. Guesses stay on this device (pt-myths).
 // ---------------------------------------------------------------------------
 const VERDICT = { myth: [N_('Myth'), 'v-myth', '✕'], true: [N_('True'), 'v-true', '✓'], part: [N_('Partly true'), 'v-part', '~'] };
-const mythBanner = (o) => { const m = dailyMyth(o.today || ''), n = Object.keys(o.guesses || {}).length; return `<a class="mythban" href="#guide/myths"><i aria-hidden="true">?</i><span><small>${esc(t('Myth buster'))}${n ? ` · ${esc(t('{a} of {b} checked', { a: n, b: MYTHS.length }))}` : ''}</small><b>“${esc(t(m.claim))}”</b><em>${esc(t('True or myth? Take a guess'))} ›</em></span></a>`; };
 function mythCard(m, g) {
   const [word, cls, mark] = VERDICT[m.v];
   const head = `<p class="mclaim">“${esc(t(m.claim))}”</p>`;
@@ -926,7 +926,7 @@ function mythsView(o) {
   const g = o.guesses || {}, cat = MYTH_CATS.some((c) => c.id === o.mythCat) ? o.mythCat : '';
   const n = Object.keys(g).length, right = MYTHS.filter((m) => g[m.id] && guessedRight(m, g[m.id])).length;
   const list = MYTHS.filter((m) => !cat || m.cat === cat);
-  return `<a class="link mback" href="#guide">‹ ${esc(t('All guide topics'))}</a>
+  return `<a class="link mback" href="#guide">‹ ${esc(t('All questions'))}</a>
     <section class="win mythhead"><div class="win-h"><span class="tag">${esc(t('Myth buster'))}</span><span class="grow"></span>${n ? `<span class="dim small">${esc(t('{a} of {b} right', { a: right, b: n }))}</span>` : ''}</div>
       <p style="margin:0 0 10px">${esc(t('Things people often say about fitness. Guess first, then see what the research says. Careful: some are true.'))}</p>
       <span class="meter"><i style="width:${Math.round((n / MYTHS.length) * 100)}%"></i></span><div class="row" style="margin-top:6px"><span class="grow small dim">${esc(t('{a} of {b} checked', { a: n, b: MYTHS.length }))}</span>${n ? `<button class="btn ghost xs" data-act="myth-reset">${esc(t('Start again'))}</button>` : ''}</div></section>
@@ -935,30 +935,30 @@ function mythsView(o) {
     <p class="dim small" style="margin:0 4px">${esc(t('General information for healthy adults, not medical advice. Research can change; we update this page when it does.'))}</p>`;
 }
 
-export const MAIN = GUIDE.filter((s) => s.tier === 'main');
-export const EXTRA = GUIDE.filter((s) => s.tier === 'extra');
-
-// "Good to know" cards: a short name, a one-line reason to open it, and a small line icon.
-const ICON = {
-  bag: '<path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
-  bowl: '<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M8 7.5c0-1.5 1-2 1-3.5M12 7.5c0-1.5 1-2 1-3.5M16 7.5c0-1.5 1-2 1-3.5"/>',
-  glass: '<path d="M6 3h12l-1.6 17.1a1.5 1.5 0 0 1-1.5 1.4H9.1a1.5 1.5 0 0 1-1.5-1.4L6 3z"/><path d="M6.6 9h10.8"/>',
-  label: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
-  wind: '<path d="M3 9h11a3 3 0 1 0-3-3"/><path d="M3 15h15a3 3 0 1 1-3 3"/><path d="M3 12h7"/>',
-  wave: '<path d="M3 20h18"/><path d="M3 15c2.5 0 3.5-9 6-9s3.5 9 6 9 3-3 6-3"/>',
-  key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M13.5 9.5l2 2"/>',
-  drop: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
-};
-export const HOOK = {
-  insulin: ['Insulin', 'What it does to fat, muscle and health', 'key'],
-  out: ['Eating out', 'Best picks at stalls, cafés and 7-Eleven', 'bag'],
-  satiety: ['Satiety index', 'Which foods keep you full the longest', 'bowl'],
-  drinks: ['Drinks & alcohol', 'The calories you drink without noticing', 'glass'],
-  labels: ['Reading labels', 'Read any food label in 10 seconds', 'label'],
-  fodmap: ['Bloating', 'Foods that often cause gas and bloating', 'wind'],
-  gi: ['Blood sugar', 'Carbs that keep your energy steady', 'wave'],
-  salt: ['Salt & water', 'Why the scale jumps after salty meals', 'drop'],
-};
+/**
+ * 1.16: every topic is opened by the question people really ask, with a short answer first.
+ * The order is the order on the front page: the things people wonder about most come first.
+ */
+export const ASK = [
+  ['basics', N_('What should I eat to reach my goal?'), N_('Stay near your daily calorie limit, hit your protein, and keep most of your food simple: lean meat, fish, eggs, rice, fruit and vegetables.')],
+  ['satiety', N_('Why am I hungry again after 2 hours?'), N_('The same calories can keep you full for hours, or hardly at all. Protein, fibre and watery foods win. Pastries, sweets and sweet drinks lose.')],
+  ['carbs', N_('Do I have to stop eating rice?'), N_('No. Rice doesn\'t make you fat; too many calories do. Keep a normal portion and put more protein and vegetables next to it.')],
+  ['out', N_('What should I grab at 7-Eleven?'), N_('Boiled eggs, unsweetened milk or soy milk, fruit, or a ready meal with plenty of meat or fish. The sweet drink is the first thing to skip.')],
+  ['salt', N_('Why did I gain 1 kg overnight?'), N_('It\'s water, not fat. A salty dinner, a big meal or hard training can add 0.5–1 kg, and it goes away again in a few days.')],
+  ['protein', N_('How do I get enough protein?'), N_('Put some in every meal: eggs in the morning, meat, fish or tofu at lunch and dinner, and yogurt or milk in between.')],
+  ['drinks', N_('How many calories am I drinking?'), N_('Often more than you think. One sweet iced tea or bubble tea can equal a small meal, and it doesn\'t fill you up.')],
+  ['insulin', N_('Does insulin make me fat?'), N_('Not by itself. Eating more than you burn does. Training, walking, good sleep and losing extra fat help your body use insulin well.')],
+  ['fodmap', N_('Why is my stomach bloated?'), N_('Often it\'s certain carbs that gut bacteria ferment, like those in garlic, onion, beans and some fruit. Cut them only if they really bother you.')],
+  ['gi', N_('Why am I sleepy after lunch?'), N_('A big plate of white rice or something sweet raises blood sugar fast. Eat a bit less of it, add protein and vegetables, and walk for 10 minutes after.')],
+  ['labels', N_('How do I read a label in 10 seconds?'), N_('Check three things: how many servings are in the pack, the calories per serving, and the protein.')],
+  ['fibre', N_('What keeps me full and regular?'), N_('Fibre: fruit, vegetables, beans and oats. Add it little by little and drink enough water.')],
+  ['fat', N_('Is fat bad for me?'), N_('No, your body needs some. But it has more than twice the calories of protein or carbs, so oil and fried food add up fast.')],
+  ['groups', N_('What should I eat more of, and less of?'), N_('Nothing is banned. Build your plate from lean protein, vegetables and a normal portion of rice, and keep fried and sweet things small.')],
+];
+/** Short names for the cards (the full title is on the topic's own page). */
+const SHORT = { out: N_('Eating out'), satiety: N_('Satiety index'), fodmap: N_('Bloating'), gi: N_('Blood sugar'), salt: N_('Salt & water') };
+const askOf = (id) => ASK.find((a) => a[0] === id) || [id, (GUIDE.find((s) => s.id === id) || GUIDE[0]).title, ''];
+const topicOf = (id) => GUIDE.find((s) => s.id === id);
 /** Rough reading time of a topic in minutes (ranked lists are scanned, not read). */
 export function readMins(s) {
   let w = 0;
@@ -968,45 +968,92 @@ export function readMins(s) {
   return Math.max(1, Math.round(w / 200));
 }
 
+// ---------------------------------------------------------------------------
+// Question of the day (1.16): on Status and on the Guide's front page. Answering pays +10 XP once a day,
+// right or wrong, so nobody has to look it up or cheat.
+// ---------------------------------------------------------------------------
+const LIQUID = new Set(['Bubble milk tea with pearls', 'Thai iced coffee (oliang), sweet', 'Fresh orange juice', 'Yogurt drink, sweetened', 'Sports drink', 'Coconut water', 'Thai milk tea (cha yen), sweet', 'Iced latte, no sugar', 'Soy milk, unsweetened', 'Almond milk, unsweetened']);
+const DUEL_TOPIC = { kcal: 'out', p: 'protein', sg: 'drinks', na: 'salt', fb: 'fibre' };
+const duelName = (f) => (isTh() ? f[1] : t(f[0]));
+const duelAmt = (f) => `${f[2]} ${LIQUID.has(f[0]) ? 'ml' : 'g'}`;
+const duelVal = (q, f) => `${Number(f[3]).toLocaleString('en-US')} ${q.x.m === 'kcal' ? 'kcal' : q.x.m === 'na' ? 'mg' : 'g'}`;
 /**
- * The whole guide screen. section = a GUIDE id; q = search text;
+ * o = { qz: cleaned saved state, today, open: show the whole answer again, coach: the coach's preview (no XP) }.
+ */
+export function quizCard(o) {
+  const q = dailyQuiz(o.today), z = o.qz, done = z.d === o.today && quizAnswerOk(q, z.v);
+  const duel = q.kind === 'duel', right = done && quizRight(q, z.v);
+  const ask = duel ? esc(t(DUEL_Q[q.x.m])) : `“${esc(t(q.x.claim))}”`;
+  const score = z.n ? t('{a} of {b} right so far', { a: z.r, b: z.n }) : '';
+  if (done && !o.open) return `<button type="button" class="qz qz-min ${right ? 'ok' : 'no'}" data-act="quiz-open" aria-expanded="false"><i aria-hidden="true">${right ? '✓' : '✕'}</i><span><b>${esc(right ? t('Question of the day: right!') : t('Question of the day: answered'))}</b><small>${esc([score, t('Next one tomorrow')].filter(Boolean).join(' · '))}</small></span><em>${esc(t('See why'))}</em></button>`;
+  const head = `<div class="qz-h"><span><i aria-hidden="true">?</i>${esc(t('Question of the day'))}</span>${o.coach ? '' : `<b>${esc(done ? t('+10 XP') + ' ✓' : t('+10 XP'))}</b>`}</div><p class="qz-q">${ask}</p>`;
+  if (!done) {
+    const btn = (v, html, aria) => `<button type="button" class="qz-b" data-act="quiz" data-v="${v}" data-id="${esc(q.id)}"${aria ? ` aria-label="${esc(aria)}"` : ''}>${html}</button>`;
+    return `<section class="qz" aria-label="${esc(t('Question of the day'))}">${head}<div class="qz-two ${duel ? 'duel' : ''}">${duel
+      ? [q.left, q.right].map((f) => btn(f === q.x.a ? 'a' : 'b', `<b>${esc(duelName(f))}</b><small>${esc(duelAmt(f))}</small>`)).join(`<i class="qz-or" aria-hidden="true">${esc(t('or'))}</i>`)
+      : btn('t', `<b>${esc(t('True'))}</b>`) + btn('m', `<b>${esc(t('Myth'))}</b>`)}</div></section>`;
+  }
+  let body, link;
+  if (duel) {
+    const max = q.x.a[3] || 1;
+    body = `<div class="qz-bars">${[q.x.a, q.x.b].map((f, i) => `<div class="${i ? '' : 'top'}"><span><b>${esc(duelName(f))}</b><small>${esc(duelAmt(f))}</small></span><em class="num">${esc(duelVal(q, f))}</em><u><i style="width:${Math.max(3, Math.round((f[3] / max) * 100))}%"></i></u></div>`).join('')}</div><p class="qz-why">${esc(t(q.x.tip))}</p>`;
+    const id = DUEL_TOPIC[q.x.m]; link = [`#guide/${id}`, t(askOf(id)[1])];
+  } else {
+    const [word, cls, mark] = VERDICT[q.x.v];
+    body = `<p class="qz-v"><b class="${cls}"><i aria-hidden="true">${mark}</i>${esc(t(word))}</b> <span>${esc(t(q.x.short))}</span></p><p class="qz-why">${esc(t(q.x.why))}</p><p class="qz-tip"><b>${esc(t('What to do'))}:</b> ${esc(t(q.x.tip))}</p>`;
+    link = ['#guide/myths', t('More myths to check')];
+  }
+  return `<section class="qz done ${right ? 'ok' : 'no'}" aria-label="${esc(t('Question of the day'))}">${head}
+    <div class="qz-res" role="status"><i aria-hidden="true">${right ? '✓' : '✕'}</i><b>${esc(right ? t('Right!') : t('Not this time'))}</b><small>${esc(score)}</small></div>${body}
+    <a class="qz-more" href="${link[0]}">${esc(link[1])} <span aria-hidden="true">›</span></a></section>`;
+}
+
+/** Front page of the guide: what helps today, the question of the day, then the questions people ask most. */
+function frontView(o) {
+  const read = new Set(o.read || []), n = ASK.filter(([id]) => read.has(id)).length;
+  const g = Object.keys(o.guesses || {}).length;
+  const card = ([id, q], i) => { const s = topicOf(id), rd = read.has(id);
+    return `<a class="gask ${i && i < ASK.length - 1 ? '' : 'wide'} ${rd ? 'rd' : ''}" href="#guide/${id}" style="--gc:${s.color}"><small>${esc(t(SHORT[id] || s.title))}</small><b>${esc(t(q))}</b><em>${rd ? `<span class="rdk">${esc(t('✓ Read'))}</span>` : esc(t('{n} min', { n: readMins(s) }))}</em></a>`; };
+  return `${o.forYou || ''}${o.qz ? quizCard(o) : ''}
+    <div class="gask-h"><h2>${esc(t('What people ask most'))}</h2><small>${esc(n ? t('{n} of {of} read', { n, of: ASK.length }) : t('{n} short reads', { n: ASK.length }))}</small></div>
+    <nav class="gasks" aria-label="${esc(t('Guide topics'))}">${ASK.map(card).join('')}
+      <a class="gask wide myb" href="#guide/myths" style="--gc:var(--alt)"><small>${esc(t('Myth buster'))}</small><b>${esc(t('True or myth? Test what you know about fitness'))}</b><em>${esc(g ? t('{a} of {b} checked', { a: g, b: MYTHS.length }) : t('{n} things people say', { n: MYTHS.length }))}</em></a></nav>`;
+}
+/** A long list folded away under its heading (the open ones stay open when the screen redraws, see app.js). */
+function fold(b, s, i) {
+  const open = i === 0 || b.kind === 'rank', k = b.kind === 'rank' ? { cls: 'g-rank', mark: '#' } : KIND[b.kind] || KIND.info;
+  if (b.kind === 'rank' && b.rows) return block(b);
+  return `<details class="gblock gfold ${k.cls}" id="gf-${s.id}-${i}"${open ? ' open' : ''}><summary><h3><span class="gmark" aria-hidden="true">${k.mark}</span><span class="gt">${esc(t(b.h))}</span><span class="gcount">${b.items.length}</span></h3></summary>
+    <ul>${b.items.map((it) => `<li>${esc(t(it))}</li>`).join('')}</ul></details>`;
+}
+function topicView(cur, o) {
+  const mine = o.mine || null, goal = GOALS.some((g) => g.id === o.goal) ? o.goal : (mine || 'lose');
+  const [, q, quick] = askOf(cur.id), read = new Set([...(o.read || []), cur.id]);
+  const at = ASK.findIndex((a) => a[0] === cur.id), order = [...ASK.slice(at + 1), ...ASK.slice(0, at)];
+  const nx = order.find(([id]) => !read.has(id)) || order[0], ns = topicOf(nx[0]);
+  return `<a class="link mback" href="#guide">‹ ${esc(t('All questions'))}</a>
+    <section class="win gsec" aria-label="${esc(t(cur.title))}" style="--gc:${cur.color}"><div class="win-h"><span class="tag">${esc(t(cur.title))}</span><span class="grow"></span><span class="gtier ${cur.tier}">${esc(t('{n} min', { n: readMins(cur) }))}</span></div>
+      <h2 class="gq">${esc(t(q))}</h2><p class="gquick">${esc(t(quick))}</p>
+      <p class="gintro">${esc(t(cur.intro))}</p>${goalCard(cur, goal, mine)}${cur.blocks.map((b, i) => fold(b, cur, i)).join('')}</section>
+    <a class="gask wide gnext" href="#guide/${nx[0]}" style="--gc:${ns.color}"><small>${esc(t('Next question'))}</small><b>${esc(t(nx[1]))}</b><em>${esc(t('{n} min', { n: readMins(ns) }))}</em></a>`;
+}
+
+/**
+ * The whole guide screen. section = a GUIDE id, 'myths' or nothing (front page); q = search text;
  * opts.goal = goal to show (defaults to opts.mine, the reader's own goal, if any).
  */
 export function guideView(section, q, opts = {}) {
   if (section === 'myths' && !q) return mythsView(opts);
-  const cur = GUIDE.find((s) => s.id === section) || GUIDE[0];
-  const mine = opts.mine || null;
-  const goal = GOALS.some((g) => g.id === opts.goal) ? opts.goal : (mine || 'lose');
-  const read = new Set(opts.read || []);
-  const on = (s) => !q && s.id === cur.id;
-  const mainChip = (s, i) => `<a class="gtile ${on(s) ? 'on' : ''}" role="tab" aria-selected="${on(s)}" href="#guide/${s.id}" style="--gc:${s.color}"><i class="gnum" aria-hidden="true">${read.has(s.id) && !on(s) ? '✓' : i + 1}</i><span>${esc(t(s.title))}</span></a>`;
-  const chip = (s) => {
-    const [name, hook, ic] = HOOK[s.id] || [s.title, '', 'label'];
-    return `<a class="gx ${on(s) ? 'on' : ''}" role="tab" aria-selected="${on(s)}" aria-label="${esc(t(s.title))}" href="#guide/${s.id}" style="--gc:${s.color}">
-      <i class="gx-ic" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON[ic]}</svg></i>
-      <span class="gx-t"><b>${esc(t(name))}</b><small>${esc(t(hook))}</small></span>
-      <em class="gx-m ${read.has(s.id) && !on(s) ? 'rd' : ''}" aria-hidden="true">${esc(read.has(s.id) && !on(s) ? t('✓ Read') : t('{n} min', { n: readMins(s) }))}</em></a>`;
-  };
-  const nRead = MAIN.filter((s) => read.has(s.id)).length;
-  const chips = `<nav class="gnav" aria-label="${esc(t('Guide topics'))}">
-    <div class="grow-h"><span>${esc(t('Essentials'))}</span><small>${esc(nRead ? t('{n} of {of} read', { n: nRead, of: MAIN.length }) : t('Read these first, in order'))}</small></div>
-    <div class="gmain" role="tablist" aria-label="${esc(t('Essentials'))}">${MAIN.map(mainChip).join('')}</div>
-    <div class="grow-h"><span>${esc(t('Good to know'))}</span><small>${esc(t('{n} short reads · swipe', { n: EXTRA.length }))}</small></div>
-    <div class="gextra" role="tablist" aria-label="${esc(t('Good to know'))}">${EXTRA.map(chip).join('')}</div>${mythBanner(opts)}</nav>`;
+  const cur = GUIDE.find((s) => s.id === section);
   const search = `<label class="f gsearch"><input class="in" id="guideQ" aria-label="${esc(t('Search the guide'))}" data-keep type="search" autocomplete="off" placeholder="${esc(t('Search, e.g. mango, insulin, beer, 7-Eleven'))}" value="${esc(q || '')}" maxlength="40"></label>`;
   let body;
   if (q) {
     const hits = searchGuide(q);
     body = hits.length ? `<section class="win"><div class="win-h"><span class="tag">${esc(t('Search'))}</span><span class="grow"></span><span class="dim small">${esc(tn(hits.length, '{n} match', '{n} matches'))}</span></div>${hits.map((h) => block(h.b, h.s)).join('')}</section>`
       : `<section class="win"><p style="margin:0">${esc(t('Nothing about "{q}" in the guide yet. Ask your coach in Chat.', { q }))}</p></section>`;
-  } else {
-    body = `<section class="win gsec" aria-label="${esc(t(cur.title))}" style="--gc:${cur.color}"><div class="win-h"><span class="tag">${esc(t(cur.title))}</span><span class="grow"></span><span class="gtier ${cur.tier}">${esc(cur.tier === 'main' ? t('Essential') : t('Good to know'))}</span></div>
-      <p class="gintro">${esc(t(cur.intro))}</p>${goalCard(cur, goal, mine)}${cur.blocks.map((b) => block(b)).join('')}</section>`;
-  }
-  const i = GUIDE.indexOf(cur), nx = GUIDE[i + 1];
-  const next = !q && nx ? `<a class="btn block" href="#guide/${nx.id}">${esc(cur.tier === 'main' && nx.tier === 'extra' ? t('Essentials done. Good to know: {topic}', { topic: t(nx.title) }) : t('Next: {topic}', { topic: t(nx.title) }))}</a>` : '';
-  return `${search}${chips}${body}${next}
-    <details class="win gsrc"><summary class="dim small">${esc(t('Sources, and when to ask a professional'))}</summary>
+  } else body = cur ? topicView(cur, opts) : frontView(opts);
+  return `${q || !cur ? search : ''}${body}
+    <details class="win gsrc" id="gf-src"><summary class="dim small">${esc(t('Sources, and when to ask a professional'))}</summary>
       <p class="dim small">${esc(t('General guidance for healthy adults, not medical advice. If you are pregnant, have diabetes, kidney disease, an eating disorder or a gut condition, follow your doctor or dietitian first.'))}</p>
       ${isTh() ? `<p class="dim small">${esc(t('The sources are in English.'))}</p>` : ''}
       <ul class="small">${SOURCES.map(([title, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a></li>`).join('')}</ul></details>`;

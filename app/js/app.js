@@ -12,6 +12,8 @@ import * as T from './train.js';
 import { avatar, avatarSheet } from './avatar.js';
 import { applyTheme, themeFor, coachTheme, currentTheme } from './theme.js';
 import { guideView, goalOf } from './guide.js';
+import { loadMoreFoods } from './foods.js';
+import { dailyQuiz, quizRight, quizAnswerOk, cleanQuiz } from './quiz.js';
 import { cleanGuesses, mythById } from './myths.js';
 import * as L from './looks.js';
 import { t, tn, lang, loadLang } from './i18n.js';
@@ -90,6 +92,8 @@ function onRoute() {
   const changed = S.route.name !== name || S.route.parts.join('/') !== parts.join('/');
   // the Food guide's back button returns to wherever it was opened from
   if (name === 'guide' && S.route.name !== 'guide') S.ui.guideFrom = S.route.parts.length ? S.route.parts.join('/') : '';
+  if (name === 'guide') S.ui.guideVia = !parts[1] || (S.route.name === 'guide' && S.ui.guideVia); // topics opened from the front page go back to it
+  if (changed) S.ui.quizOpen = null;
   if (name === 'rank' && S.route.name !== 'rank') S.ui.rankFrom = S.route.parts.length ? S.route.parts.join('/') : '';
   if (name === 'look' && S.route.name !== 'look') S.ui.lookFrom = S.route.parts.length ? S.route.parts.join('/') : '';
   if (name !== 'look') S.ui.tryOn = null; // a try-on ends when you leave Appearance
@@ -177,12 +181,15 @@ function render() {
   const app = $('#app');
   const keep = saveInputs(app);
   const keepScroll = saveScroll(app);
+  const folds = [...app.querySelectorAll('details[id]')].map((x) => [x.id, x.open]), foldRoute = routeKey(); // 1.16: opened lists stay open
   const chatEl = $('#chatlist');
   const nearBottom = !chatEl || (window.innerHeight + window.scrollY >= document.body.scrollHeight - 140);
   let html = '';
   document.body.classList.remove('has-composer', 'has-qr', 'has-reply', 'has-fab', 'has-rest');
   try { html = screen(); } catch (e) { console.error(e); html = `<div class="auth"><div class="win danger"><h2>${esc(t('Something broke'))}</h2><p class="dim">${esc(e.message)}</p><button class="btn primary block" id="reloadBtn">${esc(t('Reload'))}</button></div></div>`; }
   app.innerHTML = html;
+  if (S.ui.foldRoute === foldRoute) for (const [id, o] of folds) { const x = document.getElementById(id); if (x && x.open !== o) x.open = o; }
+  S.ui.foldRoute = foldRoute;
   if (app.querySelector('.fab')) document.body.classList.add('has-fab');
   if (app.querySelector('#rest')) document.body.classList.add('has-rest'); // room so the rest timer never covers the last buttons
   const rb = $('#reloadBtn'); if (rb) rb.onclick = () => location.reload();
@@ -199,6 +206,7 @@ function render() {
   }
   const f = $('#msgFile'); if (f) f.onchange = (e) => { const file = e.target.files[0]; e.target.value = ''; if (file) V.onChatFile(file); };
   afterClientRender();
+  warmFoods();
   V.syncLang();
   if (S.user && 'Notification' in window && Notification.permission === 'granted') registerPush(false);
 }
@@ -248,7 +256,7 @@ function clientScreen() {
     const cav = (r === 'chat' || r === 'notes') && S.coachCard && S.coachCard.av ? avatar('coach', S.coachCard.name, S.coachCard.av, 34) : ''; // 1.11 coach's picture
     if (r !== 'workout') top = V.topbar({ title: titles[r] || '', left: left || cav, right: r === 'chat' || r === 'notes' ? V.coachSubnav(r) : book });
     if (r === 'workout') top = T.workoutTop(ch);
-    body = r === 'train' ? T.trainView(ch) : r === 'workout' ? T.workoutView(ch) : r === 'look' ? V.lookView() : r === 'guide' ? guideView(S.route.parts[1], S.ui.guideQ, { mine: goalOf(ch.profile), goal: S.ui.guideGoal, read: guideRead(S.route.parts[1]), ...mythState() }) : r === 'food' ? V.foodView(ch) : r === 'progress' ? V.progressView(ch) : r === 'chat' ? V.chatView(ch) : r === 'notes' ? V.notesView(ch) : r === 'rank' ? V.rankView(ch) : r === 'me' ? V.meView(ch) : '';
+    body = r === 'train' ? T.trainView(ch) : r === 'workout' ? T.workoutView(ch) : r === 'look' ? V.lookView() : r === 'guide' ? guideView(S.route.parts[1], S.ui.guideQ, { mine: goalOf(ch.profile), goal: S.ui.guideGoal, read: guideRead(S.route.parts[1]), ...mythState(), ...quizOpts(ch) }) : r === 'food' ? V.foodView(ch) : r === 'progress' ? V.progressView(ch) : r === 'chat' ? V.chatView(ch) : r === 'notes' ? V.notesView(ch) : r === 'rank' ? V.rankView(ch) : r === 'me' ? V.meView(ch) : '';
   }
   const comp = r === 'chat' ? V.composer(ch) : '';
   if (comp) document.body.classList.add('has-composer');
@@ -261,8 +269,17 @@ function backBtn(from, fallback) {
 }
 /** Back button for the Food guide: to the screen it was opened from. */
 function guideBack(fallback) {
+  if (S.route.parts[1] && S.ui.guideVia) return `<a class="iconbtn" href="#guide" aria-label="${esc(t('Back'))}">${I.back}</a>`;
   const from = S.ui.guideFrom && !S.ui.guideFrom.startsWith('guide') ? S.ui.guideFrom : fallback;
   return `<a class="iconbtn" href="#${esc(from)}" aria-label="${esc(t('Back'))}">${I.back}</a>`;
+}
+
+/** The big food list (1.16) loads in a quiet moment after the first screen, so search is ready before it is needed. */
+let foodsWarm = false;
+function warmFoods() {
+  if (foodsWarm || !S.user || !S.ch) return;
+  foodsWarm = true;
+  setTimeout(() => loadMoreFoods().then((ok) => { if (!ok) foodsWarm = false; else if (lang() === 'th') rerender(); }), 1800);
 }
 
 /** Rank-up, level-up and new-title celebrations (client only, once per device). */
@@ -317,7 +334,7 @@ function coachScreen() {
     return `${V.demoBar()}<div class="shell">${K.clientHeader(ch)}${K.clientTabs(ch.uid, tab, ch)}<main class="view" id="view">${K.clientTabView(ch, tab)}</main></div>${comp}${K.coachNav('clients')}`;
   }
   if (r === 'look') return `${V.demoBar()}<div class="shell">${V.topbar({ title: t('Appearance'), sub: esc(t('Every look is open to you')), left: backBtn(S.ui.lookFrom, 'settings') })}<main class="view" id="view">${V.lookView()}</main></div>${K.coachNav('settings')}`;
-  if (r === 'guide') return `${V.demoBar()}<div class="shell">${V.topbar({ title: t('Guide'), sub: esc(t('What your clients see')), left: guideBack('settings') })}<main class="view" id="view">${guideView(S.route.parts[1], S.ui.guideQ, { goal: S.ui.guideGoal, read: guideRead(S.route.parts[1]), ...mythState() })}</main></div>${K.coachNav('settings')}`;
+  if (r === 'guide') return `${V.demoBar()}<div class="shell">${V.topbar({ title: t('Guide'), sub: esc(t('What your clients see')), left: guideBack('settings') })}<main class="view" id="view">${guideView(S.route.parts[1], S.ui.guideQ, { goal: S.ui.guideGoal, read: guideRead(S.route.parts[1]), ...mythState(), qz: S.ui.coachQz || cleanQuiz(null), coach: true, open: true })}</main></div>${K.coachNav('settings')}`;
   const body = r === 'inbox' ? K.inboxView() : r === 'settings' ? K.settingsView() : K.rosterView();
   const title = { clients: t('Clients'), inbox: t('Inbox'), settings: t('Settings') }[r];
   const sub = r === 'clients' && S.coachCard ? esc(S.coachCard.name) + (S.coachCard.gym ? ' · ' + esc(S.coachCard.gym) : '') : '';
@@ -467,7 +484,7 @@ ACTIONS['install-guide'] = () => installGuide();
 function guideRead(cur) {
   let r = []; try { r = JSON.parse(localStorage.getItem('pt-guide-read') || '[]'); } catch (e) { r = []; }
   if (!Array.isArray(r)) r = [];
-  const id = cur || 'basics';
+  const id = cur || '';
   if (/^[a-z]{2,10}$/.test(id) && !r.includes(id)) { r.push(id); try { localStorage.setItem('pt-guide-read', JSON.stringify(r.slice(0, 30))); } catch (e) { /* ignore */ } }
   return r.filter((x) => x !== id || true);
 }
@@ -475,6 +492,22 @@ function guideRead(cur) {
 function mythState() { let g = {}; try { g = cleanGuesses(JSON.parse(localStorage.getItem('pt-myths') || '{}')); } catch (e) { /* damaged or private mode */ } return { guesses: S.ui.myths || (S.ui.myths = g), mythCat: S.ui.mythCat || '', today: S.today }; }
 const saveMyths = () => { try { localStorage.setItem('pt-myths', JSON.stringify(S.ui.myths)); } catch (e) { /* ignore */ } };
 ACTIONS['myth-guess'] = (el) => { if (!mythById(el.dataset.id)) return; mythState(); S.ui.myths = { ...S.ui.myths, [el.dataset.id]: el.dataset.v === 't' ? 't' : 'm' }; saveMyths(); rerender(); };
+// 1.16 question of the day (the coach can try it too, without XP)
+function quizOpts(ch) {
+  if (!ch || !ch.loaded.status || !ch.loaded.summary || !ch.loaded.plan) return {};
+  const d = derive(ch);
+  return { qz: V.quizState(ch, d), open: true, forYou: V.guideNudge(d.today, d.ep, d.bud, ch.profile, { front: true }) };
+}
+ACTIONS.quiz = (el) => {
+  const q = dailyQuiz(S.today), v = el.dataset.v;
+  if (el.dataset.id !== q.id || !quizAnswerOk(q, v)) return rerender(); // midnight passed while the question was open
+  const right = quizRight(q, v);
+  if (q.kind === 'myth') { mythState(); S.ui.myths = { ...S.ui.myths, [q.id]: v }; saveMyths(); }
+  S.ui.quizOpen = S.today;
+  if (S.user && S.user.isCoach) { S.ui.coachQz = { n: 0, r: 0, d: S.today, q: q.id, v }; return rerender(); }
+  if (S.ch && S.ch.loaded.status) D.saveQuiz(S.ch, q, v, right);
+};
+ACTIONS['quiz-open'] = () => { S.ui.quizOpen = S.today; rerender(); };
 ACTIONS['myth-cat'] = (el) => { S.ui.mythCat = el.dataset.v; rerender(); };
 ACTIONS['myth-reset'] = async () => { if (!(await confirmBox(t('Clear your guesses and start again?'), { ok: t('Start again') }))) return; S.ui.myths = {}; saveMyths(); rerender(); window.scrollTo(0, 0); };
 ACTIONS['guide-goal'] = (el) => { S.ui.guideGoal = el.dataset.g; rerender(); };

@@ -1,0 +1,100 @@
+#Vegetables
+Artichoke, cooked|อาร์ติโชก (สุก)|Artichokes, (globe or french), cooked, boiled, drained, without salt|120|pc:120|
+Asparagus, cooked|หน่อไม้ฝรั่ง (สุก)|Asparagus, cooked, boiled, drained|100|pc:15|
+Bamboo shoots, boiled|หน่อไม้ต้ม|Bamboo shoots, cooked, boiled, drained, without salt|100|cup:120|
+Banana blossom|หัวปลี|=40,1.5,9,0.4,4.5,2,10,500,0.1,0|80|cup:80|
+Bean sprouts, raw|ถั่วงอก (ดิบ)|Mung beans, mature seeds, sprouted, raw|80|cup:100|
+Beetroot, cooked|บีตรูต (สุก)|Beets, cooked, boiled, drained|100|sl:17|beet
+Bell pepper, red|พริกหวานแดง|Peppers, sweet, red, raw|120|pc:120|capsicum
+Bell pepper, green|พริกหวานเขียว|Peppers, sweet, green, raw|120|pc:120|capsicum
+Bell pepper, yellow|พริกหวานเหลือง|Peppers, sweet, yellow, raw|120|pc:120|capsicum
+Bitter gourd, cooked|มะระ (สุก)|Balsam-pear (bitter gourd), pods, cooked, boiled, drained, without salt|100|cup:125|bitter melon
+Bok choy, cooked|ผักกวางตุ้ง (สุก)|Cabbage, chinese (pak-choi), cooked, boiled, drained, without salt|100|cup:170|pak choi
+Broccoli, raw|บรอกโคลี (ดิบ)|Broccoli, raw|90|cup:90|
+Broccolini|บรอกโคลินี|=37,3,6.6,0.5,2.3,2,30,270,0.1,0|90|pc:15|
+Brussels sprouts, cooked|กะหล่ำดาว (สุก)|Brussels sprouts, cooked, boiled, drained, without salt|100|pc:21|
+Cabbage, raw|กะหล่ำปลี (ดิบ)|Cabbage, raw|90|cup:90|
+Cabbage, cooked|กะหล่ำปลี (สุก)|Cabbage, cooked, boiled, drained, without salt|100|cup:150|
+Cabbage, stir-fried with fish sauce|กะหล่ำปลีทอดน้ำปลา|=115,1.6,6.5,9.5,2,3.5,520,170,1.4,0|150|plate:150|
+Cabbage, red|กะหล่ำปลีม่วง|Cabbage, red, raw|90|cup:90|
+Cassava, boiled|มันสำปะหลังต้ม|Cassava, cooked|150|cup:150|
+Cauliflower, cooked|กะหล่ำดอก (สุก)|Cauliflower, cooked, boiled, drained, without salt|125|cup:125|
+Cauliflower rice|ข้าวกะหล่ำดอก|=30,1.7,5,0.4,1.8,1.9,25,250,0.1,0|150|cup:110|
+Celery|เซเลอรี่ / คื่นช่าย|Celery, raw|80|pc:40|
+Chayote shoots, stir-fried|ยอดฟักแม้ว / ยอดมะระหวานผัด|=95,2.5,4,8,1.5,1.5,480,220,1.2,0|150|plate:150|
+Chilli, red, fresh|พริกสด|Peppers, hot chili, red, raw|10|pc:5|
+Chinese cabbage (napa)|ผักกาดขาว|Cabbage, chinese (pe-tsai), raw|100|cup:75|napa
+Chinese kale, raw|คะน้า (ดิบ)|=30,2,4.7,0.8,2.2,0.9,12,260,0.1,0|100|cup:90|kana kailan
+Coriander / cilantro|ผักชี|Coriander (cilantro) leaves, raw|10|tbsp:1|
+Corn, baby|ข้าวโพดอ่อน|=33,2,6.5,0.3,2,2.5,15,180,0.1,0|80|pc:10|
+Corn on the cob, grilled|ข้าวโพดปิ้ง / ข้าวโพดต้ม (ฝัก)|Corn, sweet, yellow, cooked, boiled, drained, without salt|150|pc:150|
+Corn with butter|ข้าวโพดคลุกเนย|=165,3,22,8,2.2,8,250,200,4,15|150|cup:150|
+Eggplant, cooked|มะเขือยาว / มะเขือม่วง (สุก)|Eggplant, cooked, boiled, drained, without salt|100|cup:99|aubergine
+Eggplant, Thai (raw)|มะเขือเปราะ|=32,1.3,6.5,0.2,2.8,3,5,220,0,0|60|pc:20|
+Fennel|เฟนเนล|Fennel, bulb, raw|90|cup:87|
+Garlic|กระเทียม|Garlic, raw|5|pc:3|clove
+Ginger|ขิง|Ginger root, raw|10|tbsp:6|
+Gourd, ivy leaves, cooked|ตำลึง (สุก)|=33,3.5,4,0.4,2,0.5,12,330,0.1,0|80|cup:80|
+Green beans, cooked|ถั่วแขก (สุก)|Beans, snap, green, cooked, boiled, drained, without salt|125|cup:125|
+Green peas, cooked|ถั่วลันเตา (เมล็ด สุก)|Peas, green, cooked, boiled, drained, without salt|80|cup:160|
+Snow peas / sugar snap|ถั่วลันเตาหวาน (ฝัก)|Peas, edible-podded, raw|80|cup:63|
+Kale, raw|เคล (ดิบ)|Kale, raw|60|cup:21|
+Kale, cooked|เคล (สุก)|Kale, cooked, boiled, drained, without salt|100|cup:118|
+Kimchi|กิมจิ|Cabbage, kimchi|60|cup:150,tbsp:15|
+Kohlrabi|โคห์ลราบี (กะหล่ำปม)|Kohlrabi, raw|100|cup:135|
+Leek|ต้นกระเทียมญี่ปุ่น|Leeks, (bulb and lower leaf-portion), raw|80|pc:89|
+Lettuce, cos / romaine|ผักกาดคอส|Lettuce, cos or romaine, raw|80|cup:47|
+Lettuce, iceberg|ผักกาดแก้ว|Lettuce, iceberg (includes crisphead types), raw|80|cup:72|
+Lettuce, green leaf|ผักกาดหอม|Lettuce, green leaf, raw|60|cup:36|
+Long beans, cooked|ถั่วฝักยาว (สุก)|Yardlong bean, cooked, boiled, drained, without salt|100|cup:104|yardlong
+Lotus root, cooked|รากบัว (สุก)|Lotus root, cooked, boiled, drained, without salt|80|sl:9|
+Morning glory, boiled|ผักบุ้งลวก|Swamp cabbage, (water convolvulus), cooked, boiled, drained, without salt|100|cup:98|pak bung water spinach
+Mushrooms, white, raw|เห็ดแชมปิญอง (ดิบ)|Mushrooms, white, raw|80|cup:70|
+Mushrooms, white, cooked|เห็ดแชมปิญอง (สุก)|Mushrooms, white, cooked, boiled, drained, without salt|80|cup:156|
+Mushrooms, shiitake, cooked|เห็ดหอม (สุก)|Mushrooms, shiitake, cooked, without salt|60|pc:18|
+Mushrooms, oyster|เห็ดนางฟ้า / เห็ดนางรม|Mushrooms, oyster, raw|80|cup:86|
+Mushrooms, enoki|เห็ดเข็มทอง|Mushrooms, enoki, raw|80|pack:100|golden needle
+Mushrooms, king oyster (eryngii)|เห็ดออรินจิ|=38,2.8,6.8,0.4,2.8,2,5,320,0.1,0|80|pc:60|
+Mushrooms, ear (black fungus)|เห็ดหูหนู|Jew's ear, (pepeao), raw|50|cup:99|
+Okra, cooked|กระเจี๊ยบเขียว (สุก)|Okra, cooked, boiled, drained, without salt|80|pc:11|lady finger
+Onion|หอมหัวใหญ่|Onions, raw|60|pc:110,sl:14|
+Onion, fried rings|หอมทอด (ออเนียนริง)|Onion rings, breaded, par fried, frozen, prepared, heated in oven|90|pc:10|
+Shallot|หอมแดง|Shallots, raw|20|pc:10|
+Spring onion|ต้นหอม|Onions, spring or scallions (includes tops and bulb), raw|15|pc:15|scallion
+Parsley|พาร์สลีย์|Parsley, fresh|5|tbsp:4|
+Parsnip, cooked|พาร์สนิป (สุก)|Parsnips, cooked, boiled, drained, without salt|100|cup:156|
+Pumpkin, boiled|ฟักทองต้ม / ฟักทองนึ่ง|=55,1.2,12.5,0.2,1.8,5,3,300,0.1,0|120|cup:150|kabocha
+Pumpkin stir-fried with egg|ฟักทองผัดไข่|=120,3.5,10,7.5,1.4,5,320,260,1.6,80|180|plate:180|
+Radish, white (daikon)|หัวไชเท้า|Radishes, oriental, raw|100|cup:116|daikon
+Radish, red|แรดิช|Radishes, raw|50|pc:9|
+Rocket / arugula|ร็อกเก็ต|Arugula, raw|40|cup:20|
+Sauerkraut|กะหล่ำปลีดองเยอรมัน|Sauerkraut, canned, solids and liquids|70|cup:142|
+Seaweed, wakame|สาหร่ายวากาเมะ|Seaweed, wakame, raw|30|tbsp:10|
+Seaweed, nori sheet|สาหร่ายโนริ (แผ่น)|=340,38,44,3.5,28,0.5,1500,2000,0.7,0|3|sl:3|
+Seaweed, roasted snack|สาหร่ายอบกรอบ / ทอดกรอบ|=530,20,40,33,12,5,1600,1000,10,0|5|pack:5|Tao Kae Noi
+Seaweed salad|สลัดสาหร่าย (ญี่ปุ่น)|=85,1.3,11,4,1.5,6.5,850,60,0.6,0|80|cup:100|
+Spinach, raw|ปวยเล้ง (ดิบ)|Spinach, raw|60|cup:30|
+Spinach, cooked|ปวยเล้ง (สุก)|Spinach, cooked, boiled, drained, without salt|100|cup:180|
+Squash, winter, cooked|สควอช / บัตเตอร์นัท (สุก)|Squash, winter, butternut, cooked, baked, without salt|150|cup:205|butternut
+Sweet potato leaves, cooked|ยอดมันเทศ (สุก)|Sweet potato leaves, cooked, steamed, without salt|80|cup:64|
+Taro, boiled|เผือกต้ม|Taro, cooked, without salt|130|cup:132|
+Tomatoes, cherry|มะเขือเทศเชอร์รี่ / ราชินี|Tomatoes, red, ripe, raw, year round average|100|pc:15|
+Tomatoes, canned|มะเขือเทศกระป๋อง|Tomatoes, red, ripe, canned, packed in tomato juice|120|cup:240|
+Tomatoes, sun-dried in oil|มะเขือเทศอบแห้งในน้ำมัน|Tomatoes, sun-dried, packed in oil, drained|20|pc:3|
+Turnip, cooked|เทอร์นิป (สุก)|Turnips, cooked, boiled, drained, without salt|100|cup:156|
+Water chestnut|แห้ว|Waterchestnuts, chinese, canned, solids and liquids|70|pc:9|
+Water mimosa|ผักกระเฉด|=35,4,4,0.4,3.2,1,20,250,0.1,0|80|cup:60|
+Watercress|วอเตอร์เครส|Watercress, raw|40|cup:34|
+Wax gourd / winter melon, cooked|ฟักเขียว (สุก)|Waxgourd, (chinese preserving melon), cooked, boiled, drained, without salt|120|cup:175|
+Yam bean (jicama)|มันแกว|Yambean (jicama), raw|130|cup:130|
+Yam, cooked|มัน (แยม) สุก|Yam, cooked, boiled, drained, or baked, without salt|130|cup:136|
+Zucchini, cooked|ซูกินี (สุก)|Squash, summer, zucchini, includes skin, cooked, boiled, drained, without salt|120|cup:180|courgette
+Vegetables, mixed, frozen|ผักรวมแช่แข็ง (แครอท ข้าวโพด ถั่ว)|Vegetables, mixed, frozen, cooked, boiled, drained, without salt|90|cup:180|
+Boiled vegetables with chilli dip (veg only)|ผักลวก (จิ้มน้ำพริก)|=30,1.8,5.5,0.3,2.3,2.5,15,230,0.1,0|150|plate:150|
+Coleslaw|โคลสลอว์|=155,1,14,11,1.8,11,270,150,1.8,6|90|cup:120|
+Greek salad|สลัดกรีก|=105,3,4.5,8.5,1.3,3.2,330,170,3,12|250|bowl:250|
+Garden salad, no dressing|สลัดผัก (ไม่ใส่น้ำสลัด)|=22,1.1,4.2,0.2,1.5,2.3,15,230,0,0|150|bowl:150|
+Potato salad|สลัดมันฝรั่ง|Potato salad, home-prepared|150|cup:250|
+Pickles, cucumber|แตงกวาดองฝรั่ง|Pickles, cucumber, dill or kosher dill|35|pc:35|gherkin
+Pickled mustard greens|ผักกาดดอง|=25,1.2,4,0.3,2,1.5,1200,150,0,0|50|cup:100|
+Lotus stem|สายบัว|=20,0.6,4,0.1,1.5,1,20,150,0,0|80|cup:80|

@@ -5,6 +5,7 @@
 //   clients/{uid} (profile) and below it: days/{date} · summary/{year} ·
 //   progress/{year} · photos/{id} · messages/{id} · notes/{id} · meta/foods · status/{client|coach|chat}
 // ============================================================================
+import { cleanQuiz } from './quiz.js';
 import * as C from './calc.js';
 import { cleanWorkout } from './strength.js';
 import { registerCustom } from './exercises.js';
@@ -292,7 +293,7 @@ export function closeCoach() { if (!S.coach) return; S.coach.unsubs.forEach((u) 
 export function rosterRow(cl) {
   const c = S.coach;
   const stt = c.status[cl.id] || {};
-  const ch = { profile: cl, plan: c.plans[cl.id] || {}, summary: c.summary[cl.id] || {}, items: c.progress[cl.id] || [], dayDocs: {}, wk: stt.client && stt.client.wk };
+  const ch = { profile: cl, status: stt, plan: c.plans[cl.id] || {}, summary: c.summary[cl.id] || {}, items: c.progress[cl.id] || [], dayDocs: {}, wk: stt.client && stt.client.wk };
   const d = derive(ch);
   const unread = stt.chat && stt.chat.lastFrom === 'client' && (stt.chat.lastAt || 0) > ((stt.coach && stt.coach.chatReadAt) || 0);
   return { cl, d, st: stt, unread, plan: c.plans[cl.id] };
@@ -363,12 +364,22 @@ export async function saveFood(ch, date, id, entry, { photo, removePhoto } = {})
   return { before: before.k, after: after.k, p };
 }
 
+/** Answer to the question of the day (1.16). One small write a day, on the status doc that is open anyway. */
+export function saveQuiz(ch, q, v, right) {
+  const old = cleanQuiz(ch.status && ch.status.client && ch.status.client.qz);
+  if (ch.role !== 'client' || old.d === S.today) return null;
+  const qz = { n: old.n + 1, r: old.r + (right ? 1 : 0), d: S.today, q: q.id, v };
+  ch.status = { ...(ch.status || {}), client: { ...((ch.status || {}).client || {}), qz } }; rerender();
+  return fire(st().merge(`${ch.base}/status/client`, { qz }));
+}
+
 /** What "My foods" remembers about a logged entry: per 100 g when weighed, else per serving. */
 export function foodMemory(e) {
   const per100 = (v, k100) => (k100 !== undefined && k100 !== null ? k100 : (e.g && v !== undefined && v !== null ? C.round((v / e.g) * 100, 1) : null));
   const MK = ['sg', 'na', 'po', 'sf', 'cl']; // 1.11 smaller nutrients ride along the same way
-  if (e.g) return { name: e.name, kcal100: per100(e.kcal, e.k100), p100: per100(e.p, e.p100), c100: per100(e.c, e.c100), f100: per100(e.f, e.f100), fb100: per100(e.fb, e.fb100), ...Object.fromEntries(MK.map((k) => [k + '100', per100(e[k], e[k + '100'])])), g: e.g, kcalServ: s0().DEL, pServ: s0().DEL, cServ: s0().DEL, fServ: s0().DEL, fbServ: s0().DEL, ...Object.fromEntries(MK.map((k) => [k + 'Serv', s0().DEL])) };
-  return { name: e.name, kcalServ: e.kcal, pServ: e.p ?? null, cServ: e.c ?? null, fServ: e.f ?? null, fbServ: e.fb ?? null, ...Object.fromEntries(MK.map((k) => [k + 'Serv', e[k] ?? null])), g: null, kcal100: s0().DEL, p100: s0().DEL, c100: s0().DEL, f100: s0().DEL, fb100: s0().DEL, ...Object.fromEntries(MK.map((k) => [k + '100', s0().DEL])) };
+  const bc = e.bc ? { bc: e.bc } : {}; // 1.16: the barcode it was scanned with
+  if (e.g) return { name: e.name, ...bc, kcal100: per100(e.kcal, e.k100), p100: per100(e.p, e.p100), c100: per100(e.c, e.c100), f100: per100(e.f, e.f100), fb100: per100(e.fb, e.fb100), ...Object.fromEntries(MK.map((k) => [k + '100', per100(e[k], e[k + '100'])])), g: e.g, kcalServ: s0().DEL, pServ: s0().DEL, cServ: s0().DEL, fServ: s0().DEL, fbServ: s0().DEL, ...Object.fromEntries(MK.map((k) => [k + 'Serv', s0().DEL])) };
+  return { name: e.name, ...bc, kcalServ: e.kcal, pServ: e.p ?? null, cServ: e.c ?? null, fServ: e.f ?? null, fbServ: e.fb ?? null, ...Object.fromEntries(MK.map((k) => [k + 'Serv', e[k] ?? null])), g: null, kcal100: s0().DEL, p100: s0().DEL, c100: s0().DEL, f100: s0().DEL, fb100: s0().DEL, ...Object.fromEntries(MK.map((k) => [k + '100', s0().DEL])) };
 }
 const s0 = () => st();
 

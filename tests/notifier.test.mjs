@@ -103,9 +103,10 @@ test('food guide: every topic has content, search works, tags follow label rules
 });
 
 test('food guide 1.7: essentials vs good to know, goal picks for every essential, daily tip, search finds new topics', async () => {
-  const { GUIDE, MAIN, EXTRA, GOALS, goalBlocks, dailyTip, searchGuide, guideView, goalOf } = await import('../app/js/guide.js');
+  const { GUIDE, ASK, GOALS, goalBlocks, dailyTip, searchGuide, guideView, goalOf } = await import('../app/js/guide.js');
+  const MAIN = GUIDE.filter((s) => s.tier === 'main');
   assert.deepEqual(MAIN.map((s) => s.id), ['basics', 'protein', 'carbs', 'fat', 'fibre', 'groups']);
-  assert.equal(MAIN.length + EXTRA.length, GUIDE.length);
+  assert.deepEqual(ASK.map((a) => a[0]).sort(), GUIDE.map((s) => s.id).sort(), '1.16: every topic has its question');
   for (const s of [...MAIN, ...GUIDE.filter((x) => ['out', 'drinks'].includes(x.id))]) {
     for (const g of GOALS) {
       const p = s.goals[g.id];
@@ -122,7 +123,6 @@ test('food guide 1.7: essentials vs good to know, goal picks for every essential
   assert.equal(goalOf({ mode: 'gain' }), 'gain'); assert.equal(goalOf({}), 'lose'); assert.equal(goalOf({ mode: '<x>' }), 'lose');
   const html = guideView('carbs', '', { mine: 'gain' });
   assert.ok(/aria-selected="true" data-act="guide-goal" data-g="gain"/.test(html), "opens on the reader's own goal");
-  assert.ok(/Essentials/.test(html) && /Good to know/.test(html));
   assert.ok(!/<script/i.test(guideView('<script>', '<img src=x onerror=alert(1)>')), 'search text is escaped');
 });
 
@@ -136,12 +136,17 @@ test('food search forgives Thai spellings, and exact spellings still rank first'
   assert.deepEqual(top('zzqx'), []);
 });
 
-test('good-to-know cards: every extra topic has a name, a reason to open and a reading time', async () => {
-  const { EXTRA, HOOK, readMins, guideView: gv } = await import('../app/js/guide.js');
-  for (const s of EXTRA) { assert.ok(HOOK[s.id] && HOOK[s.id][1].length > 15, s.id); assert.ok(readMins(s) >= 1 && readMins(s) <= 5, s.id); }
-  const html = gv('salt', '', { read: ['out'] });
-  assert.equal((html.match(/class="gx /g) || []).length, EXTRA.length);
-  assert.ok(/gx-m rd[^>]*>✓ Read/.test(html), 'read topics are ticked');
+test('guide front page (1.16): every topic is a question card with a short answer and a reading time', async () => {
+  const { ASK, GUIDE, readMins, guideView: gv } = await import('../app/js/guide.js');
+  for (const [id, q, quick] of ASK) {
+    assert.ok(/\?$/.test(q) && q.length < 50, id); assert.ok(quick.length > 40 && quick.length < 190, `${id}: ${quick.length}`);
+    const m = readMins(GUIDE.find((s) => s.id === id)); assert.ok(m >= 1 && m <= 5, id);
+    const page = gv(id, '', {}); assert.ok(page.includes('class="gq"') && page.includes('class="gquick"') && page.includes('Next question'), id);
+  }
+  const html = gv(undefined, '', { read: ['out'], today: '2026-12-20' });
+  assert.equal((html.match(/class="gask /g) || []).length, ASK.length + 1, 'all topics + Myth buster');
+  assert.equal((html.match(/✓ Read/g) || []).length, 1); assert.ok(html.includes('1 of 14 read'));
+  assert.ok(!gv('basics', '', { read: ASK.slice(0, 5).map((a) => a[0]) }).includes('gnext" href="#guide/carbs'), 'the next question is one they have not read');
 });
 
 test('the notification job checks out every app file the notifier imports (1.11: was broken since 1.10)', async () => {

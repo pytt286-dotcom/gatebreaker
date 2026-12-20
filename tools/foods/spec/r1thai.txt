@@ -1,0 +1,168 @@
+#Thai dishes
+Pad kra pao beef (no rice)|ผัดกะเพราเนื้อ (ไม่รวมข้าว)|180|plate:180|basil|mbeef:100,basil:15,bean:20,garlic:8,chili:6,oil:12,fs:8,oys:8,sugar:4,water:10
+Pad kra pao seafood (no rice)|ผัดกะเพราทะเล (ไม่รวมข้าว)|180|plate:180|basil|shrimp:45,squid:50,basil:12,bean:15,garlic:7,chili:5,oil:13,fs:8,oys:8,sugar:4,water:10
+Pad kra pao chicken with rice|ข้าวกะเพราไก่|350|plate:350|basil|rice:200,thigh:85,basil:12,bean:15,garlic:6,chili:5,oil:13,fs:7,oys:7,sugar:3
+Pad kra pao pork with rice|ข้าวกะเพราหมูสับ|350|plate:350|basil|rice:200,mpork:85,basil:12,bean:15,garlic:6,chili:5,oil:12,fs:7,oys:7,sugar:3
+Pad kra pao crispy pork with rice|ข้าวกะเพราหมูกรอบ|360|plate:360|basil|rice:200,crispy:90,basil:12,bean:15,garlic:6,chili:5,oil:12,fs:7,oys:7,sugar:4
+Pad kra pao beef with rice|ข้าวกะเพราเนื้อ|350|plate:350|basil|rice:200,mbeef:85,basil:12,bean:15,garlic:6,chili:5,oil:11,fs:7,oys:7,sugar:3
+Pad prik gaeng pork (red curry stir-fry)|ผัดพริกแกงหมู|180|plate:180||pork:90,paste:18,bean:40,oil:14,fs:5,psugar:5,water:12
+Pad prik gaeng chicken with rice|ข้าวผัดพริกแกงไก่|370|plate:370||rice:200,thigh:85,paste:16,bean:40,oil:14,fs:5,psugar:5,water:10
+Stir-fried pork with garlic (moo tod kratiem)|หมูทอดกระเทียม|130|plate:130|garlic pork|pork:95,garlic:14,oil:14,soy:6,oys:4
+Pork with garlic and rice|ข้าวหมูทอดกระเทียม|340|plate:340|garlic pork|rice:210,pork:90,garlic:10,oil:14,soy:6,cuc:15
+Chicken with garlic and rice|ข้าวไก่กระเทียม|340|plate:340|garlic chicken|rice:210,thigh:90,garlic:10,oil:13,soy:6,cuc:15
+Stir-fried chicken with cashew nuts|ไก่ผัดเม็ดมะม่วงหิมพานต์|200|plate:200||thigh:85,cashew:22,onion:35,veg:25,oil:15,oys:10,phao:6,sugar:4
+Stir-fried chicken with ginger|ไก่ผัดขิง|200|plate:200||thigh:90,mush:25,onion:35,veg:20,oil:13,oys:8,tj:6,sugar:3,water:10
+Sweet and sour pork (pad priao wan)|ผัดเปรี้ยวหวานหมู|220|plate:220||pork:70,pine:35,cuc:30,tom:30,onion:20,oil:12,ket:18,sugar:10,fs:5
+Stir-fried basil clams|หอยลายผัดพริกเผา|200|plate:200||clam:110,phao:20,basil:12,oil:13,fs:5,sugar:4,water:30
+Stir-fried beef with oyster sauce|เนื้อผัดน้ำมันหอย|200|plate:200||beef:100,mush:30,onion:25,oil:14,oys:15,soy:4,sugar:3,water:12
+Stir-fried squid with salted egg|ปลาหมึกผัดไข่เค็ม|200|plate:200||squid:110,egg:25,onion:25,oil:18,phao:6,oys:6,milk:12
+Crab in curry sauce (poo pad pong karee)|ปูผัดผงกะหรี่|220|plate:220||crab:90,egg:35,milk:40,oil:24,phao:10,oys:8,onion:20,sugar:3
+Prawns in tamarind sauce|กุ้งผัดซอสมะขาม / กุ้งทอดซอสมะขาม|200|plate:200||shrimp:120,oil:16,tam:14,psugar:18,fs:8,shallot:8,starch:5
+Stir-fried kale with crispy pork|คะน้าหมูกรอบ|200|plate:200||kale:105,crispy:65,oil:12,oys:10,garlic:4,soy:3,sugar:2
+Kale and crispy pork with rice|ข้าวคะน้าหมูกรอบ|390|plate:390||rice:200,kale:95,crispy:65,oil:12,oys:9,garlic:4,soy:3,sugar:2
+Stir-fried bean sprouts with tofu|ถั่วงอกผัดเต้าหู้|180|plate:180||sprout:110,ftofu:45,oil:11,oys:7,soy:4
+Stir-fried cabbage with egg|กะหล่ำปลีผัดไข่|180|plate:180||cab:110,egg:45,oil:13,fs:5,sugar:2
+Stir-fried glass noodles with egg (pad woon sen)|ผัดวุ้นเส้น|280|plate:280||glass:140,egg:45,pork:35,cab:30,tom:15,oil:17,oys:8,soy:5,sugar:4
+Stir-fried bitter gourd with egg|มะระผัดไข่|180|plate:180||veg:105,egg:55,oil:13,fs:5
+Stir-fried macaroni (Thai style)|ผัดมักกะโรนี|330|plate:330||pasta:190,chick:45,egg:25,onion:20,tom:20,oil:16,ket:28,sugar:4,soy:4
+Pad kee mao (drunken noodles) seafood|ผัดขี้เมาทะเล|340|plate:340||ricen:190,shrimp:30,squid:35,basil:10,bean:30,oil:19,oys:10,fs:6,sugar:5,chili:5
+Pad kee mao chicken|ผัดขี้เมาไก่|340|plate:340|drunken noodles|ricen:190,thigh:65,basil:10,bean:30,oil:19,oys:10,fs:6,sugar:5,chili:5
+Pad see ew chicken|ผัดซีอิ๊วไก่|320|plate:320||ricen:185,thigh:50,egg:30,kale:40,oil:19,dsoy:10,oys:8,sugar:5
+Pad see ew seafood|ผัดซีอิ๊วทะเล|320|plate:320||ricen:185,shrimp:25,squid:30,egg:30,kale:40,oil:19,dsoy:10,oys:8,sugar:5
+Kua gai (noodles with chicken, dry-fried)|ก๋วยเตี๋ยวคั่วไก่|300|plate:300||ricen:180,thigh:50,egg:40,squid:15,lett:15,oil:22,soy:7,oys:4
+Rad na seafood|ราดหน้าทะเล|400|plate:400||ricen:160,shrimp:25,squid:30,kale:50,oil:16,starch:10,oys:10,tj:6,sugar:4,stock:110
+Rad na crispy egg noodles|ราดหน้าหมี่กรอบ|380|plate:380||eggn:75,pork:45,kale:55,oil:28,starch:10,oys:10,tj:6,sugar:4,stock:140
+Pad thai with tofu (no meat)|ผัดไทยเต้าหู้|300|plate:300||ricen:160,ftofu:35,egg:30,sprout:30,peanut:9,oil:18,psugar:14,tam:8,fs:9
+Pad thai wrapped in egg|ผัดไทยห่อไข่|330|plate:330||ricen:150,shrimp:35,egg:60,ftofu:12,sprout:25,peanut:9,oil:22,psugar:14,tam:8,fs:9
+Hoi tod (crispy mussel pancake)|หอยทอด|260|plate:260||mussel:60,starch:45,flour:10,egg:50,sprout:45,oil:38,fs:3,ket:8
+Oyster omelette, soft (or suan)|ออส่วน|240|plate:240||mussel:80,starch:30,egg:55,sprout:35,oil:28,oys:5,ket:6
+Fried rice with pork|ข้าวผัดหมู|350|plate:350|khao pad|rice:215,pork:55,egg:30,onion:20,oil:19,soy:7,oys:4,sugar:2
+Fried rice with crab|ข้าวผัดปู|350|plate:350|khao pad|rice:225,crab:50,egg:35,onion:12,oil:20,soy:6,fs:2
+Fried rice with egg only|ข้าวผัดไข่|330|plate:330|khao pad|rice:235,egg:55,onion:15,oil:18,soy:7,sugar:2
+Fried rice with Chinese sausage|ข้าวผัดกุนเชียง|340|plate:340|khao pad|rice:220,kc:35,egg:35,onion:15,oil:15,soy:6
+Fried rice with tom yum shrimp|ข้าวผัดต้มยำกุ้ง|350|plate:350|khao pad|rice:220,shrimp:55,egg:20,mush:15,oil:19,phao:12,fs:6,lime:5
+American fried rice|ข้าวผัดอเมริกัน|450|plate:450||rice:230,fchick:70,sausage:40,ham:25,fegg:50,ket:22,raisin:6,oil:12
+Pineapple fried rice|ข้าวผัดสับปะรด|370|plate:370||rice:210,shrimp:35,pine:45,cashew:10,raisin:6,egg:25,oil:19,soy:7,onion:10
+Shrimp paste rice (khao kluk kapi)|ข้าวคลุกกะปิ|350|plate:350||rice:200,kapi:8,pork:40,psugar:14,egg:25,dshrimp:6,mango:25,bean:15,shallot:6,oil:8
+Rice salad, southern (khao yam)|ข้าวยำ|300|plate:300||rice:170,dshrimp:8,coco:12,bean:30,sprout:20,mango:20,veg:20,psugar:8,fs:8
+Rice with green curry chicken|ข้าวราดแกงเขียวหวานไก่|400|plate:400||rice:200,thigh:60,cmilk:80,eggp:35,paste:12,oil:3,fs:4,psugar:3
+Rice with panang pork|ข้าวราดพะแนงหมู|370|plate:370||rice:200,pork:75,cmilk:55,coco:10,paste:14,fs:4,psugar:6,peanut:3
+Rice with massaman chicken|ข้าวแกงมัสมั่นไก่|400|plate:400||rice:200,thigh:65,potato:35,cmilk:65,coco:10,paste:12,peanut:6,psugar:7,fs:4
+Rice with omelette (khao kai jeow)|ข้าวไข่เจียว|320|plate:320||rice:210,fegg:85,oil:16,fs:4
+Rice with minced pork omelette|ข้าวไข่เจียวหมูสับ|350|plate:350||rice:210,fegg:80,mpork:30,oil:17,fs:4
+Rice with creamy omelette and shrimp|ข้าวไข่ข้น|370|plate:370||rice:210,egg:90,shrimp:30,milk:18,butter:6,oil:12,soy:4
+Rice with red pork (khao moo daeng)|ข้าวหมูแดง|380|plate:380||rice:210,redpork:75,kc:12,egg:25,dsoy:8,sugar:8,starch:4,cuc:20,stock:20
+Rice with crispy pork (khao moo krob)|ข้าวหมูกรอบ|370|plate:370||rice:210,crispy:80,egg:25,dsoy:8,sugar:8,starch:4,cuc:20,stock:15
+Rice with duck (khao na ped)|ข้าวหน้าเป็ด|360|plate:360||rice:210,duck:90,dsoy:8,sugar:6,starch:3,cuc:20,kale:20
+Chicken rice, fried chicken (khao man gai tod)|ข้าวมันไก่ทอด|370|plate:370||rice:215,oil:12,fchick:110,cuc:15,tj:5,sugar:8
+Chicken rice, no skin|ข้าวมันไก่ (ไม่หนัง)|370|plate:370|khao man gai|rice:215,oil:12,chick:100,cuc:20,tj:6,sugar:3,blood:15
+Pork leg on rice, lean (no skin)|ข้าวขาหมู (เนื้อล้วน ไม่หนัง)|400|plate:400|khao kha moo|rice:200,pleg:95,egg:25,kale:30,pickveg:15,dsoy:7,sugar:3,stock:25
+Yellow rice with chicken and dip (khao mok)|ข้าวหมกไก่ (จานใหญ่)|420|plate:420|biryani|rice:225,gaiskin:130,oil:14,yog:15,onion:8,cuc:20,sugar:8
+Grilled chicken with sticky rice|ข้าวเหนียวไก่ย่าง|300|plate:300|gai yang|sticky:150,gaiskin:130,fs:4,sugar:5,garlic:4
+Fried chicken with sticky rice|ข้าวเหนียวไก่ทอด|270|plate:270|gai tod hat yai|sticky:150,fchick:115,shallot:5
+Sticky rice with grilled pork|ข้าวเหนียวหมูปิ้ง|230|plate:230|moo ping|sticky:130,pork:75,sugar:8,oys:5,coco:6,oil:3
+Sticky rice with shredded pork|ข้าวเหนียวหมูฝอย / หมูหวาน|200|plate:200||sticky:140,pork:40,sugar:12,soy:4,oil:4
+Grilled pork skewer, 1 stick|หมูปิ้ง (ไม้)|45|stick:45|moo ping|pork:36,sugar:4,oys:3,coco:4,oil:1
+Grilled meatballs with sauce|ลูกชิ้นปิ้ง|80|stick:40||balls:68,sugar:5,chili:2,tam:3
+Grilled chicken skewer|ไก่ปิ้ง / ไก่เสียบไม้|50|stick:50||thigh:42,sugar:3,soy:3,oil:2
+Grilled chicken liver and gizzard skewer|ตับไก่ / กึ๋นย่าง|60|stick:30||=165,24,4,5.5,0,2.5,450,230,1.7,400
+Grilled squid with seafood dip|ปลาหมึกย่างน้ำจิ้มซีฟู้ด|120|stick:60||squid:105,lime:6,fs:4,sugar:3,garlic:3
+Salt-crusted grilled fish (pla pao)|ปลาเผา|200|fi:400||fish:194,salt:1
+Steamed fish with soy and ginger|ปลานึ่งซีอิ๊ว|250|plate:250||fish:190,soy:14,oil:6,mush:15,sugar:3,water:20
+Fried fish with three-flavour sauce|ปลาราดพริก / ปลาสามรส|220|plate:220||ffish:160,psugar:18,tam:10,fs:7,garlic:10,chili:8,oil:6
+Choo chee fish|ฉู่ฉี่ปลา|220|plate:220||ffish:130,cmilk:60,paste:14,psugar:6,fs:5
+Fish cakes (tod mun pla)|ทอดมันปลา|100|pc:30|tod mun|fish:62,paste:9,bean:12,starch:5,egg:5,oil:10,sugar:3
+Shrimp cakes (tod mun goong)|ทอดมันกุ้ง|100|pc:40|tod mun|shrimp:62,panko:15,pork:5,oil:14,egg:4,sugar:1,salt:0.5
+Deep-fried spring onion pancake (kui chai)|ขนมกุยช่าย|120|pc:60|kuichai|=190,3,28,7.3,1.6,1.5,520,120,2.9,0
+Deep-fried tofu with peanut dip|เต้าหู้ทอดน้ำจิ้มถั่ว|150|plate:150||ftofu:110,psugar:14,tam:6,peanut:8,water:10
+Deep-fried wonton|เกี๊ยวทอด|80|pc:10||wrap:38,mpork:20,oil:18
+Fresh spring rolls|ปอเปี๊ยะสด|200|pc:100||wrap:40,kc:15,egg:20,sprout:50,ftofu:20,dsoy:8,psugar:12,tam:4,starch:4,water:25
+Chicken wings, fried with fish sauce|ปีกไก่ทอดน้ำปลา|120|pc:30||fchick:114,fs:5
+Larb duck|ลาบเป็ด|200|plate:200||duck:120,shallot:14,fs:12,lime:18,rice:0,basil:10,starch:6,water:15
+Larb beef|ลาบเนื้อ|200|plate:200||mbeef:110,shallot:14,fs:12,lime:18,basil:10,starch:6,water:20
+Larb salmon|ลาบแซลมอน|200|plate:200||salmon:125,shallot:14,fs:11,lime:18,basil:10,starch:6,water:12
+Nam tok beef (waterfall beef)|เนื้อน้ำตก|200|plate:200||beef:120,shallot:14,fs:12,lime:18,basil:10,starch:6,water:15
+Waterfall soup noodles, pork (nam tok)|ก๋วยเตี๋ยวน้ำตกหมู|450|bowl:450||ricen:130,pork:50,balls:25,blood:20,sprout:25,kale:15,soy:8,sugar:5,oil:4,stock:170
+Som tam with salted egg|ส้มตำไข่เค็ม|270|plate:270|papaya salad|pap:150,tom:25,bean:20,egg:40,peanut:8,psugar:12,fs:10,lime:12
+Som tam pla ra|ส้มตำปลาร้า / ตำลาว|250|plate:250|papaya salad lao|pap:165,tom:25,bean:15,plara:18,lime:10,sugar:5,chili:4,fs:4
+Som tam corn|ส้มตำข้าวโพด|250|plate:250|corn salad|corn:150,tom:25,bean:15,carrot:10,peanut:9,psugar:14,fs:9,lime:12,dshrimp:3
+Som tam with noodles (tam sua)|ตำซั่ว|300|plate:300|papaya salad|pap:95,ricen:100,tom:25,bean:15,sprout:20,plara:16,lime:10,sugar:5,pork:15
+Fruit salad, spicy (som tam phonlamai)|ส้มตำผลไม้|250|plate:250||pine:70,mango:50,pap:50,tom:25,peanut:8,psugar:13,fs:9,lime:12
+Spicy salad with minced pork and egg (yum kai dao)|ยำไข่ดาว|200|plate:200||fegg:90,mpork:25,onion:25,tom:20,fs:9,lime:14,sugar:7,oil:6
+Spicy seafood salad (yum talay)|ยำทะเล|220|plate:220||shrimp:50,squid:65,mussel:20,onion:22,tom:18,fs:12,lime:16,sugar:8,veg:8
+Spicy instant noodle salad (yum mama)|ยำมาม่า|280|plate:280||instn:130,mpork:30,shrimp:30,sausage:15,onion:20,tom:15,fs:11,lime:15,sugar:9
+Spicy sausage salad (yum moo yor)|ยำหมูยอ / ยำไส้กรอก|180|plate:180||sausage:105,onion:20,tom:18,fs:9,lime:13,sugar:7,veg:8
+Spicy tuna salad|ยำทูน่า|200|plate:200||tuna:110,shallot:18,tom:18,fs:8,lime:16,sugar:5,veg:15,cashew:6
+Spicy pomelo salad|ยำส้มโอ|200|plate:200||=125,6,16,4.5,1.6,10,420,230,1.9,35
+Spicy winged bean salad|ยำถั่วพู|200|plate:200||bean:85,coco:18,shrimp:20,mpork:15,egg:20,peanut:6,phao:9,fs:6,lime:8,sugar:6
+Pork neck salad / lemon pork (moo manao)|หมูมะนาว|180|plate:180|lime pork|lpork:115,garlic:10,chili:6,fs:11,lime:20,sugar:6,kale:12
+Tom yum with noodles, pork|ก๋วยเตี๋ยวต้มยำหมู|450|bowl:450||ricen:130,mpork:35,pork:25,balls:20,peanut:10,sprout:20,fs:9,sugar:10,lime:8,chili:3,oil:5,stock:175
+Dry noodles tom yum|ก๋วยเตี๋ยวต้มยำแห้ง|300|bowl:300||ricen:150,mpork:35,pork:25,balls:20,peanut:11,sprout:25,fs:9,sugar:11,lime:8,oil:8
+Noodle soup with chicken|ก๋วยเตี๋ยวไก่ตุ๋น / ก๋วยเตี๋ยวไก่|450|bowl:450||ricen:130,gaiskin:65,sprout:25,soy:9,sugar:4,oil:4,stock:210
+Noodle soup with braised beef|ก๋วยเตี๋ยวเนื้อตุ๋น|450|bowl:450||ricen:130,beef:60,balls:25,sprout:25,soy:9,sugar:4,oil:4,stock:190
+Noodle soup with fish balls|ก๋วยเตี๋ยวลูกชิ้นปลา|450|bowl:450||ricen:130,balls:75,sprout:25,fs:5,oil:4,garlic:2,stock:205
+Glass noodle soup, clear|เกาเหลาวุ้นเส้น / วุ้นเส้นน้ำ|450|bowl:450||glass:120,pork:40,balls:30,sprout:25,fs:5,oil:3,stock:225
+Noodle soup without noodles (kao lao)|เกาเหลา|400|bowl:400|gao lao|pork:55,balls:40,sprout:35,kale:20,fs:5,oil:4,stock:235
+Dry egg noodles with wonton and red pork|บะหมี่เกี๊ยวหมูแดงแห้ง|330|bowl:330||eggn:165,redpork:45,wrap:15,mpork:18,kale:30,oil:10,soy:7,sugar:4
+Wonton soup|เกี๊ยวน้ำ|350|bowl:350||wrap:35,mpork:35,shrimp:15,kale:25,redpork:15,soy:5,oil:2,stock:215
+Guay jub (rolled noodles in pork broth)|ก๋วยจั๊บ|450|bowl:450||ricen:120,belly:25,pork:30,blood:20,egg:25,soy:9,sugar:3,stock:215
+Vietnamese-style guay jub (kuay jap yuan)|ก๋วยจั๊บญวน|450|bowl:450||ricen:150,ribs:40,sausage:20,egg:20,fs:7,shallot:4,oil:4,stock:200
+Khao soi beef|ข้าวซอยเนื้อ|450|bowl:450||eggn:130,beef:60,cmilk:130,coco:15,paste:13,oil:6,soy:8,sugar:4,pickveg:12,shallot:6,water:60
+Khanom jeen with fish curry (nam ya)|ขนมจีนน้ำยากะทิ|400|plate:400||ricen:180,fish:45,cmilk:85,paste:13,fs:6,sprout:35,bean:25,water:10
+Khanom jeen nam ngiao|ขนมจีนน้ำเงี้ยว|400|plate:400||ricen:175,ribs:35,mpork:25,blood:20,tom:40,paste:10,tj:5,oil:7,sprout:20,water:65
+Khanom jeen with green curry|ขนมจีนแกงเขียวหวาน|400|plate:400||ricen:180,thigh:50,cmilk:95,eggp:40,paste:13,fs:5,psugar:3,oil:3
+Khanom jeen with sweet peanut sauce (nam phrik)|ขนมจีนน้ำพริก|350|plate:350||ricen:180,cmilk:65,peanut:18,psugar:20,shrimp:15,tam:6,phao:8,fs:5,oil:8,veg:25
+Suki soup, pork (Thai sukiyaki)|สุกี้น้ำหมู|450|bowl:450|sukiyaki|glass:90,pork:60,egg:40,cab:80,veg:40,garlic:3,tj:8,sugar:6,oil:4,stock:120
+Suki soup, chicken|สุกี้น้ำไก่|450|bowl:450|sukiyaki|glass:90,chick:65,egg:40,cab:80,veg:40,garlic:3,tj:8,sugar:6,oil:4,stock:115
+Suki soup, seafood|สุกี้น้ำทะเล|450|bowl:450|sukiyaki|glass:90,shrimp:30,squid:35,egg:40,cab:80,veg:40,garlic:3,tj:8,sugar:6,oil:4,stock:115
+Suki, dry-fried|สุกี้แห้ง|350|plate:350|sukiyaki|glass:120,chick:60,egg:40,cab:75,veg:35,garlic:3,tj:9,sugar:7,oil:15
+Suki without noodles, chicken|สุกี้น้ำไก่ ไม่ใส่วุ้นเส้น|420|bowl:420|sukiyaki|chick:75,egg:45,cab:95,veg:50,garlic:3,tj:8,sugar:6,oil:3,stock:140
+Moo krata (Thai BBQ), 1 person|หมูกระทะ (ต่อคน)|600|plate:600|thai bbq|belly:70,pork:130,shrimp:30,squid:25,balls:20,cab:80,veg:40,glass:50,egg:25,sugar:12,soy:10,oil:8,stock:100
+Jim jum (Isan hot pot)|จิ้มจุ่ม|400|bowl:400|hot pot|pork:85,egg:25,glass:45,cab:60,veg:45,fs:7,sugar:4,stock:130
+Tom yum fish|ต้มยำปลา|350|bowl:350||fish:95,mush:30,tom:20,fs:11,lime:12,chili:3,stock:180
+Tom yum chicken|ต้มยำไก่|350|bowl:350||thigh:80,mush:35,tom:20,fs:11,lime:12,chili:3,stock:190
+Tom yum seafood, creamy|ต้มยำทะเลน้ำข้น|400|bowl:400||shrimp:45,squid:45,mussel:20,mush:35,phao:14,milk:40,fs:12,lime:13,stock:175
+Tom saep (spicy Isan rib soup)|ต้มแซ่บกระดูกหมู|350|bowl:350||ribs:90,mush:20,fs:12,lime:14,chili:3,shallot:6,stock:205
+Leng saep (giant spicy pork spine)|เล้งแซ่บ|600|bowl:600||ribs:210,chili:12,garlic:10,fs:22,lime:35,sugar:6,stock:305
+Clear soup with minced pork and seaweed|ต้มจืดสาหร่ายหมูสับ / แกงจืด|350|bowl:350|kaeng jued|mpork:45,tofu:50,veg:35,soy:5,fs:3,garlic:2,stock:210
+Clear soup, winter melon and chicken|แกงจืดฟักไก่|350|bowl:350|kaeng jued|chick:55,veg:80,fs:6,mush:8,stock:200
+Clear soup, bitter gourd stuffed with pork|มะระยัดไส้ต้มจืด|350|bowl:350|kaeng jued|mpork:60,veg:85,soy:6,glass:8,stock:190
+Pork rib soup with lotus / pickled cabbage|ต้มซี่โครงผักกาดดอง / รากบัว|350|bowl:350||ribs:80,pickveg:65,fs:3,garlic:2,stock:200
+Stewed pork and eggs (kai palo)|ไข่พะโล้|300|bowl:300|five spice|egg:80,belly:45,ftofu:20,psugar:12,soy:10,stock:133
+Braised pork leg (meat only)|ขาหมูพะโล้ (กับข้าว)|150|plate:150|kha moo|pleg:95,belly:25,dsoy:6,psugar:5,stock:20
+Sour curry with omelette and shrimp (kaeng som cha-om)|แกงส้มชะอมกุ้ง|350|bowl:350||shrimp:50,egg:45,veg:40,paste:14,tam:8,psugar:8,fs:7,oil:7,water:170
+Kaeng pa (jungle curry) chicken|แกงป่าไก่|300|bowl:300||thigh:80,paste:15,eggp:40,bean:20,bam:25,fs:7,oil:3,water:110
+Kaeng liang (spicy vegetable soup)|แกงเลียง|300|bowl:300||shrimp:35,pumpkin:60,veg:80,mush:25,kapi:4,fs:4,shallot:6,water:90
+Kaeng om (Isan herb curry)|แกงอ่อม|300|bowl:300||pork:60,veg:90,eggp:35,paste:8,plara:12,water:95
+Bamboo shoot curry (kaeng nor mai)|แกงหน่อไม้|300|bowl:300||bam:110,mush:30,pumpkin:30,plara:14,basil:10,pork:15,water:90
+Southern sour yellow curry with fish (kaeng lueang)|แกงเหลืองปลา (แกงส้มใต้)|300|bowl:300||fish:85,bam:60,paste:15,kapi:3,fs:5,lime:10,sugar:3,water:120
+Kaeng tai pla (fish kidney curry)|แกงไตปลา|250|bowl:250||fish:40,bam:45,eggp:35,pumpkin:30,paste:14,plara:18,water:68
+Crab curry with betel leaves|แกงปูใบชะพลู|300|bowl:300||crab:70,cmilk:140,paste:16,fs:5,psugar:5,veg:25,water:40
+Red curry roast duck|แกงเผ็ดเป็ดย่าง|300|bowl:300||duck:75,cmilk:130,paste:14,pine:25,tom:20,psugar:6,fs:5,water:25
+Red curry chicken|แกงเผ็ดไก่ / แกงแดงไก่|300|bowl:300||thigh:75,cmilk:125,coco:10,paste:14,bam:35,fs:5,psugar:4,water:32
+Green curry beef|แกงเขียวหวานเนื้อ|300|bowl:300||beef:75,cmilk:125,coco:10,paste:14,eggp:40,fs:5,psugar:4,water:27
+Green curry with fish balls|แกงเขียวหวานลูกชิ้นปลากราย|300|bowl:300||balls:90,cmilk:125,paste:14,eggp:40,fs:4,psugar:4,water:23
+Massaman curry beef|แกงมัสมั่นเนื้อ|300|bowl:300||beef:80,potato:50,onion:20,cmilk:90,coco:15,paste:15,peanut:9,psugar:11,tam:4,fs:6
+Panang curry chicken|พะแนงไก่|250|bowl:250||thigh:110,cmilk:80,coco:18,paste:19,psugar:9,fs:6,peanut:5
+Panang curry beef|พะแนงเนื้อ|250|bowl:250||beef:110,cmilk:80,coco:18,paste:19,psugar:9,fs:6,peanut:5
+Kaeng hang lay (northern pork curry)|แกงฮังเล|250|bowl:250||belly:55,pork:75,paste:16,tam:7,psugar:11,peanut:5,soy:5,water:75
+Yellow curry chicken with potato|แกงกะหรี่ไก่|300|bowl:300||thigh:75,potato:60,cmilk:105,coco:12,paste:13,fs:5,psugar:5,water:25
+Steamed curried fish (hor mok)|ห่อหมก|120|pc:120|ho mok|fish:55,cmilk:30,coco:10,egg:14,paste:8,veg:10,fs:2,sugar:2
+Steamed egg with minced pork|ไข่ตุ๋นหมูสับ|200|bowl:200||egg:85,mpork:25,soy:4,stock:85
+Vegetarian stir-fried basil tofu|กะเพราเต้าหู้ / กะเพราเจ|180|plate:180|vegan jay|ftofu:65,tofu:35,basil:15,bean:25,mush:15,garlic:6,oil:11,soy:9,sugar:4
+Vegan mixed vegetables with mock meat|ผัดผักเจ / โปรตีนเกษตรผัด|200|plate:200|jay vegan|veg:120,mush:20,ftofu:25,oil:13,soy:9,sugar:3,water:10
+Chicken in pandan leaves|ไก่ห่อใบเตย|100|pc:30||thigh:80,oil:10,sugar:5,soy:4,sesame:2
+Grilled pork neck with jaew|คอหมูย่างน้ำจิ้มแจ่ว|150|plate:150|kor moo yang|belly:45,pork:85,fs:6,sugar:6,lime:5,starch:2
+Grilled beef with jaew (suea rong hai)|เสือร้องไห้|150|plate:150||=255,23,4,16.5,0.3,2,600,290,6.8,80
+Crispy rice salad (naem khluk)|ยำข้าวทอด / แหนมคลุก|220|plate:220|nam khao tod|rice:105,oil:22,sausage:28,peanut:12,shallot:10,fs:8,lime:10,sugar:4,coco:8,veg:13
+Miang kham|เมี่ยงคำ|100|pc:15||=290,6,35,14.5,4.5,22,450,280,7,25
+Steamed rice-skin dumplings (pak mor)|ข้าวเกรียบปากหม้อ / สาคูไส้หมู|120|pc:20|saku sai moo|=215,4.5,37,5.5,1,9,380,110,1.4,10
+Deep-fried pork toast (khanom pang na moo)|ขนมปังหน้าหมู|90|pc:22||=390,12,26,26.5,1.2,2.5,520,160,7.5,70
+Fried chicken skin with sticky rice|ข้าวเหนียวหนังไก่|200|plate:200||sticky:150,fchick:25,oil:15,flour:10
+Rice soup with pork (khao tom moo)|ข้าวต้มหมู|400|bowl:400||rice:140,mpork:45,soy:5,fs:4,garlic:2,oil:2,stock:202
+Rice soup with fish (khao tom pla)|ข้าวต้มปลา|400|bowl:400||rice:140,fish:70,soy:5,fs:4,garlic:2,oil:2,stock:177
+Jok with pork and egg|โจ๊กหมูใส่ไข่|400|bowl:400|congee|rice:135,mpork:45,egg:50,soy:6,stock:165
+Jok with chicken|โจ๊กไก่|380|bowl:380|congee|rice:135,chick:50,soy:6,stock:190
+Pan-fried eggs with toppings (kai kratha)|ไข่กระทะ|180|plate:180||fegg:110,mpork:20,kc:15,sausage:15,butter:6,soy:3
+Northern sticky rice set with nam phrik ong|ข้าวเหนียว น้ำพริกอ่อง แคบหมู|300|plate:300||=175,6.5,24,6.2,1.3,2.5,330,170,2.1,15
+Roti with curry (roti kaeng)|โรตีแกง / มะตะบะ|250|plate:250|mataba|=245,8.5,24,12.7,1.4,3.5,420,190,6,45

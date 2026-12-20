@@ -4,6 +4,7 @@
 import * as C from './calc.js';
 import { trainStats } from './strength.js';
 import { cardioKcal } from './cardio.js';
+import { quizXp } from './quiz.js';
 
 export const S = {
   store: null,
@@ -66,13 +67,14 @@ export function derive(ch, today = S.today) {
   const wkc = ch.wk || (ch.status && ch.status.client && ch.status.client.wk);
   const nn = (v) => { const x = Number(v); return Number.isFinite(x) && x > 0 ? x : 0; };
   const wk = tr || (wkc ? { xp: nn(wkc.xp), n: nn(wkc.n), prs: nn(wkc.prs), bestStreak: nn(wkc.best), top: Number.isFinite(wkc.top) ? Math.min(7, Math.max(0, wkc.top)) : null } : null);
-  const j = C.journey(p, plan, days, items, today, epBase, wk);
+  const daysIn = C.daysHere(p, today, days);
+  const j = C.journey(p, plan, days, items, today, epBase, wk, quizXp(ch.status && ch.status.client && ch.status.client.qz, daysIn));
   const pr = C.projections(p, plan, days, epBase, today);
   const anchor = C.isValidKey(plan.anchor) ? plan.anchor : (p.startDate || today);
   const checkins = (plan.metrics || []).filter((m) => m.freq && m.freq !== 'off')
     .map((m) => ({ m, ...C.checkinStatus(m, anchor, today, items) }));
   const due = checkins.filter((c) => c.status === 'due' || c.status === 'overdue');
-  return { p, plan, days, items, weight, ep, epBase, today: tRec, bud, j, pr, checkins, due, anchor, tr };
+  return { p, plan, days, items, weight, ep, epBase, today: tRec, bud, j, pr, checkins, due, anchor, tr, daysIn };
 }
 
 /** Share of cardio calories the coach lets this client eat back: 0 (default), 0.5 or 1. */

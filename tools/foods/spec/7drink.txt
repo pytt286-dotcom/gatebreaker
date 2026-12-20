@@ -1,0 +1,74 @@
+#Drinks
+Water|น้ำเปล่า|=0,0,0,0,0,0,2,0,0,0|250|glass:250,bottle:600|
+Sparkling water|โซดา / น้ำแร่อัดแก๊ส|=0,0,0,0,0,0,15,0,0,0|325|can:325|soda water
+Green tea, unsweetened|ชาเขียวไม่หวาน|Beverages, tea, green, brewed, regular|350|glass:350,bottle:500|
+Green tea, bottled, sweetened|ชาเขียวขวดรสหวาน (โออิชิ อิชิตัน)|=38,0,9.4,0,0,9.3,15,10,0,0|400|bottle:400|Oishi Ichitan
+Black tea, unsweetened|ชาดำไม่หวาน|Beverages, tea, black, brewed, prepared with tap water|350|glass:350|
+Iced black tea, sweet (cha dam yen)|ชาดำเย็น|=55,0,14,0,0,13.8,10,20,0,0|400|glass:400|
+Iced lemon tea|ชามะนาว|=50,0,12.5,0,0,12.3,10,20,0,0|400|glass:400|
+Thai milk tea, less sweet|ชาเย็นหวานน้อย|=62,0.8,8.5,2.9,0,7.8,35,50,2,8|400|glass:400|
+Thai milk green tea|ชาเขียวนม|=95,1,15,3.5,0,14.5,35,50,2.4,8|400|glass:400|
+Pink milk (nom yen)|นมเย็น (นมชมพู)|=100,1.6,16.5,3.2,0,16.3,35,70,2,10|400|glass:400|sala
+Iced cocoa, sweet|โกโก้เย็น|=105,1.8,16.5,3.8,0.5,15,45,110,2.5,8|400|glass:400|
+Hot chocolate|ช็อกโกแลตร้อน|Beverages, Cocoa mix, powder, prepared with water (survey-or)|250|glass:250|
+Malted chocolate drink (Milo / Ovaltine), box|ไมโล / โอวัลติน (กล่อง)|=78,2.2,12,2.3,0.6,10,55,130,1.1,5|180|box:180|Milo Ovaltine
+Malted chocolate powder (Milo / Ovaltine)|ผงไมโล / โอวัลติน|=415,10,71,10,5,42,150,650,5.5,3|20|tbsp:8|Milo Ovaltine
+Espresso|เอสเปรสโซ|Beverages, coffee, brewed, espresso, restaurant-prepared|30|pc:30|
+Americano, iced, no sugar|อเมริกาโน่เย็น (ไม่หวาน)|=3,0.1,0.4,0,0,0,3,60,0,0|400|glass:400|
+Americano with sugar syrup|อเมริกาโน่ (ใส่น้ำเชื่อม)|=30,0.1,7.5,0,0,7,3,60,0,0|400|glass:400|
+Iced latte, sweetened|ลาเต้เย็น (หวาน)|=78,2.2,10.5,2.8,0,10,30,110,1.7,9|400|glass:400|
+Hot latte, whole milk, no sugar|ลาเต้ร้อน (ไม่หวาน)|=58,3,4.6,3.2,0,4.5,40,150,2,11|300|glass:300|
+Flat white|แฟลตไวท์|=60,3.1,4.7,3.3,0,4.6,40,150,2,11|200|glass:200|
+Caramel macchiato, iced|คาราเมลมัคคิอาโต้เย็น|=72,2.2,10.5,2.4,0,9.8,40,110,1.5,9|450|glass:450|
+Thai iced coffee with milk (kafae yen)|กาแฟเย็น|=95,1,15.5,3.4,0,14.8,35,60,2.2,8|400|glass:400|
+Coconut water coffee|กาแฟมะพร้าว (อเมริกาโน่น้ำมะพร้าว)|=24,0.4,5.3,0.1,0,5,25,180,0.1,0|400|glass:400|
+Instant coffee 3-in-1, powder|กาแฟ 3 in 1 (ผง)|=450,2.5,76,15.5,0,52,200,450,14.5,0|20|pack:20|Nescafe
+Canned coffee, sweetened|กาแฟกระป๋อง|=55,0.9,10.5,1.1,0,9.8,40,60,0.7,2|180|can:180|Birdy
+Frappe / blended coffee with cream|แฟรบเป้ / กาแฟปั่นวิปครีม|=115,1.6,17.5,4.6,0.1,16,60,90,2.9,14|450|glass:450|Frappuccino
+Fruit smoothie, sweetened (nam pan)|น้ำผลไม้ปั่น (ใส่น้ำเชื่อม)|=75,0.3,18.5,0.1,0.6,17,30,70,0,0|400|glass:400|
+Yogurt smoothie|สมูทตี้โยเกิร์ต|=80,1.6,16.5,0.9,0.7,14.5,25,120,0.5,3|400|glass:400|
+Green vegetable smoothie|น้ำผักผลไม้ปั่น (ไม่เติมน้ำตาล)|=42,0.7,9.5,0.2,1.2,7,25,180,0,0|350|glass:350|
+Milkshake|มิลค์เชค|Milk shakes, thick vanilla|350|glass:350|
+Taro / brown sugar milk tea|ชานมบราวน์ชูการ์|=115,0.9,20,3.6,0.1,14,30,50,2.4,8|500|glass:500|boba bubble tea
+Milk tea, no pearls|ชานมไต้หวัน (ไม่ใส่ไข่มุก)|=70,0.7,11,2.6,0,9.5,25,40,1.8,6|500|glass:500|bubble tea
+Apple juice|น้ำแอปเปิล|Apple juice, canned or bottled, unsweetened, without added ascorbic acid|200|glass:200,box:200|
+Grape juice|น้ำองุ่น|Grape juice, canned or bottled, unsweetened, without added ascorbic acid|200|glass:200|
+Pineapple juice|น้ำสับปะรด|Pineapple juice, canned or bottled, unsweetened, without added ascorbic acid|200|glass:200|
+Tomato juice|น้ำมะเขือเทศ|Tomato juice, canned, without salt added|200|glass:200|
+Carrot juice|น้ำแครอต|Carrot juice, canned|200|glass:200|
+Guava juice|น้ำฝรั่ง|=55,0.2,13.5,0.1,0.6,12.5,15,80,0,0|200|glass:200,box:200|
+Pomegranate juice|น้ำทับทิม|Pomegranate juice, bottled|200|glass:200|
+Cranberry juice drink|น้ำแครนเบอร์รี่|Cranberry juice cocktail, bottled|200|glass:200|
+Tangerine juice, fresh|น้ำส้มคั้น (ส้มเขียวหวาน)|=50,0.5,11.5,0.2,0.2,10.5,2,170,0,0|250|bottle:250|
+Sugarcane juice|น้ำอ้อย|=60,0.1,15,0,0,14.5,10,50,0,0|300|glass:300|
+Lime juice, sweet (nam manao)|น้ำมะนาว (หวาน)|=50,0.1,12.8,0,0,12,60,20,0,0|350|glass:350|limeade
+Roselle / butterfly pea / bael drink, sweet|น้ำกระเจี๊ยบ / อัญชัน / มะตูม (หวาน)|=45,0.1,11.3,0,0.1,11,10,30,0,0|350|glass:350|herbal
+Longan drink|น้ำลำไย|=55,0.2,13.8,0,0.2,13,8,50,0,0|300|glass:300|
+Grass jelly / chrysanthemum drink|น้ำเก๊กฮวย|=38,0,9.5,0,0,9.4,10,15,0,0|350|glass:350,bottle:500|
+Coconut water, bottled, sweetened|น้ำมะพร้าวบรรจุขวด (เติมน้ำตาล)|=32,0.1,7.8,0.1,0,7,30,130,0.1,0|350|bottle:350|
+Ginger tea, sweet|น้ำขิง|=35,0,8.8,0,0,8.5,5,15,0,0|250|glass:250|
+Corn milk|น้ำนมข้าวโพด|=62,1.4,11.5,1.2,0.6,7,30,110,0.5,1|200|bottle:200|
+Soy milk, black sesame / high protein|นมถั่วเหลืองงาดำ|=68,3.2,8,2.6,0.6,5.5,40,120,0.4,0|250|box:250|Lactasoy Vitamilk
+Sprite / lemon-lime soda|สไปรท์ / น้ำอัดลมกลิ่นมะนาว|Beverages, carbonated, lemon-lime soda, no caffeine|325|can:325|7up
+Fanta, red / strawberry|แฟนต้าน้ำแดง|=52,0,13,0,0,13,10,2,0,0|325|can:325|
+Root beer|รูทเบียร์|Beverages, carbonated, root beer|325|can:325|
+Tonic water|โทนิก|Beverages, carbonated, tonic water|325|can:325|
+Energy drink, Thai bottle (M-150, Krating Daeng)|เครื่องดื่มชูกำลัง (เอ็ม-150 กระทิงแดง)|=62,0.3,15.5,0,0,15,50,5,0,0|150|bottle:150|M150 Red Bull Carabao
+Energy drink, sugar-free|เครื่องดื่มชูกำลัง ไม่มีน้ำตาล|=5,0.3,0.5,0,0,0,80,5,0,0|250|can:250|Monster Zero
+Electrolyte drink (Sponsor)|เครื่องดื่มเกลือแร่ (สปอนเซอร์)|=32,0,8,0,0,7.8,50,15,0,0|250|bottle:250|Sponsor Pocari Sweat
+Oral rehydration powder (ORS), mixed|ผงเกลือแร่ ORS (ผสมน้ำ)|=8,0,2,0,0,2,200,80,0,0|250|glass:250|
+Vitamin C drink|เครื่องดื่มวิตามินซี|=45,0,11.2,0,0,11,15,10,0,0|140|bottle:140|C-vitt
+Collagen / vitamin water|น้ำวิตามิน|=10,0,2.5,0,0,2,15,10,0,0|480|bottle:480|
+Kombucha|คอมบูชา|=18,0,4.2,0,0,3.8,8,10,0,0|330|bottle:330|
+Beer, light|เบียร์ไลท์|Alcoholic beverage, beer, light|330|can:330,bottle:620|
+Beer, strong (Chang, Leo, Singha)|เบียร์ (ช้าง ลีโอ สิงห์)|=44,0.3,3.5,0,0,0.1,5,25,0,0|330|can:330,bottle:620|
+White wine|ไวน์ขาว|Alcoholic beverage, wine, table, white|150|glass:150|
+Sparkling wine|สปาร์กลิงไวน์|=80,0.1,2.5,0,0,1.5,7,80,0,0|125|glass:125|champagne prosecco
+Spirits 40% (whisky, vodka, gin, rum)|เหล้า 40 ดีกรี (วิสกี้ วอดก้า จิน รัม)|Alcoholic beverage, distilled, all (gin, rum, vodka, whiskey) 80 proof|45|pc:45|whiskey
+Whisky soda|วิสกี้โซดา|=40,0,0,0,0,0,8,1,0,0|300|glass:300|highball
+Lao khao / rice spirit|เหล้าขาว|=231,0,0,0,0,0,1,2,0,0|45|pc:45|
+Soju|โซจู|=125,0,2,0,0,2,2,2,0,0|50|pc:50,bottle:360|
+Soju, fruit flavoured|โซจูรสผลไม้|=135,0,14,0,0,13.5,5,5,0,0|50|pc:50,bottle:360|
+Sake|สาเก|Alcoholic beverage, rice (sake)|90|pc:45|
+Cocktail, sweet (mojito, margarita)|ค็อกเทลหวาน (โมฮิโต้ มาการิต้า)|=110,0.1,13,0,0,12,50,20,0,0|200|glass:200|
+Wine cooler / alcopop|ไวน์คูลเลอร์ (สปาย)|=70,0,10,0,0,9.5,5,5,0,0|275|bottle:275|Spy

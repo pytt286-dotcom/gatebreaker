@@ -1,0 +1,83 @@
+#Dairy, nuts, beans, oils
+Milk, skim (0% fat)|นมขาดมันเนย (0%)|Milk, nonfat, fluid, with added vitamin A and vitamin D (fat free or skim)|250|glass:250,box:200|
+Milk, lactose-free, low-fat|นมแลคโตสฟรี ไขมันต่ำ|=50,3.3,5,1.8,0,5,45,150,1.1,8|250|glass:250,box:200|
+Milk, chocolate, UHT|นมช็อกโกแลต (ยูเอชที)|=82,3,12,2.6,0.4,10.5,60,170,1.6,10|180|box:180|
+Milk, strawberry / sweetened, UHT|นมรสหวาน / รสสตรอว์เบอร์รี|=78,2.9,11,2.6,0,10.5,50,140,1.6,10|180|box:180|
+Milk, high-protein drink|นมโปรตีนสูง|=62,7.5,5.5,1.1,0,5,70,180,0.7,8|350|bottle:350|Meiji high protein
+Almond milk, unsweetened|นมอัลมอนด์ (ไม่หวาน)|Beverages, almond milk, unsweetened, shelf stable|250|glass:250,box:180|
+Almond milk, sweetened|นมอัลมอนด์ (หวาน)|=35,0.6,6,1.2,0.3,5.5,60,40,0.1,0|180|box:180|
+Oat milk|นมโอ๊ต|=55,1,8.5,2,0.8,4,45,40,0.3,0|250|glass:250|
+Coconut milk (cooking)|กะทิ|Nuts, coconut milk, canned (liquid expressed from grated meat and water)|60|cup:240,tbsp:15|coconut cream
+Coconut milk drink|นมมะพร้าว (เครื่องดื่ม)|=40,0.3,5,2.2,0.2,4,30,30,1.9,0|180|box:180|
+Pistachio milk|นมพิสตาชิโอ|=45,1,5.5,2.2,0.3,4.5,45,50,0.3,0|180|box:180|
+Evaporated milk|นมข้นจืด|Milk, canned, evaporated, with added vitamin D and without added vitamin A|15|tbsp:16|
+Condensed milk, sweetened|นมข้นหวาน|Milk, canned, condensed, sweetened|20|tbsp:20,tsp:7|
+Coffee creamer, powder|ครีมเทียม (ผง)|Cream substitute, powdered|5|tsp:3|non dairy
+Milk powder, whole|นมผง|Milk, dry, whole, with added vitamin D|30|tbsp:8|
+Cream, whipping|วิปปิ้งครีม|Cream, fluid, heavy whipping|15|tbsp:15|
+Whipped cream, sweetened|วิปครีมหวาน|=290,2.2,15,25,0,14,30,75,16,75|20|tbsp:6|
+Sour cream|ซาวร์ครีม|Cream, sour, cultured|30|tbsp:12|
+Yogurt, plain, whole milk|โยเกิร์ตรสธรรมชาติ|Yogurt, plain, whole milk|135|cup:135|
+Yogurt, plain, low-fat|โยเกิร์ตรสธรรมชาติ ไขมันต่ำ|Yogurt, plain, low fat|135|cup:135|
+Yogurt, fruit, sweetened|โยเกิร์ตผลไม้|Yogurt, fruit, low fat, 10 grams protein per 8 ounce|135|cup:135|
+Yogurt drink, sweetened|โยเกิร์ตพร้อมดื่ม|=78,1.8,14.5,1.3,0.1,13.5,35,80,0.8,5|180|bottle:180|Dutch Mill
+Yogurt, Greek, fruit|กรีกโยเกิร์ตผลไม้|=105,7,14,2.2,0.3,12,35,110,1.4,8|130|cup:130|
+Yakult / cultured milk drink|ยาคูลท์ / นมเปรี้ยว|=78,1.1,18,0.1,0,17.5,18,40,0.1,1|80|bottle:80|Betagen
+Kefir|คีเฟอร์|Kefir, lowfat, plain, LIFEWAY|200|glass:200|
+Skyr|สเกียร์โยเกิร์ต|=65,10.5,4,0.3,0,4,45,140,0.1,5|150|cup:150|
+Cheese slice, processed|ชีสแผ่น (โปรเซสชีส)|Cheese, pasteurized process, American, without added vitamin D|20|sl:20|cheese single
+Cream cheese|ครีมชีส|Cheese, cream|20|tbsp:15|
+Parmesan cheese|พาร์มีซานชีส|Cheese, parmesan, grated|10|tbsp:5|
+Feta cheese|เฟตาชีส|Cheese, feta|30|pc:30|
+Gouda cheese|เกาดาชีส|Cheese, gouda|30|sl:25|
+Brie / camembert|บรีชีส / กามองแบร์|Cheese, brie|30|pc:30|
+Ricotta|ริคอตตาชีส|Cheese, ricotta, whole milk|60|tbsp:15|
+Blue cheese|บลูชีส|Cheese, blue|25|pc:25|
+Swiss cheese|สวิสชีส|Cheese, swiss|28|sl:28|
+Halloumi|ฮาลูมีชีส|=330,21,2.2,26.5,0,1.8,1100,80,17,75|60|sl:30|
+Cheese stick (string cheese)|ชีสสติ๊ก (มอสซาเรลลาแท่ง)|=290,23,3,21,0,1,700,90,12.5,60|25|stick:25|
+Babybel / mini cheese|มินิชีส|=310,21.5,0.5,24.5,0,0,700,80,16,75|20|pc:20|
+Butter, unsalted|เนยจืด|Butter, without salt|10|tbsp:14,tsp:5|
+Margarine|มาการีน|Margarine, regular, 80% fat, composite, stick, with salt|10|tbsp:14,tsp:5|
+Coconut oil|น้ำมันมะพร้าว|Oil, coconut|10|tbsp:14,tsp:5|
+Palm oil|น้ำมันปาล์ม|Oil, palm|10|tbsp:14,tsp:5|
+Rice bran oil|น้ำมันรำข้าว|Oil, rice bran|10|tbsp:14,tsp:5|
+Sesame oil|น้ำมันงา|Oil, sesame, salad or cooking|5|tbsp:14,tsp:5|
+Avocado oil|น้ำมันอะโวคาโด|Oil, avocado|10|tbsp:14,tsp:5|
+Lard|น้ำมันหมู|Lard|10|tbsp:13,tsp:4|
+MCT oil|น้ำมัน MCT|=860,0,0,97,0,0,0,0,97,0|10|tbsp:14,tsp:5|
+Ghee|กี (เนยใส)|Butter oil, anhydrous|10|tbsp:13|
+Walnuts|วอลนัต|Nuts, walnuts, english|30|pc:4,hand:30|
+Pecans|พีแคน|Nuts, pecans|30|hand:30|
+Pistachios|พิสตาชิโอ|Nuts, pistachio nuts, dry roasted, without salt added|30|hand:30|
+Macadamia nuts|แมคาเดเมีย|Nuts, macadamia nuts, dry roasted, without salt added|30|pc:3,hand:30|
+Hazelnuts|เฮเซลนัต|Nuts, hazelnuts or filberts|30|hand:30|
+Brazil nuts|บราซิลนัต|Nuts, brazilnuts, dried, unblanched|15|pc:5|
+Pine nuts|เมล็ดสน|Nuts, pine nuts, dried|15|tbsp:9|
+Mixed nuts, salted|ถั่วรวมอบเกลือ|Nuts, mixed nuts, dry roasted, with peanuts, with salt added|30|hand:30|
+Peanuts, boiled|ถั่วลิสงต้ม|Peanuts, all types, cooked, boiled, with salt|60|hand:30|
+Peanuts, coated (Koh-Kae type)|ถั่วลิสงเคลือบ (โก๋แก่)|=510,14,46,30,5,10,600,400,7.5,0|30|hand:30|
+Chestnuts, roasted|เกาลัดคั่ว|Nuts, chestnuts, european, roasted|60|pc:8|
+Sunflower seeds|เมล็ดทานตะวัน|Seeds, sunflower seed kernels, dry roasted, with salt added|30|hand:30|
+Pumpkin seeds|เมล็ดฟักทอง|Seeds, pumpkin and squash seed kernels, roasted, with salt added|30|hand:30|
+Chia seeds|เมล็ดเจีย|Seeds, chia seeds, dried|12|tbsp:12|
+Flaxseed|เมล็ดแฟลกซ์|Seeds, flaxseed|10|tbsp:10|
+Sesame seeds|งา|Seeds, sesame seeds, whole, dried|9|tbsp:9|
+Basil seeds, soaked (maeng lak)|เมล็ดแมงลัก (แช่น้ำ)|=20,0.7,2.8,0.8,2.3,0,2,20,0.1,0|100|cup:200|
+Watermelon seeds, roasted|เม็ดกวยจี๊ / เมล็ดแตงโม|Seeds, watermelon seed kernels, dried|25|hand:25|
+Almond butter|เนยอัลมอนด์|Nuts, almond butter, plain, without salt added|32|tbsp:16|
+Peanut butter, powdered|เนยถั่วผง|=430,44,38,13,12,14,700,700,2,0|12|tbsp:6|PB2
+Peanut butter, crunchy|เนยถั่วบดหยาบ|Peanut butter, chunk style, with salt|32|tbsp:16|
+Tahini|ทาฮินี (งาบด)|Seeds, sesame butter, tahini, from roasted and toasted kernels (most common type)|15|tbsp:15|
+Black beans, cooked|ถั่วดำต้ม (ไม่หวาน)|Beans, black, mature seeds, cooked, boiled, without salt|100|cup:172|
+Red kidney beans, cooked|ถั่วแดง (สุก)|Beans, kidney, red, mature seeds, cooked, boiled, without salt|100|cup:177|
+Chickpeas, cooked|ถั่วลูกไก่ (สุก)|Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt|100|cup:164|garbanzo
+Lentils, cooked|ถั่วเลนทิล (สุก)|Lentils, mature seeds, cooked, boiled, without salt|150|cup:198|dal
+Mung beans, cooked|ถั่วเขียวต้ม (ไม่หวาน)|Mung beans, mature seeds, cooked, boiled, without salt|100|cup:202|
+Soybeans, cooked|ถั่วเหลืองต้ม (เมล็ดแก่)|Soybeans, mature cooked, boiled, without salt|80|cup:172|
+Edamame, in pods|ถั่วแระญี่ปุ่น (ทั้งฝัก ชั่งรวมเปลือก)|=63,5.5,4.5,2.6,2.4,1.1,5,220,0.3,0|100|cup:120|
+Baked beans, canned|ถั่วอบซอสมะเขือเทศกระป๋อง|Beans, baked, canned, plain or vegetarian|130|cup:254|
+Hummus|ฮัมมูส|Hummus, commercial|40|tbsp:15|
+Natto|นัตโตะ|Natto|45|pack:45|
+Miso paste|มิโสะ|Miso|15|tbsp:17|
+Falafel|ฟาลาเฟล|Falafel, home-prepared|60|pc:17|

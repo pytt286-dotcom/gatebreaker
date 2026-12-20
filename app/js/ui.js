@@ -24,6 +24,8 @@ export const I = {
   back: P('<path d="M15 18l-6-6 6-6"/>', 'stroke-width="2.2"'),
   left: P('<path d="M15 18l-6-6 6-6"/>', 'stroke-width="2.2"'),
   right: P('<path d="M9 6l6 6-6 6"/>', 'stroke-width="2.2"'),
+  grip: P('<path d="M5 8h14M5 12h14M5 16h14"/>', 'stroke-width="2.2"'),
+  scan: P('<path d="M3 8V5h3M18 5h3v3M21 16v3h-3M6 19H3v-3"/><path d="M7 8.5v7M10 8.5v7M13 8.5v7M17 8.5v7"/>'),
   camera: P('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
   check: P('<path d="M5 12l5 5L19 7"/>', 'stroke-width="2.6"'),
   x: P('<path d="M6 6l12 12M18 6L6 18"/>', 'stroke-width="2.2"'),

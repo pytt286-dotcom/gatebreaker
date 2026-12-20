@@ -1,0 +1,63 @@
+#Sauces and supplements
+Fish sauce|น้ำปลา|Sauce, fish, ready-to-serve|10|tbsp:18,tsp:6|
+Soy sauce, light|ซีอิ๊วขาว|Soy sauce made from soy and wheat (shoyu)|10|tbsp:16,tsp:5|
+Soy sauce, dark sweet|ซีอิ๊วดำหวาน|=270,3,64,0.1,0.3,58,3500,300,0,0|10|tbsp:20,tsp:7|
+Oyster sauce|ซอสหอยนางรม|Sauce, oyster, ready-to-serve|15|tbsp:18,tsp:6|
+Seasoning sauce (Maggi / Golden Mountain)|ซอสปรุงรส (แม็กกี้ ภูเขาทอง)|=65,9,6,0.1,0,3,8000,400,0,0|5|tsp:5|
+Sweet chilli sauce (chicken dip)|น้ำจิ้มไก่|=230,0.3,56,0.3,0.6,50,1500,90,0.1,0|20|tbsp:20|
+Sriracha / chilli sauce|ซอสพริก (ศรีราชา)|=115,1.3,25,0.8,2,18,2300,250,0.1,0|15|tbsp:17|
+Seafood dipping sauce|น้ำจิ้มซีฟู้ด|=80,1.5,17,0.4,1,12,3200,180,0.1,0|20|tbsp:15|
+Jaew (Isan dipping sauce)|น้ำจิ้มแจ่ว|=110,2.5,22,1,1.5,12,3000,250,0.2,0|20|tbsp:15|
+Suki dipping sauce|น้ำจิ้มสุกี้|=130,2.5,24,2.8,1.2,17,1900,160,0.4,0|40|tbsp:17|
+Peanut sauce (satay)|น้ำจิ้มสะเต๊ะ|=270,6.5,18,20,2.3,12,500,230,10.5,0|40|tbsp:16|
+Chilli paste, roasted (nam phrik phao)|น้ำพริกเผา|=430,6,38,28.5,5,26,2300,500,4.5,10|15|tbsp:18|
+Nam phrik kapi (shrimp paste dip)|น้ำพริกกะปิ|=115,8,17,1.6,2,10,3600,280,0.4,60|30|tbsp:17|
+Nam phrik ong|น้ำพริกอ่อง|=150,8,8,10,1.6,5,700,300,3.5,25|60|tbsp:17|
+Nam phrik num|น้ำพริกหนุ่ม|=65,2,11,1.6,3,5,900,280,0.3,0|50|tbsp:17|
+Curry paste|พริกแกง (น้ำพริกแกง)|=120,3.5,18,4,6,5,3500,400,0.7,3|15|tbsp:15|
+Shrimp paste (kapi)|กะปิ|=150,24,8,2.5,0,0,12000,500,0.6,250|5|tsp:5|
+Fermented fish (pla ra), liquid|น้ำปลาร้า|=40,5.5,3.5,0.4,0,1.5,7500,250,0.1,10|15|tbsp:16|
+Fermented soybean (tao jiao)|เต้าเจี้ยว|=125,9,12,4.5,3,4,4500,350,0.7,0|15|tbsp:17|
+Palm sugar|น้ำตาลปี๊บ / น้ำตาลโตนด|=385,0.3,96,0.2,0,90,30,300,0.1,0|10|tbsp:12,tsp:4|coconut sugar
+Brown sugar|น้ำตาลทรายแดง|Sugars, brown|8|tbsp:12,tsp:4|
+Stevia / erythritol|หญ้าหวาน / อิริทริทอล|=20,0,5,0,0,0,0,0,0,0|5|tsp:4|sweetener
+Maple syrup|เมเปิลไซรัป|Syrups, maple|20|tbsp:20|
+Syrup, plain sugar|น้ำเชื่อม|=275,0,70,0,0,70,5,2,0,0|20|tbsp:20|
+Jam|แยม|Jams and preserves|20|tbsp:20,tsp:7|marmalade
+Ketchup|ซอสมะเขือเทศ|Catsup|15|tbsp:17|catsup tomato sauce
+Mayonnaise|มายองเนส|Salad dressing, mayonnaise, regular|15|tbsp:14|mayo
+Mayonnaise, Japanese (Kewpie)|มายองเนสญี่ปุ่น (คิวพี)|=700,2.3,3.5,75,0,2,900,50,7,140|15|tbsp:14|
+Mayonnaise, light|มายองเนสไลท์|Salad dressing, mayonnaise, light|15|tbsp:15|
+Mustard|มัสตาร์ด|Mustard, prepared, yellow|10|tsp:5|
+BBQ sauce|ซอสบาร์บีคิว|Sauce, barbecue|30|tbsp:17|
+Teriyaki sauce|ซอสเทอริยากิ|Sauce, teriyaki, ready-to-serve|20|tbsp:18|
+Tartar sauce|ซอสทาร์ทาร์|Tartar sauce, regular (survey-or)|30|tbsp:15|
+Thousand island dressing|น้ำสลัดเทาซันด์ไอส์แลนด์|Salad dressing, thousand island, commercial, regular|30|tbsp:16|
+Caesar dressing|น้ำสลัดซีซาร์|Salad dressing, caesar dressing, regular|30|tbsp:15|
+Japanese sesame dressing|น้ำสลัดงาญี่ปุ่น|=390,3,18,34,0.8,14,1300,80,5,10|30|tbsp:15|
+Japanese dressing, fat-free|น้ำสลัดญี่ปุ่นไม่มีไขมัน|=70,1.5,15.5,0.1,0.2,12,1800,80,0,0|30|tbsp:16|
+Salad cream (Thai sweet style)|น้ำสลัดครีม|=420,1,24,36,0.2,20,750,30,5.5,25|30|tbsp:15|
+Italian dressing / vinaigrette|น้ำสลัดอิตาเลียน / วิเนเกรตต์|Salad dressing, italian dressing, commercial, regular|30|tbsp:15|
+Balsamic vinegar|น้ำส้มสายชูบัลซามิก|Vinegar, balsamic|15|tbsp:16|
+Vinegar|น้ำส้มสายชู|Vinegar, distilled|15|tbsp:15|
+Pasta sauce, tomato|ซอสพาสต้ามะเขือเทศ|Sauce, pasta, spaghetti/marinara, ready-to-serve|125|cup:250|marinara
+Pesto|เพสโต้|Sauce, pesto, ready-to-serve, refrigerated|30|tbsp:16|
+Alfredo / white sauce|ซอสขาว / อัลเฟรโด|=180,3.5,7,15.5,0.2,3,480,80,8.5,40|120|cup:240|carbonara sauce
+Gravy, brown|เกรวี่|Gravy, beef, canned, ready-to-serve|60|tbsp:15|
+Curry roux, Japanese (block)|ก้อนแกงกะหรี่ญี่ปุ่น|=530,6.5,45,36,4,10,4300,250,18,10|20|pc:20|
+Gochujang|โคชูจัง|=230,4.5,48,1.8,4,28,2900,350,0.3,0|15|tbsp:18|
+Salsa|ซัลซ่า|Sauce, salsa, ready-to-serve|60|tbsp:16|
+Guacamole|กัวคาโมเล่|=165,1.8,8.5,14.5,6,0.8,330,450,2.1,0|60|tbsp:15|
+Salt|เกลือ|=0,0,0,0,0,0,38758,8,0,0|2|tsp:6|
+Cocoa powder, unsweetened|ผงโกโก้ (ไม่หวาน)|Cocoa, dry powder, unsweetened|10|tbsp:5|
+Whey isolate powder|เวย์ไอโซเลท|=380,84,4,1.5,0,2,500,450,0.8,15|30|scoop:30|WPI
+Casein protein powder|เคซีนโปรตีน|=370,76,10,3,0.5,3,700,500,1.5,20|33|scoop:33|
+Plant protein powder (pea / rice / soy)|โปรตีนพืช (ถั่วลันเตา ข้าว ถั่วเหลือง)|=395,72,12,6.5,5,2,1100,400,1.5,0|30|scoop:30|vegan
+Mass gainer powder|แมสเกนเนอร์|=395,23,68,4,2,25,250,500,1.8,30|100|scoop:100|
+Creatine|ครีเอทีน|=0,0,0,0,0,0,0,0,0,0|5|tsp:5|
+BCAA / EAA powder|บีซีเอเอ / อีเอเอ (ผง)|=330,72,8,0,0,1,600,200,0,0|10|scoop:10|
+Pre-workout powder|พรีเวิร์กเอาต์|=170,20,20,0,0,2,1500,500,0,0|12|scoop:12|
+Protein drink, ready to drink|โปรตีนพร้อมดื่ม|=68,9.5,4.5,1.2,0.5,3,90,200,0.6,8|330|bottle:330|RTD
+Collagen powder|คอลลาเจนผง|=375,90,0,0,0,0,300,20,0,0|10|scoop:10|
+Fibre powder (psyllium)|ไซเลียมฮัสก์ (ผงไฟเบอร์)|=200,2,88,0.6,78,0,60,900,0.1,0|5|tsp:5|
+Protein chips|โปรตีนชิปส์ / ขนมโปรตีน|=420,38,38,13,4,3,1100,400,2,10|30|pack:30|

@@ -154,6 +154,10 @@ await t('coach reads alice\'s workouts', assertSucceeds(getDoc(doc(coach, 'clien
 await t('coach logs a PT session for alice', assertSucceeds(setDoc(doc(coach, 'clients/alice/meta/wk2026'), { items: { w2: { d: '2026-12-02', at: 2, ex: [], by: 'coach' } } }, { merge: true })));
 await t('coach edits alice\'s plan', assertSucceeds(setDoc(doc(coach, 'clients/alice/meta/train'), { plan: { type: 'fb', cycle: [], by: 'coach' } }, { merge: true })));
 await t('alice saves her training summary for the roster', assertSucceeds(setDoc(doc(A, 'clients/alice/status/client'), { wk: { xp: 100, n: 1 } }, { merge: true })));
+await t('alice saves her answer to the question of the day (1.16)', assertSucceeds(setDoc(doc(A, 'clients/alice/status/client'), { qz: { n: 1, r: 1, d: '2026-12-20', q: 'd1', v: 'a' } }, { merge: true })));
+await t('bob CANNOT answer for alice', assertFails(setDoc(doc(B, 'clients/alice/status/client'), { qz: { n: 9 } }, { merge: true })));
+await t('coach saves his client order (1.16)', assertSucceeds(setDoc(doc(coach, 'coachPrivate/settings'), { order: ['alice', 'bob'], pins: ['bob'] }, { merge: true })));
+await t('client CANNOT read or change the coach\'s order', assertFails(setDoc(doc(A, 'coachPrivate/settings'), { order: ['alice'] }, { merge: true })));
 await t('coach reads training summaries on the roster', assertSucceeds(getDocs(query(collectionGroup(coach, 'status')))));
 await t('bob CANNOT collection-group meta (workouts)', assertFails(getDocs(query(collectionGroup(B, 'meta')))));
 await t('alice sets a profile picture', assertSucceeds(setDoc(doc(A, 'clients/alice/photos/avatar'), { data: img, kind: 'avatar', date: '2026-12-01', at: 1 })));

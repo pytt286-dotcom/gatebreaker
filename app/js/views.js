@@ -8,11 +8,13 @@ import { S, rerender, derive, dayLimit } from './state.js';
 import { I, esc, fmtN, fmtKg, signed, fmtDate, dowShort, fmtTime, ago, toast, sheet, confirmBox, lightbox, systemAlert, rankBadge, compressImage, lineChart, barChart, $, $$ } from './ui.js';
 import { THEMES, themeFor, applyTheme } from './theme.js';
 import * as D from './data.js';
-import { searchFoods, localName } from './foods.js';
+import { searchFoods, localName, loadMoreFoods, foodMeta, foodsIn, FOOD_CATS, UNITS } from './foods.js';
+import { scanSheet } from './scan.js';
+import { lookupCode, sameCode, OFF } from './off.js';
 import { MICROS } from './foods-micro.js';
 import { avatar, avatarSheet } from './avatar.js';
-import { foodTags, dailyTip, goalOf, GOALS, GUIDE } from './guide.js';
-import { dailyMyth } from './myths.js';
+import { foodTags, dailyTip, goalOf, GOALS, GUIDE, quizCard } from './guide.js';
+import { cleanQuiz, dailyQuiz, DUEL_Q } from './quiz.js';
 import * as L from './looks.js';
 import { coachTheme, setCoachTheme } from './theme.js';
 import { t, tn, N_, lang, isTh, loadLang, LANGS } from './i18n.js';
@@ -166,12 +168,12 @@ export function clientHome() {
     ${cardioNote(d)}${macroRow(d.today, d.ep)}
     ${d.today.w ? `<p class="small c-amber" style="margin:10px 0 0">${esc(tn(d.today.w, '{n} food is waiting for {coach}\'s calorie estimate. Your total goes up when it is added.', '{n} foods are waiting for {coach}\'s calorie estimate. Your total goes up when they are added.', { coach: coachName() }))}</p>` : ''}
   </section>
+  ${ch.loaded.status ? quizCard({ qz: quizState(ch, d), today: S.today, open: S.ui.quizOpen === S.today }) : ''}
   <section class="win" aria-label="${esc(t('Daily quest'))}">
     <div class="win-h"><span class="tag">${esc(t('Daily quest'))}</span><span class="grow"></span><span class="dim small">${esc(t('Clear the day: +100 XP'))}</span></div>
     ${quests}
   </section>
   ${notif}
-  ${guideCard()}
   <section class="win" aria-label="${esc(t('Record'))}">
     <div class="win-h"><span class="tag">${esc(t('Last 7 days'))}</span><span class="grow"></span><span class="small">${tn(j.streak, 'Streak: <span class="c-blue num">{n}</span> day · best <span class="num">{best}</span>', 'Streak: <span class="c-blue num">{n}</span> days · best <span class="num">{best}</span>', { best: j.best })}</span></div>
     ${weekStrip(d)}<div style="margin-top:10px">${legend()}</div>
@@ -240,17 +242,6 @@ export function microRow(rec, ep, plan, entries) {
 ACTIONS['micro-tog'] = () => { let o = false; try { o = localStorage.getItem('pt-micro-open') === '1'; localStorage.setItem('pt-micro-open', o ? '0' : '1'); } catch (e) { /* ignore */ } rerender(); };
 const hasMacros = (e) => [e.p, e.c, e.f, e.fb].some((v) => v !== undefined && v !== null);
 const hasFibre = (e) => e.fb !== undefined && e.fb !== null;
-
-/** One-time "new" card that introduces the Food guide (gone once opened or closed). */
-function guideCard() {
-  let seen = false; try { seen = localStorage.getItem('pt-guide-seen') === '1'; } catch (e) { /* ignore */ }
-  if (seen) return '';
-  return `<section class="win guide-new" aria-label="${esc(t('Guide'))}"><div class="win-h"><span class="tag">${esc(t('New'))}</span><span class="grow"></span><button class="iconbtn" data-act="guide-dismiss" aria-label="${esc(t('Hide this card'))}" style="width:36px;height:36px">${I.x}</button></div>
-    <p style="margin:0 0 12px">${t('<b>Guide:</b> what to eat for protein, carbs, fat and fibre, how insulin works, what causes bloating, and a Myth buster. Tap Protein, Carbs, Fat or Fibre above to jump in.')}</p>
-    <a class="btn block" href="#guide" data-act="guide-open">${I.book} ${esc(t('Open the guide'))}</a></section>`;
-}
-ACTIONS['guide-dismiss'] = () => { try { localStorage.setItem('pt-guide-seen', '1'); } catch (e) { /* ignore */ } rerender(); };
-ACTIONS['guide-open'] = () => { try { localStorage.setItem('pt-guide-seen', '1'); } catch (e) { /* ignore */ } location.hash = 'guide'; };
 
 // ---------------------------------------------------------------------------
 // Appearance (1.6): levels, ranks and titles unlock looks to mix and match
@@ -496,27 +487,31 @@ export function foodView(ch, opts = {}) {
     ${noMacro ? `<p class="hint" style="margin:8px 0 0">${esc(tn(noMacro, 'Protein, carbs, fat and fibre only count foods that have them ({n} food without).', 'Protein, carbs, fat and fibre only count foods that have them ({n} foods without).'))}</p>` : ''}
     ${noFibre ? `<p class="hint" style="margin:${noMacro ? 4 : 8}px 0 0">${esc(tn(noFibre, 'Fibre is missing on {n} food, so the real total is probably higher. Tap a food to add it.', 'Fibre is missing on {n} foods, so the real total is probably higher. Tap a food to add it.'))}</p>` : ''}
   </section>
-  ${!coachSide && date === S.today && entries !== undefined ? guideNudge(rec, d.ep, b, ch.profile) : ''}
+  ${!coachSide && date === S.today && entries !== undefined ? guideNudge(rec, d.ep, b, ch.profile, { quiz: !!ch.loaded.status && quizState(ch, d).d !== S.today }) : ''}
   ${body}
   ${opts.coach ? '' : `<button class="fab" data-act="add-food" aria-label="${esc(t('Log food'))}">${I.plus}</button>`}`;
 }
 
+/** Answers to the question of the day, made safe (nobody can have answered on more days than they have been here). */
+export const quizState = (ch, d) => cleanQuiz(ch.status && ch.status.client && ch.status.client.qz, d.daysIn);
 /**
- * Food guide card on the Food log (1.7): one useful line for right now, chosen from today's numbers,
- * then a tip for the day. Always opens the matching Guide topic on the client's own goal.
+ * Food guide card (1.7): one useful line for right now, chosen from today's numbers, then today's question
+ * if it is still open, then a tip. Always opens the matching Guide topic on the client's own goal.
+ * front = the bigger version at the top of the Guide (never the question, which has its own card there).
  */
-function guideNudge(rec, ep, b, profile) {
+export function guideNudge(rec, ep, b, profile, { front = false, quiz = false } = {}) {
   const goal = goalOf(profile), gn = t(GOALS.find((g) => g.id === goal).short);
-  const pLeft = ep.protein ? Math.round(ep.protein - (rec.p || 0)) : 0;
-  const fLeft = ep.fibre ? Math.round(ep.fibre - (rec.fb || 0)) : 0;
+  const pLeft = ep.protein ? Math.round(ep.protein - ((rec && rec.p) || 0)) : 0;
+  const fLeft = ep.fibre ? Math.round(ep.fibre - ((rec && rec.fb) || 0)) : 0;
   let to, kick, big, sub;
   if (pLeft >= 20) { to = 'protein'; kick = t('Protein'); big = t('{n} g protein to go today', { n: fmtN(pLeft) }); sub = t('Best protein picks for {goal}', { goal: gn }); }
   else if (fLeft >= 8) { to = 'fibre'; kick = t('Fibre'); big = t('{n} g fibre to go today', { n: fmtN(fLeft) }); sub = t('Easy fibre picks for {goal}', { goal: gn }); }
   else if (goal !== 'gain' && ['p10', 'p5', 'over'].includes(b.level)) { to = 'basics'; kick = t('Still hungry?'); big = t('Foods that fill you up for very few calories'); sub = t('Open the guide'); }
-  else if (Number(S.today.slice(8)) % 2) { to = 'myths'; kick = t('True or myth?'); big = `“${t(dailyMyth(S.today).claim)}”`; sub = t('Take a guess'); } // 1.15: a belief to check every other day
+  else if (quiz && !front) { const q = dailyQuiz(S.today); to = ''; kick = t('Question of the day'); big = q.kind === 'duel' ? t(DUEL_Q[q.x.m]) : `“${t(q.x.claim)}”`; sub = t('Take a guess'); }
   else { const tip = dailyTip(goal, S.today); to = tip.s.id; kick = t('Tip of the day · {topic}', { topic: t(tip.s.title) }); big = t(tip.text); sub = t('More picks for {goal}', { goal: gn }); }
-  const topic = GUIDE.find((s) => s.id === to);
-  return `<a class="gnudge" href="#guide/${to}" style="--gc:${topic ? topic.color : 'var(--acc)'}" aria-label="${esc(t('Guide: {what}', { what: big }))}">
+  const topic = GUIDE.find((s) => s.id === to), gc = topic ? topic.color : to ? 'var(--acc)' : 'var(--alt)';
+  if (front) return `<a class="gyou" href="#guide/${to}" style="--gc:${gc}"><small>${esc(t('For you today'))}</small><b>${esc(big)}</b><span>${esc(sub)} <i aria-hidden="true">›</i></span></a>`;
+  return `<a class="gnudge" href="#guide${to ? `/${to}` : ''}" style="--gc:${gc}" aria-label="${esc(t('Guide: {what}', { what: big }))}">
     <span class="gn-ic" aria-hidden="true">${I.book}</span>
     <span class="gn-t"><small>${esc(t('Guide · {what}', { what: kick }))}</small><b>${esc(big)}</b><span>${esc(sub)} ${I.right}</span></span></a>`;
 }
@@ -565,6 +560,7 @@ export function foodSheet(ch, date, id, meal) {
     ...Object.fromEntries(MICROS.map((m) => [m.k + '100', old ? old[m.k + '100'] ?? null : null])),
     meal: old ? old.meal : (meal || C.mealFor()), manual: !!old && (old.k100 === null || old.k100 === undefined),
     photo: null, removePhoto: false, ph: old && old.ph, ask: !!(old && old.est && !coachSide), serving: null,
+    units: [], u: -1, n: 1, est: false, bc: old ? old.bc || null : null,
   };
   const mine = () => Object.values(ch.foods || {}).sort((a, b) => (b.count || 0) - (a.count || 0) || (b.at || 0) - (a.at || 0));
   const estFor = old && old.est && coachSide;
@@ -572,13 +568,15 @@ export function foodSheet(ch, date, id, meal) {
     title: estFor ? t('Estimate this food') : old ? t('Edit food') : t('Log food · {date}', { date: fmtDate(date, { rel: true }) }),
     html: `<div class="stack">
       ${estFor ? `<p class="preview" style="margin:0">${esc(t('{name} didn\'t know the calories and asked you to estimate. Enter them below; they\'ll be told when you save.', { name: ch.profile.name || t('Your client') }))}</p>` : ''}
-      <label class="f"><span>${esc(t('Food'))}</span><input class="in" id="fs-name" autocomplete="off" placeholder="${esc(t('Search or type a food name'))}" value="${esc(old ? old.name : '')}" maxlength="80"></label>
+      <div class="f"><label for="fs-name">${esc(t('Food'))}</label><div class="row fs-s"><input class="in grow" id="fs-name" autocomplete="off" placeholder="${esc(t('Search or type a food name'))}" value="${esc(old ? old.name : '')}" maxlength="80"><button type="button" class="btn scanb" id="fs-scan" aria-label="${esc(t('Scan a barcode'))}">${I.scan}<span>${esc(t('Scan'))}</span></button></div></div>
+      <p class="preview hide" id="fs-src" style="margin:0"></p>
       <div class="sugg" id="fs-sugg" role="listbox" aria-label="${esc(t('Suggestions'))}"></div>
       <div class="grid2">
         <label class="f"><span>${esc(t('Amount'))} <span class="mute">${esc(t('(optional)'))}</span></span><span class="unit" data-u="g"><input class="in" id="fs-g" type="number" inputmode="decimal" min="0" max="5000" step="1" placeholder="${esc(t('Unsure? Skip'))}" value="${esc(v(old && old.g))}"></span></label>
         <div class="f"><span class="lab-row"><span>${esc(t('Calories'))}</span>${coachSide ? '' : `<label class="mini-tog"><input type="checkbox" id="fs-ask" ${f.ask ? 'checked' : ''}>${esc(t('Ask coach'))}</label>`}</span>
           <span class="unit" data-u="kcal"><input class="in" id="fs-k" type="number" inputmode="decimal" min="0" max="10000" step="1" aria-label="${esc(t('Calories'))}" value="${esc(old && !old.est ? v(old.kcal) : '')}"></span></div>
       </div>
+      <div class="units hide" id="fs-units"></div>
       <p class="hint" id="fs-per" style="margin:-4px 0 0"></p>
       <div class="f"><span style="font-weight:500">${esc(t('Protein, carbs, fat and fibre'))} <span class="mute">${esc(t('(optional)'))}</span></span>
         <div class="mgrid"><label><span class="mlab p"><i></i>${esc(t('Protein'))}</span><span class="unit" data-u="g"><input class="in mp-in-p" id="fs-p" type="number" inputmode="decimal" min="0" max="500" step="0.1" aria-label="${esc(t('Protein in grams'))}" value="${esc(v(old && old.p))}"></span></label>
@@ -602,12 +600,28 @@ export function foodSheet(ch, date, id, meal) {
       const mi = Object.fromEntries(MICROS.map((m) => [m.k, $('#fs-' + m.k, el)]));
       const NOMICRO = Object.fromEntries(MICROS.map((m) => [m.k + '100', null]));
       hydratePhotos(el, ch);
+      // ---- amounts people think in (1.16): "3 eggs", "1 cup", "10 cherries" ----
+      const ub = $('#fs-units', el);
+      const drawUnits = () => {
+        const on = f.units.length && !f.ask;
+        ub.classList.toggle('hide', !on); if (!on) { ub.innerHTML = ''; return; }
+        const u = f.units[f.u];
+        ub.innerHTML = `<div class="chips" role="group" aria-label="${esc(t('Measure by'))}"><button type="button" class="chip ${u ? '' : 'on'}" data-u="-1" aria-pressed="${!u}">${esc(t('Grams'))}</button>${f.units.map(([c, w], i) => `<button type="button" class="chip ${i === f.u ? 'on' : ''}" data-u="${i}" aria-pressed="${i === f.u}">${esc(t(UNITS[c]))} <small>${fmtN(w, w % 1 ? 1 : 0)} g</small></button>`).join('')}</div>${u ? `<div class="ustep"><button type="button" class="btn" data-n="-" aria-label="${esc(t('Less'))}">−</button><b class="num" role="status">${fmtN(f.n, f.n % 1 ? 1 : 0)}</b><button type="button" class="btn" data-n="+" aria-label="${esc(t('More'))}">+</button><span class="dim">× ${esc(t(UNITS[u[0]]))} = ${fmtN(Math.round(f.n * u[1]))} g</span></div>` : ''}`;
+      };
+      const setN = (n) => { f.n = Math.min(100, Math.max(0.5, n)); g.value = Math.max(1, Math.round(f.n * f.units[f.u][1])); drawUnits(); recalc(); };
+      /** Which measure fits the amount already there (180 g apple = 1 each). */
+      const fitUnit = () => { const w = Number(g.value); f.u = -1; if (w > 0) f.units.some(([, x], i) => { const n = w / x, m = Math.round(n * 2) / 2; if (m >= 0.5 && m <= 12 && Math.abs(n - m) * x <= 0.6) { f.u = i; f.n = m; return true; } return false; }); };
+      ub.onclick = (e) => {
+        const c = e.target.closest('[data-u]'), b = e.target.closest('[data-n]');
+        if (c) { const i = Number(c.dataset.u); f.u = i; if (i < 0) { drawUnits(); g.focus(); g.select(); return; } const n = Number(g.value) / f.units[i][1]; setN(n > 0 ? (n < 3 ? Math.max(0.5, Math.round(n * 2) / 2) : Math.round(n)) : 1); }
+        else if (b) setN(b.dataset.n === '+' ? (f.n < 1 ? 1 : Math.floor(f.n) + 1) : (f.n <= 1 ? 0.5 : Math.ceil(f.n) - 1));
+      };
       const per = () => {
         const per_ = $('#fs-per', el);
         if (f.ask) { per_.textContent = t('{coach} will fill in the calories. A photo helps them estimate.', { coach: coachName() }); return; }
         if (f.k100 !== null && !f.manual) {
           const m = [f.p100 !== null ? t('{n} g protein', { n: fmtN(f.p100, 1) }) : '', f.c100 !== null ? t('{n} g carbs', { n: fmtN(f.c100, 1) }) : '', f.f100 !== null ? t('{n} g fat', { n: fmtN(f.f100, 1) }) : '', f.fb100 !== null ? t('{n} g fibre', { n: fmtN(f.fb100, 1) }) : ''].filter(Boolean).join(' · ');
-          const tags = foodTags({ kcal100: f.k100, p100: f.p100, fb100: f.fb100 }).map((x) => t(x));
+          const tags = foodTags({ kcal100: f.k100, p100: f.p100, fb100: f.fb100 }).map((x) => t(x)); if (f.est) tags.push(t('typical recipe, so portions and shops differ'));
           per_.textContent = (g.value === '' ? t('Amount unknown: the numbers are for a typical serving ({n} g). Change them if your portion was bigger or smaller.', { n: fmtN(f.serving || 100) }) : t('{kcal} kcal{macros} per 100 g · the numbers follow the amount', { kcal: fmtN(f.k100, 0), macros: m ? ' · ' + m : '' })) + (tags.length ? ` · ${tags.join(', ')}` : '');
         } else if (f.serving === 0) per_.textContent = t('Your usual serving. Change the numbers if this one was different.');
         else per_.textContent = g.value === '' ? t('No weight? That\'s fine: type your best guess of the calories, or tick "Ask coach".') : t('Type calories from the label, or pick a food to auto-calculate.');
@@ -627,7 +641,7 @@ export function foodSheet(ch, date, id, meal) {
         f.ask = on;
         for (const i of [k, p, c, fat, fib, ...Object.values(mi)]) { i.disabled = on; if (on) i.value = ''; }
         k.placeholder = on ? t('Coach fills in') : '';
-        per(); preview();
+        drawUnits(); per(); preview();
       };
       const recalc = () => {
         if (f.k100 !== null && !f.manual && g.value !== '') {
@@ -637,33 +651,82 @@ export function foodSheet(ch, date, id, meal) {
         }
         per(); preview();
       };
+      /** Numbers the app filled in belong to that food only: a new name starts empty. Anything typed by hand stays. */
+      const dropAuto = () => {
+        if (old || !((f.k100 !== null && !f.manual) || f.serving === 0)) return;
+        for (const i of [k, p, c, fat, fib, ...Object.values(mi)]) i.value = '';
+        if (f.auto || f.serving === 0) g.value = '';
+        f.auto = false; preview();
+      };
+      const clearFood = () => { Object.assign(f, { k100: null, p100: null, c100: null, f100: null, fb100: null, ...NOMICRO, manual: true, serving: null, units: [], u: -1, est: false }); };
+      const source = (h) => { const b = $('#fs-src', el); b.classList.toggle('hide', !h); b.innerHTML = h || ''; };
+      /** Fill the form from a food in the list, "My foods" or a scanned pack. */
+      const pick = (x, keep = {}) => {
+        name.value = x.name;
+        if (ask && ask.checked) { ask.checked = false; setAsk(false); }
+        f.bc = keep.bc || x.bc || (f.pend ? f.bc : null); f.pend = false; source(keep.src || '');
+        if (x.kcal100 !== undefined) {
+          const m = keep.bc ? null : foodMeta(x.name);
+          Object.assign(f, { k100: x.kcal100, p100: x.p100 ?? null, c100: x.c100 ?? null, f100: x.f100 ?? null, fb100: x.fb100 ?? null, ...Object.fromEntries(MICROS.map((y) => [y.k + '100', x[y.k + '100'] ?? null])), manual: false, serving: x.serving || 100, units: keep.units || (m ? m.units : []), est: !!(m && m.est) });
+          if (!g.value || f.auto) g.value = x.serving || 100;
+          f.auto = true; fitUnit(); drawUnits(); recalc();
+        } else { // per-serving food (amount was unknown when it was logged)
+          clearFood(); f.serving = 0; drawUnits();
+          g.value = ''; k.value = x.kcalServ ?? ''; p.value = x.pServ ?? ''; c.value = x.cServ ?? ''; fat.value = x.fServ ?? ''; fib.value = x.fbServ ?? '';
+          for (const m of MICROS) mi[m.k].value = x[m.k + 'Serv'] ?? '';
+          per(); preview();
+        }
+        sugg.innerHTML = ''; sugg.classList.add('hide');
+        if (x.kcal100 !== undefined) { g.focus(); g.select(); } else k.focus();
+      };
+      let browse = null; // the open group while browsing
+      const row = (x, i) => `<button type="button" data-i="${i}" role="option"><span>${esc(x.name)}${x.mine ? `<span class="mine">${esc(t('RECENT'))}</span>` : ''}</span><small>${x.kcal100 !== undefined ? `${fmtN(x.kcal100)} kcal/100 g` : esc(t('{n} kcal/serving', { n: fmtN(x.kcalServ) }))}</small></button>`;
       const showSugg = () => {
-        const list = searchFoods(name.value, mine(), 10, { th: isTh() });
-        if (!list.length || ((f.k100 !== null || f.serving === 0) && list.length === 1 && list[0].name === name.value)) { sugg.innerHTML = ''; sugg.classList.add('hide'); return; }
+        const q = name.value.trim();
+        if (q) browse = null;
+        const list = browse ? foodsIn(browse) : searchFoods(q, mine(), q ? 25 : 8, { th: isTh() });
+        const chosen = (f.k100 !== null || f.serving === 0) && list.length >= 1 && list[0].name === name.value;
+        if (chosen || (!q && !browse && f.pend)) { sugg.innerHTML = ''; sugg.classList.add('hide'); return; }
         sugg.classList.remove('hide');
-        sugg.innerHTML = (name.value ? '' : `<div class="hint" style="padding:8px 12px">${esc(t('Your recent foods'))}</div>`) + list.map((x, i) => `<button type="button" data-i="${i}" role="option"><span>${esc(x.name)}${x.mine ? `<span class="mine">${esc(t('RECENT'))}</span>` : ''}</span><small>${x.kcal100 !== undefined ? `${fmtN(x.kcal100)} kcal/100 g` : esc(t('{n} kcal/serving', { n: fmtN(x.kcalServ) }))}</small></button>`).join('');
+        const cats = `<div class="browse"><span class="hint">${esc(t('Or browse'))}</span><div class="chips">${FOOD_CATS.map(([c, l]) => `<button type="button" class="chip sm" data-cat="${c}">${esc(t(l))}</button>`).join('')}</div></div>`;
+        const head = browse ? `<div class="bh"><button type="button" class="link" data-cat="">‹ ${esc(t('Back'))}</button><b>${esc(t(FOOD_CATS.find(([c]) => c === browse)[1]))}</b><small class="dim">${list.length}</small></div>`
+          : !q ? (list.length ? `<div class="hint" style="padding:8px 12px">${esc(t('Your recent foods'))}</div>` : '')
+            : list.length && list[0].typo ? `<div class="hint" style="padding:8px 12px">${esc(t('Did you mean:'))}</div>` : '';
+        sugg.innerHTML = head + list.map(row).join('') + (!q && !browse ? cats : '') + (q && !list.length ? `<p class="hint" style="padding:10px 12px;margin:0">${esc(coachSide ? t('Not in the list. Type the calories yourself.') : t('Not in the list. Type the calories yourself, scan the barcode, or tick "Ask coach".'))}</p>` : '');
+        sugg.scrollTop = 0;
         sugg.onclick = (e) => {
-          const b = e.target.closest('button[data-i]'); if (!b) return;
-          const x = list[Number(b.dataset.i)];
-          name.value = x.name;
-          if (ask && ask.checked) { ask.checked = false; setAsk(false); }
-          if (x.kcal100 !== undefined) {
-            Object.assign(f, { k100: x.kcal100, p100: x.p100 ?? null, c100: x.c100 ?? null, f100: x.f100 ?? null, fb100: x.fb100 ?? null, ...Object.fromEntries(MICROS.map((m) => [m.k + '100', x[m.k + '100'] ?? null])), manual: false, serving: x.serving || 100 });
-            if (!g.value) g.value = x.serving || 100;
-            recalc();
-          } else { // per-serving food (amount was unknown when it was logged)
-            Object.assign(f, { k100: null, p100: null, c100: null, f100: null, fb100: null, ...NOMICRO, manual: true, serving: 0 });
-            g.value = ''; k.value = x.kcalServ ?? ''; p.value = x.pServ ?? ''; c.value = x.cServ ?? ''; fat.value = x.fServ ?? ''; fib.value = x.fbServ ?? '';
-            for (const m of MICROS) mi[m.k].value = x[m.k + 'Serv'] ?? '';
-            per(); preview();
-          }
-          sugg.innerHTML = ''; sugg.classList.add('hide');
-          if (x.kcal100 !== undefined) { g.focus(); g.select(); } else k.focus();
+          const cb = e.target.closest('[data-cat]'); if (cb) { browse = cb.dataset.cat || null; showSugg(); return; }
+          const b = e.target.closest('button[data-i]'); if (b) pick(list[Number(b.dataset.i)]);
         };
       };
-      name.oninput = () => { if ((f.k100 !== null || f.serving === 0) && !old) { Object.assign(f, { k100: null, p100: null, c100: null, f100: null, fb100: null, ...NOMICRO, manual: true, serving: null }); } showSugg(); per(); };
+      // ---- barcode (1.16): first this client's own remembered packs, then Open Food Facts ----
+      const useCode = async (code) => {
+        const own = mine().find((m) => sameCode(m.bc, code));
+        if (own) { pick(searchFoods('', [own], 1, { th: isTh() })[0], { bc: code, src: esc(t('You logged this pack before.')) }); return; }
+        source(esc(t('Looking up {code}…', { code })));
+        const res = await lookupCode(code, { th: isTh() });
+        if (!el.isConnected) return;
+        const link = `<a href="${OFF}/product/${encodeURIComponent(code)}" target="_blank" rel="noopener noreferrer">Open Food Facts ↗</a>`;
+        if (res.st === 'ok') {
+          const x = res.item;
+          pick(x, { bc: code, units: x.pack ? [['pack', x.pack]] : [], src: `${esc(t('Found. Check the numbers against the label before you save.'))} <span class="dim">© ${link}</span>` });
+          return;
+        }
+        dropAuto(); clearFood(); drawUnits(); f.bc = code; f.pend = true;
+        name.value = (res.item && res.item.name) || '';
+        sugg.innerHTML = ''; sugg.classList.add('hide');
+        source(esc(res.st === 'offline' ? t('No connection to the food database. Type the numbers from the label; this barcode will remember them.') : t('This pack isn\'t in the database yet. Type the numbers from its label once, and this barcode will fill them in next time.')));
+        per(); (name.value ? k : name).focus();
+      };
+      $('#fs-scan', el).onclick = async () => { name.blur(); const code = await scanSheet(); if (code) useCode(code); };
+      loadMoreFoods().then((ok) => {
+        if (!ok || !el.isConnected) return;
+        if (old && f.k100 !== null && !f.bc) { const m = foodMeta(old.name); if (m) { f.units = m.units; f.est = m.est; fitUnit(); drawUnits(); per(); } }
+        else if (document.activeElement === name || !name.value) showSugg();
+      });
+      name.oninput = () => { if ((f.k100 !== null || f.serving === 0) && !old) { dropAuto(); clearFood(); f.bc = null; f.pend = false; source(''); drawUnits(); } showSugg(); per(); };
       name.onfocus = showSugg;
-      g.oninput = recalc;
+      g.oninput = () => { f.auto = false; if (f.u >= 0) { f.u = -1; drawUnits(); } recalc(); };
       const typed = () => { if (f.k100 !== null) { f.manual = true; per(); } preview(); };
       k.oninput = typed; p.oninput = typed; c.oninput = typed; fat.oninput = typed; fib.oninput = typed;
       for (const i of Object.values(mi)) i.oninput = typed;
@@ -704,6 +767,7 @@ export function foodSheet(ch, date, id, meal) {
         const entry = { name: nm.slice(0, 80), meal: f.meal };
         const grams = g.value === '' ? null : Math.round(gv);
         if (grams) entry.g = grams;
+        if (f.bc) entry.bc = f.bc; // remembered with "My foods", so the next scan fills itself in
         if (f.ask) { entry.kcal = 0; entry.est = true; }
         else {
           entry.kcal = Math.round(kv);
@@ -1321,7 +1385,7 @@ export function rankView(ch) {
   <section class="win" aria-label="${esc(t('Ranks'))}"><div class="win-h"><span class="tag">${esc(t('Ranks'))}</span></div>
     <div class="ranks">${C.RANKS.map((r, i) => `<div class="r ${i === j.rankIndex ? 'cur' : i < j.rankIndex ? 'got' : ''}">${rankBadge(r.id, 'sm')}<span class="grow"><b>${esc(t(r.name))}</b><br><span class="dim small">${esc(rankNeedText(r))}</span></span></div>`).join('')}</div>
     <details style="margin-top:10px"><summary class="dim small" style="cursor:pointer;min-height:36px">${esc(t('How XP works'))}</summary>
-    <p class="dim small">${esc(t('A day is cleared when you eat between {lo}% and {hi}% of your daily limit. Cleared day: +100 XP, plus +10 XP per streak day (up to +100). Any day you log food: +20 XP, so honest logging always pays, even on a bad day. Protein target hit: +20. Each check-in: +50. Goal milestones at 25/50/75/100%: +250/+500/+750/+1500. Training (Train tab) adds XP to the same level. Ranks never go down.', { lo: Math.round(C.clearBand(d.plan).low * 100), hi: Math.round(C.clearBand(d.plan).high * 100) }))}</p></details>
+    <p class="dim small">${esc(t('A day is cleared when you eat between {lo}% and {hi}% of your daily limit. Cleared day: +100 XP, plus +10 XP per streak day (up to +100). Any day you log food: +20 XP, so honest logging always pays, even on a bad day. Protein target hit: +20. Each check-in: +50. Goal milestones at 25/50/75/100%: +250/+500/+750/+1500. Training (Train tab) adds XP to the same level. Question of the day: +10, right or wrong. Ranks never go down.', { lo: Math.round(C.clearBand(d.plan).low * 100), hi: Math.round(C.clearBand(d.plan).high * 100) }))}</p></details>
   </section>`;
 }
 function rankNeedText(r) {

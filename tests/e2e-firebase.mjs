@@ -262,6 +262,23 @@ await wait(coach, 1000);
 await coach.goto(B + 'clients'); await wait(coach, 2000);
 ok((await txt(coach)).includes('Alice') && (await txt(coach)).includes('Bob'), 'coach sees both clients');
 
+console.log('1.16: question of the day, barcode memory, client order');
+await A.route('https://world.openfoodfacts.org/**', (r) => r.fulfill({ json: { status: 0 } }));
+await A.goto(B + 'home'); await wait(A, 1500); await A.locator('.qz-b').first().click(); await wait(A, 2000); await A.reload(); await wait(A, 4000);
+ok(await A.locator('.qz-min').count() === 1, 'the answer goes through the real rules and is still there after a reload');
+await A.goto(B + 'food'); await wait(A, 1000); await A.click('.fab'); await wait(A, 600); await A.click('#fs-scan'); await wait(A, 900);
+if (await A.locator('#sc-ty').isVisible()) await A.click('#sc-ty'); await A.fill('#sc-c', '8850006321461'); await A.click('#sc-go'); await wait(A, 900);
+await A.fill('#fs-name', 'Rice crackers XL'); await A.fill('#fs-g', '30'); await A.fill('#fs-k', '140'); await A.click('#fs-save'); await wait(A, 2500);
+await A.reload(); await wait(A, 4000); await A.click('.fab'); await wait(A, 600); await A.click('#fs-scan'); await wait(A, 900);
+if (await A.locator('#sc-ty').isVisible()) await A.click('#sc-ty'); await A.fill('#sc-c', '8850006321461'); await A.click('#sc-go'); await wait(A, 900);
+ok(await A.inputValue('#fs-name') === 'Rice crackers XL' && await A.inputValue('#fs-k') === '140', 'a pack typed once is remembered by its barcode in Firestore');
+await A.locator('.ov [data-x]').first().click(); await wait(A, 300);
+const ord = async () => (await coach.locator('.cl .t > b').allInnerTexts()).map((x) => x.trim()).join(',');
+const o1 = await ord(); await coach.click('[data-act=arrange]'); await wait(coach, 500); await coach.locator('#arr .ar').last().locator('.ar-p').click(); await wait(coach, 300); await coach.click('#ar-save'); await wait(coach, 2000);
+await coach.reload(); await wait(coach, 4000); const o2 = await ord();
+ok(o2 === o1.split(',').reverse().join(',') && await coach.locator('.pinm').count() === 1, `the coach's pin and order are saved (${o1} → ${o2})`);
+ok(await A.evaluate(async () => { const F = await import('https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js'); try { await F.getDoc(F.doc(F.getFirestore(), 'coachPrivate/settings')); return 'read'; } catch (e) { return e.code; } }) === 'permission-denied', 'a client cannot read the coach\'s order'); for (let i = errs.length - 1; i >= 0; i--) if (/openfoodfacts|permission/i.test(errs[i])) errs.splice(i, 1);
+
 console.log('Coach deletes a client');
 await coach.goto(B + 'clients'); await wait(coach, 1500);
 await coach.locator('.cl', { hasText: 'Bob' }).click(); await wait(coach, 1500);

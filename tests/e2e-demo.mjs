@@ -586,15 +586,15 @@ ok(new RegExp(`/\\s*${wantFb} g`).test(await fp.locator('.macros .m-fb').innerTe
 // ---------- N. v1.4: Food guide ----------
 console.log('N. Food guide');
 await fp.goto(B + '#home'); await wait(fp, 500);
-ok(await fp.locator('.guide-new').count() === 1, 'home shows a one-time "New: Food guide" card');
+ok(await fp.locator('.qz').count() === 1, 'Status shows the question of the day (1.16)');
 await fp.click('.macros .m-fb a.mk'); await wait(fp, 400);
 ok((await fp.evaluate(() => location.hash)) === '#guide/fibre' && /FIBRE/i.test(await fp.locator('.gsec .tag').innerText()), 'tapping Fibre opens the guide on fibre');
-ok(await fp.locator('.gtile.on', { hasText: 'Fibre' }).count() === 1, 'the open topic is highlighted');
+ok(/full and regular\?/.test(await fp.locator('.gq').innerText()) && (await fp.locator('.gquick').innerText()).length > 30, 'the topic opens with its question and a short answer');
 await fp.click('header a[aria-label=Back]'); await wait(fp, 400);
 ok((await fp.evaluate(() => location.hash)) === '#home', 'Back returns to where the guide was opened');
 await fp.goto(B + '#food'); await wait(fp, 400);
 await fp.click('header a[aria-label^="Guide"]'); await wait(fp, 400);
-ok((await fp.evaluate(() => location.hash)) === '#guide' && /START HERE/i.test(await fp.locator('.gsec .tag').innerText()), 'Food log has a guide button');
+ok((await fp.evaluate(() => location.hash)) === '#guide' && await fp.locator('.gask').count() === 15, 'Food log has a guide button; the front page has 14 questions and the Myth buster');
 ok(await fp.locator('nav a.on', { hasText: 'Food' }).count() === 1, 'guide sits under the Food tab');
 for (const id of ['basics', 'protein', 'carbs', 'fat', 'fibre', 'groups', 'insulin', 'out', 'drinks', 'labels', 'fodmap', 'gi', 'salt']) {
   await fp.goto(B + '#guide/' + id); await wait(fp, 250);
@@ -603,17 +603,18 @@ for (const id of ['basics', 'protein', 'carbs', 'fat', 'fibre', 'groups', 'insul
 }
 ok(true, 'all 13 guide topics have content');
 await fp.goto(B + '#guide/fodmap'); await wait(fp, 300);
-const fod = await txt(fp);
+const fod = await fp.evaluate(() => document.querySelector('.gsec').textContent); // folded lists count too
 ok(/Garlic and onion/.test(fod) && /low-FODMAP/i.test(fod) && /See a doctor/i.test(fod), 'FODMAP page lists triggers, gentler swaps and warning signs');
+const fd = fp.locator('.gfold:not([open])').first(); await fd.locator('summary').click(); await wait(fp, 200); const fid = await fp.evaluate(() => [...document.querySelectorAll('.gfold[open]')].pop().id);
+await fp.evaluate(async () => { const m = await import('./js/state.js'); m.rerender(); }); await wait(fp, 200);
+ok(await fp.evaluate((id) => document.getElementById(id).open, fid), 'a folded list opens, and stays open when the screen redraws');
+await fp.click('header a[aria-label=Back]'); await wait(fp, 300); ok((await fp.evaluate(() => location.hash)) === '#food' || (await fp.evaluate(() => location.hash)) === '#guide', 'Back leaves the topic'); await fp.goto(B + '#guide'); await wait(fp, 300);
 await fp.fill('#guideQ', 'mango'); await wait(fp, 300);
 ok(/match/.test(await fp.locator('.win-h').first().innerText()) && /mango/i.test(await fp.locator('.gblock').first().innerText()), 'search finds "mango"');
 ok((await fp.evaluate(() => document.activeElement && document.activeElement.id)) === 'guideQ', 'search box keeps focus while typing');
 await fp.fill('#guideQ', 'zzzq'); await wait(fp, 300);
 ok(/Nothing about "zzzq"/.test(await txt(fp)), 'search with no match says so');
 await fp.fill('#guideQ', ''); await wait(fp, 200);
-await fp.goto(B + '#home'); await wait(fp, 300);
-await fp.click('[data-act=guide-dismiss]'); await wait(fp, 200); await fp.reload(); await wait(fp, 600);
-ok(await fp.locator('.guide-new').count() === 0, 'the "New" card stays closed');
 await fp.goto(B + '#food'); await wait(fp, 300);
 await fp.click('[data-act=add-food][data-meal=lunch]'); await wait(fp, 300);
 await fp.fill('#fs-name', 'chicken breast, cooked'); await wait(fp, 200); await fp.click('#fs-sugg button[data-i="0"]'); await wait(fp, 200);
@@ -922,26 +923,23 @@ await rg2.locator('button').nth(-2).click(); await wait(sp2, 500);
 ok(Math.abs((await sp2.locator('.ranges').nth(1).evaluate((e) => e.scrollLeft)) - rl0) < 2 && Math.abs((await sp2.evaluate(() => scrollY)) - ry0) < 2, 'chart period row and the page stay put after choosing a period');
 // guide: two rows, all essentials visible, goal picks open on the client's goal
 await sp2.goto(B + '#guide/salt'); await wait(sp2, 500);
-ok(await sp2.locator('.gmain .gtile').count() === 6 && await sp2.locator('.gextra .gx').count() === 8, 'guide has two rows: 6 essentials, 8 good-to-know topics');
-const vis = await sp2.evaluate(() => [...document.querySelectorAll('.gmain .gtile')].every((t) => { const r = t.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }));
-ok(vis, 'every essential is visible without scrolling');
-const onVis = await sp2.evaluate(() => { const t = document.querySelector('.gextra .gx.on'), r = t.getBoundingClientRect(), p = t.parentElement.getBoundingClientRect(); return r.left >= p.left - 1 && r.right <= p.right + 1; });
-ok(onVis, 'the open good-to-know topic is scrolled into view (not back at the start)');
-ok(/GOOD TO KNOW/i.test(await sp2.locator('.gtier').innerText()), 'topic says whether it is essential or good to know');
+ok(/1 kg overnight/.test(await sp2.locator('.gq').innerText()) && await sp2.locator('.gnext').count() === 1, 'a topic shows its question and offers the next one');
+await sp2.click('.mback'); await wait(sp2, 400);
+ok(await sp2.locator('.gask.rd', { hasText: '1 kg overnight' }).count() === 1 && /^1 of 14 read$|^\d+ of 14 read$/.test(await sp2.locator('.gask-h small').innerText()), 'the question you read gets a tick on the front page');
+ok(await sp2.evaluate(() => [...document.querySelectorAll('.gask')].every((t) => { const r = t.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && t.scrollWidth <= t.clientWidth + 1; })), 'every question card fits');
+await sp2.click('.gask[href="#guide/salt"]'); await wait(sp2, 300); await sp2.click('header a[aria-label=Back]'); await wait(sp2, 300); ok((await sp2.evaluate(() => location.hash)) === '#guide', 'Back from a topic returns to the questions');
 await sp2.goto(B + '#guide/carbs'); await wait(sp2, 400);
 const mode = await sp2.evaluate(() => JSON.parse(localStorage.getItem('pt-demo-db-v6'))['clients/ton'].mode || 'lose');
 ok(await sp2.locator(`.gseg button.on[data-g="${mode}"]`).count() === 1 && await sp2.locator('.gseg .gmine').count() === 1, 'goal picks open on the client\'s own goal, marked with a star');
 await sp2.click('.gseg [data-g=gain]'); await wait(sp2, 300);
 ok(/Best picks for building muscle/.test(await txt(sp2)) && /White jasmine rice/.test(await txt(sp2)), 'switching goal shows the bulking picks');
-await sp2.goto(B + '#guide/protein'); await wait(sp2, 300);
-ok(await sp2.locator('.gtile', { hasText: 'Carbs' }).locator('.gnum', { hasText: '✓' }).count() === 1, 'topics already read get a tick');
 await sp2.goto(B + '#guide/satiety'); await wait(sp2, 400);
 ok(await sp2.locator('.grank').first().locator('li').count() === 38 && /Boiled potatoes/.test(await sp2.locator('.grank li').first().innerText()), 'satiety index lists all 38 measured foods, potatoes first');
 const fillN = await sp2.evaluate(() => document.querySelectorAll('.g-rank')[1].querySelectorAll('li').length);
 ok(fillN > 120, `every solid food in the app is ranked by grams per 100 kcal (${fillN})`);
 ok(await sp2.locator('.grank-more').count() >= 1, 'long ranking folds behind "Show all"');
 ok((await sp2.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 0, 'satiety rankings fit the screen');
-await sp2.fill('#guideQ', 'beer'); await wait(sp2, 300);
+await sp2.goto(B + '#guide'); await wait(sp2, 300); await sp2.fill('#guideQ', 'beer'); await wait(sp2, 300);
 ok(/Drinks & alcohol/.test(await txt(sp2)), 'search finds the new drinks topic');
 // inviting entry on the Food log
 await sp2.goto(B + '#food'); await wait(sp2, 500);
@@ -1093,6 +1091,100 @@ console.log('T. English and Thai');
   await tq.click('[data-act=ob-next]'); await wait(tq, 300); await tq.click('[data-act=ob-next]'); await wait(tq, 300);
   ok((await txt(tq)).includes('กรอกชื่อของคุณ'), 'onboarding errors in Thai');
   await tx2.close();
+}
+
+// ---------- 1.16 ----------
+console.log('1.16 Big food list, measures, barcode, question of the day, client order');
+{
+  const codes = { '8851959132012': { product_name: 'Coke', brands: 'Coca-Cola', quantity: '325 ml', serving_quantity: 325, nutriments: { 'energy-kcal_100g': 42, proteins_100g: 0, carbohydrates_100g: 10.6, sugars_100g: 10.6, fat_100g: 0, sodium_100g: 0.004 } }, '4006381333931': { product_name: 'Mystery bar', nutriments: {} } };
+  const asked = []; let net = true;
+  const cx = await browser.newContext({ ...devices['Pixel 5'], isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+  await cx.route('https://world.openfoodfacts.org/**', (r) => { const c = r.request().url().match(/product\/(\d+)/)[1]; asked.push(r.request().url()); if (!net) return r.abort(); return r.fulfill({ json: codes[c] ? { status: 1, product: codes[c] } : { status: 0 } }); });
+  // a pretend camera: a picture of a pack, slightly tilted and noisy, like a hand-held phone
+  await cx.addInitScript(() => {
+    const L = ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011'], P = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'];
+    window.bars = (code) => { const R = (d) => [...L[d]].map((b) => (b === '1' ? '0' : '1')).join(''), G = (d) => [...R(d)].reverse().join(''); let s = '101'; for (let i = 1; i < 7; i++) s += P[code[0]][i - 1] === 'L' ? L[code[i]] : G(code[i]); s += '01010'; for (let i = 7; i < 13; i++) s += R(code[i]); return s + '101'; };
+    window.pack = (code, tilt = 0.05) => { const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const x = c.getContext('2d'); window.drawPack = () => { x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#b33'; x.fillRect(0, 0, 1280, 720); if (window.cam) { x.translate(640, 360); x.rotate(tilt); x.fillStyle = '#f4f4f0'; x.fillRect(-330, -170, 660, 340); x.fillStyle = '#151515'; [...window.bars(window.cam)].forEach((b, i) => { if (b === '1') x.fillRect(-285 + i * 6, -130, 6, 240); }); } x.fillStyle = `rgba(0,0,0,${Math.random() * 0.02})`; x.fillRect(0, 0, 3, 3); }; window.cam = code; window.drawPack(); setInterval(window.drawPack, 60); return c; };
+    const md = navigator.mediaDevices || {}; if (!navigator.mediaDevices) Object.defineProperty(navigator, 'mediaDevices', { value: md });
+    md.getUserMedia = async () => { if (window.camMode === 'deny') throw Object.assign(new Error('no'), { name: 'NotAllowedError' }); if (window.camMode === 'none') throw Object.assign(new Error('no'), { name: 'NotFoundError' }); const c = window.pack(window.cam || ''); const st = c.captureStream(15); window.lastStream = st; return st; };
+    delete window.BarcodeDetector;
+  });
+  const p = await cx.newPage(); watch(p, '[1.16]');
+  const db = (f, a) => p.evaluate(f, a), DB = () => db(() => JSON.parse(localStorage.getItem('pt-demo-db-v6')));
+  const login = async (id) => { if (await p.locator('[data-act=demo-switch]').count()) { await p.click('[data-act=demo-switch]'); await wait(p, 300); } await p.click(`[data-act=demo-login][data-id=${id}]`); await wait(p, 900); await clearAlerts(p); };
+  await p.goto(B); await db(() => { localStorage.clear(); sessionStorage.clear(); }); await p.reload(); await wait(p, 600); await login('ton');
+  // question of the day
+  const xp = async () => { await p.goto(B + '#rank'); await wait(p, 400); return Number((await txt(p)).match(/Total ([\d,]+) XP/)[1].replace(/,/g, '')); };
+  const x0 = await xp(); await p.goto(B + '#home'); await wait(p, 500);
+  ok(await p.locator('.qz .qz-b').count() === 2 && /\+10 XP/.test(await p.locator('.qz').innerText()), 'Status asks the question of the day with two answers');
+  await p.locator('.qz-b').first().click(); await wait(p, 400); await clearAlerts(p);
+  ok(await p.locator('.qz.done').count() === 1 && await p.locator('.qz-why').count() === 1 && await p.locator('.qz-b').count() === 0, 'answering shows right or wrong and why, and can\'t be repeated');
+  ok(await xp() === x0 + 10, 'it pays 10 XP'); await p.goto(B + '#home'); await wait(p, 400);
+  ok(await p.locator('.qz-min').count() === 1, 'afterwards it shrinks to one line'); await p.reload(); await wait(p, 900); await clearAlerts(p);
+  ok(await p.locator('.qz-min').count() === 1 && await xp() === x0 + 10, 'the answer is saved: no second 10 XP after a reload');
+  await p.goto(B + '#home'); await wait(p, 300); await p.click('.qz-min'); await wait(p, 250); ok(await p.locator('.qz.done').count() === 1, 'tapping it shows the answer again');
+  { const z = (await DB())['clients/ton/status/client'].qz; ok(z && z.n === 1 && z.d && z.q && 'lastActive' in (await DB())['clients/ton/status/client'], 'saved on status/client next to what was there'); }
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('pt-demo-db-v6')); Object.assign(d['clients/ton/status/client'].qz, { n: 99999, d: '2020-01-01' }); localStorage.setItem('pt-demo-db-v6', JSON.stringify(d)); }); await p.reload(); await wait(p, 900); await clearAlerts(p);
+  ok(await xp() < x0 + 10 * 400, 'a made-up number of answers can\'t buy levels'); await p.goto(B + '#home'); await wait(p, 300); ok(await p.locator('.qz-b').count() === 2, 'a new day brings a new question');
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('pt-demo-db-v6')); d['clients/ton/status/client'].qz = { n: 3, r: 2, d: '2020-01-01' }; localStorage.setItem('pt-demo-db-v6', JSON.stringify(d)); }); await p.reload(); await wait(p, 900); await clearAlerts(p);
+  // big list, measures
+  const add = async () => { await p.goto(B + '#food'); await wait(p, 400); await p.click('.fab'); await wait(p, 500); };
+  const val = (id) => p.inputValue('#fs-' + id);
+  await add(); await p.fill('#fs-name', 'cherry'); await wait(p, 250); await p.locator('#fs-sugg [data-i]').first().click(); await wait(p, 200);
+  ok(await val('name') === 'Cherries' && Number(await val('k')) > 50 && Number(await val('sg')) > 5, 'cherry is in the list, with sugar and the rest filled in');
+  await p.locator('#fs-units .chip', { hasText: 'Each' }).click(); const g0 = Number(await val('g')); await p.click('.ustep [data-n="+"]'); await wait(p, 100);
+  ok(Number(await val('g')) - g0 === 8 && /Each/.test(await p.locator('.ustep').innerText()), 'measured in cherries: + adds one'); await p.locator('#fs-units .chip', { hasText: 'Cup' }).click(); ok(Number(await val('g')) % 70 === 0, 'or in cups');
+  await p.fill('#fs-g', '50'); await wait(p, 100); ok(await p.locator('#fs-units .chip.on', { hasText: 'Grams' }).count() === 1 && Number(await val('k')) < 50, 'typing grams goes back to grams');
+  await p.fill('#fs-name', 'my own cake'); await wait(p, 150); ok(await val('k') === '' && await val('sg') === '' && await p.locator('#fs-units').isHidden(), 'typing another name clears the numbers of the last food');
+  await p.fill('#fs-k', '321'); await p.fill('#fs-name', 'my own pie'); ok(await val('k') === '321', 'numbers typed by hand stay');
+  await p.fill('#fs-k', ''); await p.fill('#fs-name', ''); await wait(p, 200); ok(await p.locator('.browse [data-cat]').count() === 11, 'an empty search offers 11 groups to browse');
+  for (let i = 0; i < 11; i++) { await p.locator('.browse [data-cat]').nth(i).click(); await wait(p, 60); const n = await p.locator('#fs-sugg [data-i]').count(); if (n < 40) ok(false, `group ${i} has only ${n}`); await p.click('.bh button'); await wait(p, 60); } ok(true, 'every group opens and goes back');
+  await p.fill('#fs-name', 'chiken brest'); await wait(p, 200); ok(/Did you mean/.test(await p.locator('#fs-sugg').innerText()) && /Chicken breast, cooked/.test(await p.locator('#fs-sugg [data-i]').first().innerText()), 'a typo still finds it');
+  // edit an old entry: measures appear, numbers stay
+  await p.fill('#fs-name', 'boiled egg'); await wait(p, 200); await p.locator('#fs-sugg [data-i]').first().click(); await p.click('#fs-save'); await wait(p, 600); await clearAlerts(p);
+  await p.locator('.fi', { hasText: 'Boiled egg' }).last().click(); await wait(p, 500); const ek = await val('k'); ok(/Egg/.test(await p.locator('#fs-units').innerText()), 'editing offers the same measures'); await p.click('.ustep [data-n="+"]'); ok(Number(await val('k')) > Number(ek), 'one more egg'); await p.click('#fs-save'); await wait(p, 400); await clearAlerts(p);
+  // barcode: camera, photo, typing, problems
+  const scan = async (code, mode = '') => { await p.evaluate(([c, m]) => { window.cam = c; window.camMode = m; }, [code, mode]); await p.click('#fs-scan'); };
+  await add(); await scan('8851959132012'); await p.waitForFunction(() => /Coke/.test(document.querySelector('#fs-name').value), null, { timeout: 8000 }).catch(() => {});
+  ok(/Coke/.test(await val('name')) && await val('g') === '325' && await val('k') === '137', `the camera reads the pack (${await val('name')}, ${await val('k')} kcal)`);
+  ok(await p.evaluate(() => window.lastStream.getTracks().every((x) => x.readyState === 'ended')) && await p.locator('#sc-v').count() === 0, 'the camera is switched off afterwards');
+  ok(/Check the numbers/.test(await p.locator('#fs-src').innerText()) && await p.locator('#fs-src a[href*="openfoodfacts.org"][rel*=noopener]').count() === 1, 'it names its source and asks to check the label');
+  ok(asked.every((u) => !/ton|gmail|token/i.test(u)), 'only the barcode number is sent'); await p.click('#fs-save'); await wait(p, 600); await clearAlerts(p);
+  ok(Object.values((await DB())['clients/ton/meta/foods'].items || (await DB())['clients/ton/meta/foods']).some((m) => m && m.bc === '8851959132012'), 'the pack is remembered with its barcode');
+  const n0 = asked.length; await add(); await scan('8851959132012'); await p.waitForFunction(() => /Coke/.test(document.querySelector('#fs-name').value), null, { timeout: 8000 }).catch(() => {}); ok(/before/.test(await p.locator('#fs-src').innerText()) && asked.length === n0, 'scanning it again works without asking the internet');
+  // not in the database: type once, then it is known
+  await scan('8850006321461', 'deny'); await wait(p, 500); ok(/blocked/.test(await p.locator('#sc-m').innerText()) && await p.locator('#sc-c').isVisible(), 'camera blocked: says what to do and offers typing');
+  await p.fill('#sc-c', '8850006321462'); await p.click('#sc-go'); await wait(p, 200); ok(await p.locator('#sc-c').count() === 1 && /doesn't look right/.test(await p.locator('#toasts').innerText()), 'a mistyped number is refused');
+  await p.fill('#sc-c', '885 0006 321461'); await p.click('#sc-go'); await wait(p, 600); ok(/isn't in the database yet/.test(await p.locator('#fs-src').innerText()) && await val('name') === '' && await val('k') === '', 'unknown pack: empty form, nothing left from the last food');
+  await p.fill('#fs-name', 'Uncle\'s <b>crackers</b>'); await p.fill('#fs-g', '30'); await p.fill('#fs-k', '150'); await p.click('#fs-save'); await wait(p, 600); await clearAlerts(p);
+  await add(); await scan('8850006321461'); await p.waitForFunction(() => /crackers/.test(document.querySelector('#fs-name').value), null, { timeout: 8000 }).catch(() => {}); ok(/crackers/.test(await val('name')) && await val('k') === '150', 'typed once, the barcode knows it next time');
+  await scan('4006381333931'); await wait(p, 1500); ok(await val('name') === 'Mystery bar' && await val('k') === '', 'a product without numbers gives its name only');
+  net = false; await scan('5449000000996'); await wait(p, 1500); ok(/No connection/.test(await p.locator('#fs-src').innerText()), 'offline: says so and lets you type'); net = true; for (let i = errs.length - 1; i >= 0; i--) if (/ERR_FAILED/.test(errs[i])) errs.splice(i, 1);
+  await scan('', 'none'); await wait(p, 400); const png = await p.evaluate(() => { window.cam = ''; const c = window.pack('8851959132012', 0.08); return c.toDataURL('image/jpeg', 0.8).split(',')[1]; });
+  await p.setInputFiles('#sc-p', { name: 'pack.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(png, 'base64') }); await wait(p, 1500); ok(/Coke/.test(await val('name')), 'a photo of the pack works too');
+  await scan('', 'none'); await wait(p, 400); await p.setInputFiles('#sc-p', new URL('./food.jpg', import.meta.url).pathname); await wait(p, 5000); ok(/No barcode found/.test(await p.locator('#sc-m').innerText()), 'a photo without a barcode says so'); await p.locator('.ov [data-x]').last().click(); await wait(p, 200);
+  ok(await p.locator('#fs-name').count() === 1, 'closing the scanner keeps the food form open'); await p.locator('.ov [data-x]').last().click(); await wait(p, 200);
+  await scan('', '').catch(() => {}); await p.goto(B + '#home'); await wait(p, 300);
+  // the coach's order
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('pt-demo-db-v6')); for (const n of ['Anong', 'Bank', 'Chai', 'Dao']) { d['clients/x' + n] = { ...d['clients/ton'], name: n, uid: 'x' + n, id: undefined }; d['plans/x' + n] = { ...d['plans/ton'] }; } localStorage.setItem('pt-demo-db-v6', JSON.stringify(d)); }); await p.goto(B); await p.reload(); await wait(p, 900); await clearAlerts(p); await login('coach');
+  const names = async () => (await p.locator('#app .cl .t > b').allInnerTexts()).map((x) => x.trim()), arr = async () => (await p.locator('#arr .ar b').allInnerTexts()).join(' ');
+  const auto = await names(); ok(auto.length === 6 && /who needs you/.test(await txt(p)), `before arranging: automatic order (${auto.join(', ')})`);
+  await p.click('[data-act=arrange]'); await wait(p, 400);
+  const cd = await cx.newCDPSession(p); const drag = async (i, to) => { const h = await p.locator('.ar-h').nth(i).boundingBox(), e = await p.locator('#arr .ar').nth(to).boundingBox(); const x = h.x + 20, y = h.y + 28, y2 = e.y + e.height / 2 + (to > i ? 8 : -8); const ev = (type, yy) => cd.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: yy }] }); await ev('touchStart', y); for (let k = 1; k <= 10; k++) { await ev('touchMove', y + ((y2 - y) * k) / 10); await wait(p, 16); } await wait(p, 120); await ev('touchEnd'); await wait(p, 250); };
+  await drag(3, 1); const want1 = [...auto]; want1.splice(1, 0, want1.splice(3, 1)[0]); ok(await arr() === want1.join(' '), `dragging with a finger moves the client (${await arr()})`);
+  await p.locator('#arr .ar', { hasText: auto[5] }).locator('.ar-p').click(); await wait(p, 250); ok((await arr()).startsWith(auto[5]) && await p.locator('#arr .ar.pin').count() === 1, 'the pin puts a client on top');
+  await p.locator('.ar-h').nth(1).focus(); await p.keyboard.press('ArrowUp'); await wait(p, 200); ok(await p.locator('#arr .ar.pin').count() === 2 && /Pinned/.test(await p.locator('#ar-s').textContent()), 'arrow keys work too; over the line = pinned');
+  await p.locator('.ov [data-x]').first().click(); await wait(p, 250); ok(/isn't saved yet/.test(await txt(p)), 'closing without saving asks first'); await p.locator('.ov.center button', { hasText: 'Keep arranging' }).click(); await wait(p, 200);
+  const final = await arr(); await p.click('#ar-save'); await wait(p, 500); ok((await names()).join(' ') === final && await p.locator('.cl .pinm').count() === 2, `saved: ${final}`);
+  { const st = (await DB())['coachPrivate/settings']; ok(st.order.length === 6 && st.pins.length === 2 && st.inviteCode, 'kept in the coach\'s private settings, next to the invite code'); }
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('pt-demo-db-v6')); const last = d['coachPrivate/settings'].order[5]; const k = `clients/${last}/status/chat`; d[k] = { ...(d[k] || {}), lastFrom: 'client', lastAt: Date.now(), lastText: 'hi', uid: last, id: 'chat' }; localStorage.setItem('pt-demo-db-v6', JSON.stringify(d)); }); await p.reload(); await wait(p, 900);
+  ok((await names()).join(' ') === final && await p.locator('.cl.need', { hasText: 'New message' }).count() >= 1, 'a new message marks the client but never moves them');
+  await p.click('.needb'); await wait(p, 300); const nd = await names(); ok(nd.length < 6 && nd.length > 0 && /Only clients who need you/.test(await txt(p)), `"Need attention" shows only those (${nd.join(', ')})`); await p.click('.ordrow .link'); await wait(p, 200); ok((await names()).length === 6, 'and "Show everyone" brings the rest back');
+  await p.goto(B + '#inbox'); await wait(p, 300); await p.click('[data-act=broadcast]'); await wait(p, 300); ok((await p.locator('#bc-who .chip').allInnerTexts()).join(' ') === final, 'message-all lists clients in the same order'); await p.locator('.ov [data-x]').first().click();
+  await p.goto(B + '#guide'); await wait(p, 400); await p.locator('.qz-b').first().click(); await wait(p, 300); ok(await p.locator('.qz.done').count() === 1 && !/XP/.test(await p.locator('.qz').innerText()), 'the coach can try the question too (no XP)');
+  await login('ton'); ok(!JSON.stringify(await p.evaluate(() => document.body.innerText)).includes('Pin & arrange'), 'clients see nothing of the order');
+  await login('coach'); await p.click('[data-act=arrange]'); await wait(p, 300); await p.click('#ar-auto'); await wait(p, 250); await p.locator('.ov.center button', { hasText: 'automatic' }).click(); await wait(p, 400); ok(/who needs you/.test(await txt(p)) && await p.locator('.cl .pinm').count() === 0, 'back to automatic order in one tap');
+  await cx.close();
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

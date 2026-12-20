@@ -1,0 +1,137 @@
+#Meat, fish, eggs
+Chicken breast, grilled, with skin|อกไก่ติดหนังย่าง|Chicken, broilers or fryers, breast, meat and skin, cooked, roasted|150|pc:150|
+Chicken breast, boiled|อกไก่ต้ม|Chicken, broilers or fryers, breast, meat only, cooked, stewed|150|pc:150|
+Chicken breast, ready-to-eat (7-Eleven type)|อกไก่พร้อมทาน (อกไก่นุ่ม)|=125,22,3,2.5,0.2,2,480,280,0.7,65|110|pack:110|CP sous vide chicken
+Chicken thigh, with skin, cooked|สะโพกไก่ติดหนัง (สุก)|Chicken, broilers or fryers, thigh, meat and skin, cooked, roasted|140|pc:140|
+Chicken thigh, skinless, raw|สะโพกไก่ไม่มีหนัง (ดิบ)|Chicken, broilers or fryers, dark meat, thigh, meat only, raw|150|pc:120|
+Chicken drumstick, with skin, cooked|น่องไก่ติดหนัง (สุก)|Chicken, broilers or fryers, drumstick, meat and skin, cooked, roasted|75|pc:75|
+Chicken drumstick, skinless, cooked|น่องไก่ลอกหนัง (สุก)|Chicken, broilers or fryers, drumstick, meat only, cooked, roasted|65|pc:65|
+Chicken wings, cooked|ปีกไก่ (สุก)|Chicken, broilers or fryers, wing, meat and skin, cooked, roasted|100|pc:34|
+Chicken wings, fried|ปีกไก่ทอด|Chicken, broilers or fryers, wing, meat and skin, cooked, fried, flour|100|pc:32|
+Whole chicken, roasted, with skin|ไก่อบทั้งตัว (รวมหนัง)|Chicken, broilers or fryers, meat and skin, cooked, roasted|150|pc:150|rotisserie
+Minced chicken, cooked|ไก่บด (สุก)|Chicken, ground, crumbles, cooked, pan-browned|120|cup:140|ground chicken
+Chicken liver, cooked|ตับไก่ (สุก)|Chicken, liver, all classes, cooked, simmered|80|pc:40|
+Chicken gizzard, cooked|กึ๋นไก่ (สุก)|Chicken, gizzard, all classes, cooked, simmered|80|pc:20|
+Chicken heart, cooked|หัวใจไก่ (สุก)|Chicken, heart, all classes, cooked, simmered|60|pc:5|
+Chicken skin, fried|หนังไก่ทอด|=560,20,15,47,0.3,0.2,650,120,13,100|40|hand:40|
+Chicken feet, stewed|ตีนไก่ตุ๋น|Chicken, feet, boiled|80|pc:30|
+Chicken patty, breaded|ไก่ชุบเกล็ดขนมปังทอด|Chicken patty, frozen, cooked|100|pc:60|
+Duck, roasted, with skin|เป็ดย่าง (รวมหนัง)|Duck, domesticated, meat and skin, cooked, roasted|120|pc:20|
+Duck meat, no skin|เนื้อเป็ดไม่มีหนัง (สุก)|Duck, domesticated, meat only, cooked, roasted|120|pc:20|
+Turkey breast, cooked|อกไก่งวง (สุก)|Turkey, whole, breast, meat only, cooked, roasted|120|sl:30|
+Pork tenderloin, cooked|หมูสันใน (สุก)|Pork, fresh, loin, tenderloin, separable lean only, cooked, roasted|120|pc:60|
+Pork tenderloin, raw|หมูสันใน (ดิบ)|Pork, fresh, loin, tenderloin, separable lean only, raw|150|pc:100|
+Pork loin, raw|หมูสันนอก (ดิบ)|Pork, fresh, loin, whole, separable lean and fat, raw|150|pc:100|
+Pork shoulder, cooked|หมูสันคอ / สะโพกหมู (สุก)|Pork, fresh, shoulder, whole, separable lean and fat, cooked, roasted|120|pc:60|
+Pork chop, grilled|พอร์กชอป / สเต๊กหมู|Pork, fresh, loin, center loin (chops), bone-in, separable lean and fat, cooked, broiled|150|pc:150|
+Pork ribs, grilled|ซี่โครงหมูย่าง|Pork, fresh, spareribs, separable lean and fat, cooked, braised|150|pc:40|
+Pork ribs in soup (meat only)|ซี่โครงหมูต้ม|=270,22,0,20,0,0,90,200,7.3,90|100|pc:35|
+Minced pork, lean, cooked|หมูบดไม่ติดมัน (สุก)|Pork, ground, 96% lean / 4% fat, cooked, crumbles|120|cup:140|
+Minced pork, raw|หมูบด (ดิบ)|Pork, fresh, ground, raw|120|cup:200|
+Crispy pork belly (moo krob)|หมูกรอบ|=570,17,1,56,0,0.5,650,200,20,85|80|pc:15|siu yuk
+Red roast pork (moo daeng)|หมูแดง|=240,22,14,10.5,0.2,12,700,300,3.6,70|80|sl:15|char siu
+Pork liver, cooked|ตับหมู (สุก)|Pork, fresh, variety meats and by-products, liver, cooked, braised|80|pc:20|
+Pork blood curd|เลือดหมู (ก้อน)|=40,8,0.5,0.4,0,0,200,60,0.1,40|60|pc:20|
+Pork intestine, cooked|ไส้หมู (สุก)|Pork, fresh, variety meats and by-products, chitterlings, cooked, simmered|60|pc:10|
+Pork floss (moo yong)|หมูหยอง|=440,34,36,18,0.5,28,1500,400,6,110|20|tbsp:7|
+Pork jerky, sweet (moo waan / moo phaen)|หมูแผ่น / หมูหวาน|=400,30,40,13,0.4,35,1500,450,4.5,90|30|sl:10|bak kwa
+Sun-dried pork, fried (moo dad diao)|หมูแดดเดียวทอด|=370,30,10,23,0.2,8,1150,400,7,95|80|pc:15|
+Pork crackling (khaep moo)|แคบหมู|Snacks, pork skins, plain|20|pc:5|pork rinds
+Vietnamese pork sausage (moo yor)|หมูยอ|=240,14,6,18,0.2,2,800,160,6.5,60|60|sl:15|cha lua
+Meatballs, pork|ลูกชิ้นหมู|=170,12,9,9.5,0.3,2,850,150,3.4,40|80|pc:12|
+Meatballs, beef|ลูกชิ้นเนื้อ|=155,14,8,7.5,0.3,1.5,850,160,3,40|80|pc:12|
+Fish balls|ลูกชิ้นปลา|=100,11,9,2.2,0.2,1.5,800,130,0.6,30|80|pc:12|
+Fish tofu|เต้าหู้ปลา|=180,10,13,10,0.4,3,750,120,2,35|60|pc:20|
+Sausage, pork (Frankfurter)|ไส้กรอกหมู (แฟรงก์เฟิร์ต)|Frankfurter, pork|50|pc:45|
+Sausage, cocktail|ไส้กรอกค็อกเทล|=290,11,5,25,0.2,2,900,150,9,55|60|pc:12|
+Sausage, beef hot dog|ไส้กรอกเนื้อ|Frankfurter, beef, unheated|50|pc:45|
+Sausage, chicken breast, low fat|ไส้กรอกอกไก่ ไขมันต่ำ|=115,15,6,3.2,0.4,2,750,250,0.9,45|60|pc:45|
+Sausage, northern Thai (sai ua)|ไส้อั่ว|=330,16,6,27,1.2,1.5,900,280,9.5,75|80|sl:15|
+Sausage, Isan sour (sai krok Isan)|ไส้กรอกอีสาน|=330,12,15,24.5,0.6,1,850,170,9,60|90|pc:18|
+Fermented pork (naem)|แหนม|=190,18,4,11,0.3,1,1100,250,4,65|50|pc:25|
+Chinese sausage (kun chiang)|กุนเชียง|=520,18,22,40,0.1,19,1300,280,14.5,85|35|pc:35|lap cheong
+Chorizo|โชริโซ|Sausage, pork, chorizo, link or ground, raw|50|sl:10|
+Salami|ซาลามี|Salami, cooked, beef and pork|30|sl:10|
+Pepperoni|เปปเปอโรนี|Pepperoni, beef and pork, sliced|25|sl:2|
+Bologna|โบโลน่า|Bologna, meat and poultry|30|sl:20|
+Prosciutto / Parma ham|พาร์มาแฮม|=255,26,0.3,17,0,0,2200,400,6,75|30|sl:10|
+Luncheon meat (Spam)|แฮมกระป๋อง (สแปม)|Luncheon meat, pork, canned|56|sl:28|
+Beef, lean cooked (round / topside)|เนื้อวัวไม่ติดมัน (สุก)|Beef, round, top round, separable lean only, trimmed to 1/8" fat, select, cooked, broiled|150|pc:150|
+Beef ribeye steak, cooked|สเต๊กริบอาย|Beef, rib eye, small end (ribs 10-12), separable lean and fat, trimmed to 0" fat, all grades, cooked, broiled|200|pc:200|
+Beef tenderloin steak, cooked|สเต๊กเนื้อสันใน|Beef, tenderloin, steak, separable lean and fat, trimmed to 1/8" fat, all grades, cooked, broiled|150|pc:150|fillet
+Beef T-bone steak, cooked|สเต๊กทีโบน|Beef, short loin, t-bone steak, separable lean and fat, trimmed to 1/8" fat, all grades, cooked, grilled|200|pc:200|
+Wagyu beef, cooked|เนื้อวากิว (สุก)|=430,20,0,39,0,0,60,270,16,95|120|sl:20|
+Beef brisket, braised|เนื้อตุ๋น / เสือร้องไห้|Beef, brisket, whole, separable lean and fat, trimmed to 1/8" fat, all grades, cooked, braised|100|pc:25|
+Beef short ribs, braised|ซี่โครงวัวตุ๋น|Beef, chuck, short ribs, boneless, separable lean and fat, trimmed to 0" fat, choice, cooked, braised|120|pc:60|
+Beef shank, cooked|เนื้อน่องลาย (สุก)|Beef, shank crosscuts, separable lean only, trimmed to 1/4" fat, choice, cooked, simmered|100|pc:25|
+Beef mince 80/20, cooked|เนื้อบด 80/20 (สุก)|Beef, ground, 80% lean meat / 20% fat, patty, cooked, broiled|120|pc:85|ground beef
+Beef liver, cooked|ตับวัว (สุก)|Beef, variety meats and by-products, liver, cooked, braised|80|sl:68|
+Beef tripe, cooked|ผ้าขี้ริ้ว (สุก)|Beef, variety meats and by-products, tripe, cooked, simmered|80|cup:100|
+Beef tendon, cooked|เอ็นวัว (สุก)|=150,36,0,0.5,0,0,200,40,0.2,60|60|pc:15|
+Beef jerky|เนื้อแห้ง (บีฟเจอร์กี้)|Snacks, beef jerky, chopped and formed|28|pc:20|
+Sun-dried beef, fried (nuea dad diao)|เนื้อแดดเดียวทอด|=330,36,8,17,0.2,6,1150,450,5.5,100|80|pc:15|
+Corned beef, canned|คอร์นบีฟกระป๋อง|Beef, cured, corned beef, canned|70|sl:35|
+Lamb, cooked|เนื้อแกะ (สุก)|Lamb, leg, whole (shank and sirloin), separable lean and fat, trimmed to 1/4" fat, choice, cooked, roasted|150|pc:75|
+Lamb chop, grilled|ซี่โครงแกะย่าง|Lamb, domestic, rib, separable lean and fat, trimmed to 1/4" fat, choice, cooked, broiled|120|pc:60|
+Goat, cooked|เนื้อแพะ (สุก)|Game meat, goat, cooked, roasted|120|pc:60|
+Frog legs, fried|กบทอด|=230,19,9,13,0.3,0.2,400,230,3,60|100|pc:30|
+Crickets, fried|จิ้งหรีดทอด|=470,45,12,27,6,0.5,650,600,7,180|30|hand:15|insects
+Silkworm pupae, fried|ดักแด้ทอด|=320,17,6,25.5,2,0.5,450,400,6.5,110|30|hand:15|insects
+Bamboo worms, fried|หนอนไม้ไผ่ทอด (รถด่วน)|=600,20,8,54,2,0.5,450,200,19,90|30|hand:15|rot duan insects
+Egg yolk|ไข่แดง|Egg, yolk, raw, fresh|17|egg:17|
+Scrambled eggs|ไข่คน|Egg, whole, cooked, scrambled|120|egg:60|
+Poached egg|ไข่ดาวน้ำ|Egg, whole, cooked, poached|50|egg:50|
+Omelette, plain (Western)|ออมเล็ต|Egg, whole, cooked, omelet|120|egg:60|
+Soft-boiled / onsen egg|ไข่ออนเซ็น / ไข่ต้มยางมะตูม|=150,12.4,0.9,10.5,0,0.4,140,135,3.3,390|50|egg:50|
+Steamed egg (kai toon)|ไข่ตุ๋น|=85,6.5,1.5,5.8,0,0.8,380,90,1.8,210|200|bowl:200|
+Quail eggs|ไข่นกกระทา|Egg, quail, whole, fresh, raw|50|egg:9|
+Duck egg|ไข่เป็ด|Egg, duck, whole, fresh, raw|70|egg:70|
+Salted egg|ไข่เค็ม|=200,13,2.5,15.5,0,0.8,1600,180,4.2,700|60|egg:60|
+Century egg|ไข่เยี่ยวม้า|=180,13,4,12.5,0,0.3,750,170,3.5,600|60|egg:60|
+Stuffed egg / son-in-law egg|ไข่ลูกเขย|=250,11,13,17.5,0.3,11,550,150,4.5,340|110|egg:70|
+Cod, cooked|ปลาค็อด (สุก)|Fish, cod, Atlantic, cooked, dry heat|150|pc:150|
+Sea bass, cooked|ปลากะพง (สุก)|Fish, sea bass, mixed species, cooked, dry heat|150|pc:100|barramundi
+Sea bass, deep-fried with fish sauce|ปลากะพงทอดน้ำปลา|=240,19,5,16,0.1,2,750,330,3,70|200|pc:200|
+Mackerel (pla thu), steamed|ปลาทูนึ่ง|=160,22,0,7.5,0,0,550,330,2.3,70|70|fi:70|
+Mackerel (pla thu), fried|ปลาทูทอด|=260,24,0.5,18,0,0,600,350,4.2,80|65|fi:65|
+Mackerel, saba, grilled|ปลาซาบะย่าง|Fish, mackerel, Atlantic, cooked, dry heat|120|pc:120|
+Sardines, canned in tomato sauce|ปลากระป๋องในซอสมะเขือเทศ|Fish, sardine, Pacific, canned in tomato sauce, drained solids with bone|155|can:155|pla krapong
+Sardines, canned in oil|ปลาซาร์ดีนในน้ำมัน|Fish, sardine, Atlantic, canned in oil, drained solids with bone|90|can:90|
+Tuna, fresh, cooked|ปลาทูน่าสด (สุก)|Fish, tuna, yellowfin, fresh, cooked, dry heat|150|pc:150|
+Tuna, raw (sashimi)|ปลาทูน่าดิบ (ซาชิมิ)|Fish, tuna, fresh, yellowfin, raw|80|sl:12|
+Salmon, raw (sashimi)|แซลมอนดิบ (ซาชิมิ)|Fish, salmon, Atlantic, farmed, raw|80|sl:13|
+Salmon, smoked|แซลมอนรมควัน|Fish, salmon, chinook, smoked|50|sl:20|
+Trout, cooked|ปลาเทราต์ (สุก)|Fish, trout, rainbow, farmed, cooked, dry heat|150|pc:120|
+Snapper, cooked|ปลากะพงแดง (สุก)|Fish, snapper, mixed species, cooked, dry heat|150|pc:150|
+Dory (pangasius), cooked|ปลาดอรี่ (สุก)|=120,19,0,4.5,0,0,250,300,1.4,60|150|pc:120|basa
+Catfish, grilled (pla duk yang)|ปลาดุกย่าง|=190,20,1,11.5,0,0.5,350,330,3,80|150|fi:150|
+Catfish, crispy with mango salad (yam pla duk foo)|ยำปลาดุกฟู|=330,9,18,25,1.2,8,600,220,5,30|200|plate:200|
+Snakehead fish, cooked|ปลาช่อน (สุก)|=130,24,0,3.5,0,0,120,330,1,70|150|pc:100|
+Salted fish, fried|ปลาเค็มทอด|=290,32,1,18,0,0,3200,350,3.5,100|30|pc:30|
+Dried fish snack (pla grob)|ปลากรอบ|=440,30,30,22,0.5,12,1500,400,4.5,90|20|hand:20|
+Fish fingers|ฟิชฟิงเกอร์ / ปลาชุบแป้งทอด|Fish, fish sticks, frozen, prepared|100|pc:28|
+Eel, grilled (unagi)|ปลาไหลย่าง (อุนางิ)|=290,20,11,18.5,0.1,9,600,280,4,160|100|pc:100|
+Anchovies, dried (pla khem tua lek)|ปลากะตักแห้ง|=290,58,0.5,6.5,0,0,4000,600,1.7,350|10|tbsp:5|
+Prawns, grilled (river prawn)|กุ้งเผา|=110,22,0.6,2,0,0,350,220,0.5,200|150|pc:50|
+Shrimp, battered and fried|กุ้งชุบแป้งทอด|Crustaceans, shrimp, mixed species, cooked, breaded and fried|100|pc:15|
+Dried shrimp|กุ้งแห้ง|=290,60,1.5,3.5,0,0,3500,600,0.8,600|10|tbsp:6|
+Crab meat, cooked|เนื้อปู (สุก)|Crustaceans, crab, blue, cooked, moist heat|85|cup:118|
+Crab stick (surimi)|ปูอัด|=110,8,15,1.8,0.3,6,750,90,0.4,15|50|stick:15|kani kama
+Lobster, cooked|กุ้งล็อบสเตอร์ (สุก)|Crustaceans, lobster, northern, cooked, moist heat|120|cup:145|
+Squid, grilled|ปลาหมึกย่าง|=130,22,4,2.2,0,0.5,500,280,0.6,300|100|stick:50|
+Squid, fried rings|ปลาหมึกชุบแป้งทอด|Mollusks, squid, mixed species, cooked, fried|100|pc:8|calamari
+Dried squid, crushed|ปลาหมึกแห้งบด|=330,55,17,4,0,14,2000,700,1,450|20|pc:10|
+Octopus, cooked|ปลาหมึกยักษ์ (สุก)|Mollusks, octopus, common, cooked, moist heat|85|pc:20|
+Mussels, cooked|หอยแมลงภู่ (สุก)|Mollusks, mussel, blue, cooked, moist heat|85|pc:8|
+Clams, cooked|หอยลาย / หอยตลับ (สุก)|Mollusks, clam, mixed species, cooked, moist heat|85|pc:5|
+Blood cockles, boiled|หอยแครงลวก|=85,14,4,1.2,0,0,400,200,0.3,60|100|pc:6|
+Oysters, raw|หอยนางรมสด|Mollusks, oyster, Pacific, raw|80|pc:30|
+Scallops, cooked|หอยเชลล์ (สุก)|Mollusks, scallop, (bay and sea), cooked, steamed|85|pc:15|
+Salmon roe (ikura)|ไข่ปลาแซลมอน (อิกุระ)|=255,29,3,14.5,0,1,1300,180,3.2,480|15|tbsp:15|
+Ebiko / tobiko|ไข่กุ้ง (เอบิโกะ)|=140,17,8,4.5,0.5,5,1500,180,1,350|15|tbsp:15|
+Tofu, fried|เต้าหู้ทอด|Tofu, fried|60|pc:13|
+Tofu, egg (yellow tube)|เต้าหู้ไข่ไก่|=70,6.5,2,4,0,0.6,280,130,1.2,130|120|pack:120|
+Tofu skin (yuba), dried|ฟองเต้าหู้แห้ง|=460,44,16,24,3,3,30,700,4,0|20|sl:10|
+TVP / soy protein, dry|โปรตีนเกษตร (แห้ง)|=345,49,34,2,13,9,20,2000,0.4,0|25|cup:50|textured soy
+Plant-based burger patty|เนื้อเบอร์เกอร์จากพืช|=230,16,8,16,2.5,1,400,300,6,0|113|pc:113|
+Seitan|หมี่กึง (โปรตีนกลูเตน)|=160,24,11,2,1,1,400,120,0.4,0|80|pc:20|gluten

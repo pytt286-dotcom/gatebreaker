@@ -12,6 +12,7 @@ import * as D from './data.js';
 import { ACTIONS, INPUTS, gauge, foodView, progressView, chatView, notesView, topbar, nav, unreadFor, macroRow, kcalSection, pushPrefs, notifState, langCard, langSwitch, mLabel, mUnit } from './views.js';
 import { coachTheme } from './theme.js';
 import { t, tn, N_, lang } from './i18n.js';
+import { inOrder, hasOrder, isPinned } from './order.js';
 
 export function coachNav(active) {
   const c = S.coach;
@@ -24,6 +25,10 @@ const appLink = () => location.origin + location.pathname;
 // ---------------------------------------------------------------------------
 // Roster
 // ---------------------------------------------------------------------------
+/** How much a client needs the coach right now (0 = nothing waiting). */
+const needScore = (r) => (r.unread ? 100 : 0) + (pendingEst(r.d) ? 60 : 0) + (!r.plan ? 50 : 0) + (r.d ? r.d.due.filter((x) => x.status === 'overdue').length * 10 : 0) + (r.d && r.d.bud.level === 'over' ? 5 : 0);
+const byNeed = (a, b) => needScore(b) - needScore(a) || (a.cl.name || '').localeCompare(b.cl.name || '');
+const sorted = (rows) => inOrder(rows, S.coach.settings, (r) => r.cl.id, byNeed);
 export function rosterView() {
   const c = S.coach;
   if (c.error) return `<div class="win danger"><p style="margin:0">${esc(c.error)}</p></div>`;
@@ -32,23 +37,93 @@ export function rosterView() {
   const rows = c.clients.map(D.rosterRow);
   const active = rows.filter((r) => !(r.plan && r.plan.archived));
   const archived = rows.filter((r) => r.plan && r.plan.archived);
-  const list = (S.ui.showArchived ? archived : active).filter((r) => !q || (r.cl.name || '').toLowerCase().includes(q));
-  const score = (r) => (r.unread ? 100 : 0) + (pendingEst(r.d) ? 60 : 0) + (!r.plan ? 50 : 0) + (r.d ? r.d.due.filter((x) => x.status === 'overdue').length * 10 : 0) + (r.d && r.d.bud.level === 'over' ? 5 : 0);
-  list.sort((a, b) => score(b) - score(a) || (a.cl.name || '').localeCompare(b.cl.name || ''));
   const loggedToday = active.filter((r) => r.d && r.d.today.n > 0).length;
-  const attention = active.filter((r) => score(r) > 0).length;
+  const attention = active.filter((r) => needScore(r) > 0).length;
+  const only = !!S.ui.needOnly && !S.ui.showArchived && attention > 0, own = hasOrder(c.settings);
+  const list = sorted((S.ui.showArchived ? archived : active).filter((r) => (!q || (r.cl.name || '').toLowerCase().includes(q)) && (!only || needScore(r) > 0)));
   if (!c.clients.length) return inviteCard(true);
   return `
-  <div class="grid3">
+  <div class="grid3 r3">
     <div class="win" style="padding:12px;text-align:center"><b class="num" style="font-size:24px">${active.length}</b><div class="dim small">${esc(t('Clients'))}</div></div>
     <div class="win" style="padding:12px;text-align:center"><b class="num" style="font-size:24px">${loggedToday}</b><div class="dim small">${esc(t('Logged today'))}</div></div>
-    <div class="win ${attention ? 'warn' : ''}" style="padding:12px;text-align:center"><b class="num" style="font-size:24px">${attention}</b><div class="dim small">${esc(t('Need attention'))}</div></div>
+    <button type="button" class="win needb ${attention ? 'warn' : ''} ${only ? 'on' : ''}" data-act="need-only" aria-pressed="${only}" ${attention ? '' : 'disabled'}><b class="num" style="font-size:24px">${attention}</b><span class="dim small">${esc(t('Need attention'))}</span></button>
   </div>
   <input class="in" id="rosterQ" data-keep placeholder="${esc(t('Search clients'))}" aria-label="${esc(t('Search clients'))}" value="${esc(S.ui.q || '')}">
+  ${S.ui.showArchived ? '' : `<div class="ordrow"><span class="dim small">${esc(only ? t('Only clients who need you') : own ? t('Your own order') : t('Sorted by who needs you first'))}</span>${only ? `<button class="link" data-act="need-only">${esc(t('Show everyone'))}</button>` : active.length > 1 ? `<button class="btn sm ordb" data-act="arrange">${I.grip} ${esc(t('Pin & arrange'))}</button>` : ''}</div>`}
   <div class="stack">${list.map(rosterItem).join('') || `<div class="empty">${esc(t('No clients match.'))}</div>`}</div>
   ${archived.length ? `<button class="link" data-act="toggle-archived" style="justify-self:center">${esc(S.ui.showArchived ? t('Show active clients') : t('Show archived ({n})', { n: archived.length }))}</button>` : ''}
   ${inviteCard(false)}`;
 }
+ACTIONS['need-only'] = () => { S.ui.needOnly = !S.ui.needOnly; rerender(); };
+/**
+ * Pin & arrange (1.16): one flat list with a line in it. Above the line = pinned. Drag by the handle (finger,
+ * mouse or arrow keys) or tap the pin. Lives in a sheet, so live updates behind it never move a row under a finger.
+ */
+ACTIONS.arrange = () => {
+  const st = S.coach.settings || {};
+  const rows = sorted(S.coach.clients.map(D.rosterRow).filter((r) => !(r.plan && r.plan.archived)));
+  const item = (r) => { const id = r.cl.id, n = r.cl.name || t('Client');
+    return `<li class="ar" data-id="${esc(id)}"><button type="button" class="ar-h" aria-label="${esc(t('Move {name}', { name: n }))}">${I.grip}</button>${avatar(id, n, r.cl.av, 36)}<b>${esc(n)}</b><button type="button" class="ar-p" aria-label="${esc(t('Pin {name} to the top', { name: n }))}">${I.pin}</button></li>`; };
+  const pins = rows.filter((r) => isPinned(st, r.cl.id)), rest = rows.filter((r) => !isPinned(st, r.cl.id));
+  let dirty = false;
+  const s = sheet({
+    title: t('Pin & arrange'),
+    guard: async () => !dirty || confirmBox(t('Your new order isn\'t saved yet.'), { ok: t('Discard'), no: t('Keep arranging'), danger: true }),
+    html: `<p class="dim" style="margin:0 0 12px">${esc(t('Drag a client by the lines, or tap the pin to keep them on top. Only you see this order.'))}</p>
+      <ul class="arr" id="arr"><li class="ar-t">${I.pin}<span>${esc(t('Pinned'))}</span></li>${pins.map(item).join('')}<li class="ar-e">${esc(t('Tap a pin, or drag a client here'))}</li><li class="ar-t ar-l"><span>${esc(t('Everyone else'))}</span></li>${rest.map(item).join('')}</ul>
+      <p class="sr" id="ar-s" role="status"></p>
+      <div class="sfoot"><button class="btn primary block" id="ar-save">${esc(t('Save my order'))}</button>${hasOrder(st) ? `<button class="btn ghost block" id="ar-auto">${esc(t('Back to automatic order'))}</button>` : ''}</div>`,
+    onMount(el, api) {
+      const ul = $('#arr', el), line = $('.ar-l', ul), first = ul.firstElementChild, scr = el;
+      const items = () => $$('.ar', ul);
+      const pinned = (li) => !!(li.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING);
+      const hold = $('.ar-e', ul);
+      const sync = () => { if (hold.nextElementSibling !== line) line.before(hold); let n = 0; for (const li of items()) { const p = pinned(li); if (p) n++; li.classList.toggle('pin', p); const b = $('.ar-p', li); b.setAttribute('aria-pressed', String(p)); } hold.classList.toggle('hide', n > 0); };
+      const say = (li) => { const g = items().filter((x) => pinned(x) === pinned(li)); $('#ar-s', el).textContent = t('{name}: {a} of {b}', { name: $('b', li).textContent, a: g.indexOf(li) + 1, b: g.length }) + (pinned(li) ? ` · ${t('Pinned')}` : ''); };
+      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      /** Change the list, then let every row that moved glide to its new place. */
+      const glide = (change, skip) => { const was = new Map([...ul.children].map((x) => [x, x.offsetTop])); change(); sync(); if (!calm) for (const [x, y] of was) { const d = y - x.offsetTop; if (d && x !== skip && x.animate) x.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 150, easing: 'ease-out' }); } };
+      const step = (li, dir) => { // one place up or down; crossing the line pins or unpins
+        let to = dir < 0 ? li.previousElementSibling : li.nextElementSibling;
+        while (to && to.classList.contains('ar-e')) to = dir < 0 ? to.previousElementSibling : to.nextElementSibling;
+        if (!to || to === first) return false;
+        glide(() => (dir < 0 ? to.before(li) : to.after(li)), null); dirty = true; say(li); return true;
+      };
+      let drag = null;
+      const follow = () => {
+        if (!drag) return;
+        const { li, dy } = drag, box = scr.getBoundingClientRect();
+        const foot = $('.sfoot', el).getBoundingClientRect().top, top = box.top + 70;
+        if (drag.y < top + 40) scr.scrollTop -= Math.min(14, (top + 40 - drag.y) / 3); else if (drag.y > foot - 40) scr.scrollTop += Math.min(14, (drag.y - foot + 40) / 3);
+        const want = drag.y - dy - ul.getBoundingClientRect().top, mid = want + li.offsetHeight / 2;
+        for (let k = 0; k < 60; k++) {
+          // the neighbour moves, never the row itself: a row taken out of the page would lose the finger
+          let p = li.previousElementSibling, n = li.nextElementSibling;
+          if (p && p.classList.contains('hide')) p = p.previousElementSibling; if (n && n.classList.contains('hide')) n = n.nextElementSibling;
+          if (p && p !== first && mid < p.offsetTop + p.offsetHeight / 2) { glide(() => li.after(p), li); dirty = true; } else if (n && mid > n.offsetTop + n.offsetHeight / 2) { glide(() => li.before(n), li); dirty = true; } else break;
+        }
+        li.style.transform = `translateY(${Math.round(want - li.offsetTop)}px)`;
+        drag.raf = requestAnimationFrame(follow);
+      };
+      const drop = () => { if (!drag) return; const { li, raf } = drag; cancelAnimationFrame(raf); drag = null; li.classList.remove('drag'); li.style.transform = ''; sync(); say(li); };
+      ul.addEventListener('pointerdown', (e) => {
+        const h = e.target.closest('.ar-h'); if (!h || drag || (e.button && e.button > 0)) return;
+        const li = h.closest('.ar'); e.preventDefault(); h.focus({ preventScroll: true });
+        try { h.setPointerCapture(e.pointerId); } catch (err) { /* fine without */ }
+        drag = { li, id: e.pointerId, y: e.clientY, dy: e.clientY - li.getBoundingClientRect().top, raf: 0 }; li.classList.add('drag'); follow();
+      });
+      ul.addEventListener('pointermove', (e) => { if (drag && e.pointerId === drag.id) drag.y = e.clientY; });
+      for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) ul.addEventListener(ev, (e) => { if (drag && e.pointerId === drag.id) drop(); });
+      ul.addEventListener('keydown', (e) => { const h = e.target.closest('.ar-h'); if (!h || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return; e.preventDefault(); if (step(h.closest('.ar'), e.key === 'ArrowUp' ? -1 : 1)) { h.focus(); h.scrollIntoView({ block: 'nearest' }); } });
+      ul.addEventListener('click', (e) => { const b = e.target.closest('.ar-p'); if (!b) return; const li = b.closest('.ar'), on = pinned(li); glide(() => { if (on) line.after(li); else hold.before(li); }, null); dirty = true; say(li); });
+      const put = (data, msg) => { dirty = false; api.close(); S.coach.settings = { ...(S.coach.settings || {}), ...data }; rerender(); D.fire(S.store.merge('coachPrivate/settings', data), msg); };
+      $('#ar-save', el).onclick = () => put({ order: items().map((x) => x.dataset.id), pins: items().filter(pinned).map((x) => x.dataset.id) }, t('Your order is saved'));
+      const auto = $('#ar-auto', el); if (auto) auto.onclick = async () => { if (await confirmBox(t('Remove your pins and order? Clients who need you will come first again.'), { ok: t('Back to automatic order') })) put({ order: [], pins: [] }, t('Automatic order is back')); };
+      sync();
+    },
+  });
+  return s;
+};
 /** Foods waiting for the coach's calorie estimate (last 30 days). */
 export function pendingEst(d) {
   if (!d) return 0;
@@ -71,8 +146,9 @@ function rosterItem(r) {
   const lastAct = r.st.client && r.st.client.lastActive;
   const pct = Math.min(100, d.bud.pctUsed);
   const tl = T.rosterTrainLine(r.st.client && r.st.client.wk);
-  return `<button class="cl" data-act="open-client" data-id="${esc(cl.id)}"><span class="avrk">${avatar(cl.id, cl.name, cl.av, 42)}${rankBadge(d.j.rank.id, 'xs')}</span>
-    <span class="t"><b>${esc(cl.name || t('Client'))}</b>
+  const pin = isPinned(S.coach.settings, cl.id), need = hasOrder(S.coach.settings) && needScore(r) > 0;
+  return `<button class="cl ${need ? 'need' : ''}" data-act="open-client" data-id="${esc(cl.id)}"><span class="avrk">${avatar(cl.id, cl.name, cl.av, 42)}${rankBadge(d.j.rank.id, 'xs')}</span>
+    <span class="t"><b>${esc(cl.name || t('Client'))}${pin ? `<i class="pinm" role="img" aria-label="${esc(t('Pinned'))}">${I.pin}</i>` : ''}</b>
     <small>${esc(t('{a} / {b} kcal today · Lv {lv} · last seen {ago}', { a: fmtN(d.bud.used), b: fmtN(d.ep.target), lv: d.j.level, ago: ago(lastAct) }))}</small>
     <span class="meter ${d.bud.level === 'over' ? 'red' : pct >= 80 ? 'amber' : ''}"><i style="width:${pct.toFixed(1)}%"></i></span>
     ${tl ? `<small class="trl">${I.dumbbell}${esc(tl)}</small>` : ''}
@@ -122,7 +198,7 @@ export function inboxView() {
 ACTIONS['open-chat'] = (el) => { location.hash = `c/${el.dataset.id}/chat`; };
 ACTIONS.broadcast = () => {
   const c = S.coach;
-  const list = c.clients.filter((cl) => !(c.plans[cl.id] && c.plans[cl.id].archived));
+  const list = inOrder(c.clients.filter((cl) => !(c.plans[cl.id] && c.plans[cl.id].archived)), c.settings, (cl) => cl.id);
   const sel = new Set(list.map((x) => x.id));
   sheet({
     title: t('Message all clients'),

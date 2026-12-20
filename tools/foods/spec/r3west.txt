@@ -1,0 +1,95 @@
+#Western, Indian, world
+Spaghetti bolognese|สปาเกตตีซอสเนื้อ (โบโลเนส)|400|plate:400|pasta|pasta:230,mbeef:60,tsauce:95,oil:6,parm:6
+Spaghetti carbonara|สปาเกตตีคาโบนารา|380|plate:380|pasta|pasta:240,bacon:25,egg:35,cream:45,parm:15,oil:5,milk:15
+Spaghetti with spicy basil / kee mao|สปาเกตตีขี้เมา|350|plate:350|pasta|pasta:230,thigh:55,bean:18,basil:8,oil:17,oys:10,fs:5,garlic:6,sugar:3
+Spaghetti aglio e olio|สปาเกตตีพริกแห้งกระเทียม (อาลิโอ โอลิโอ)|300|plate:300|pasta|pasta:265,oil:24,garlic:9,chili:2,salt:1
+Spaghetti with tomato sauce|สปาเกตตีซอสมะเขือเทศ|360|plate:360|pasta marinara|pasta:235,tsauce:115,oil:6,parm:5
+Spaghetti white sauce with ham|สปาเกตตีครีมซอสแฮม|380|plate:380|pasta alfredo|pasta:235,cream:50,milk:40,ham:35,mush:12,butter:8,parm:6
+Seafood pasta, tomato|สปาเกตตีซีฟู้ดซอสมะเขือเทศ|400|plate:400|pasta|pasta:230,shrimp:35,squid:30,mussel:15,tsauce:80,oil:12
+Pesto pasta with chicken|พาสต้าเพสโต้ไก่|350|plate:350|pasta|pasta:235,chick:70,oil:18,parm:8,basil:12,cashew:8
+Lasagne, beef|ลาซานญ่าเนื้อ|350|pc:350|lasagna|pasta:120,mbeef:65,tsauce:75,mozz:35,milk:35,butter:8,flour:6,parm:6
+Mac and cheese|แมคแอนด์ชีส|300|plate:300|macaroni|pasta:185,cheese:40,milk:55,butter:12,flour:6
+Macaroni soup with minced pork|ซุปมักกะโรนีหมูสับ|400|bowl:400||pasta:110,mpork:40,veg:30,carrot:15,soy:4,stock:200
+Pizza, Hawaiian|พิซซ่าฮาวายเอี้ยน|220|sl:100|pizza|=265,11.5,31,10.3,1.6,5,600,170,4.7,25
+Pizza, seafood|พิซซ่าซีฟู้ด|220|sl:100|pizza|=255,12.5,29,9.7,1.5,3.5,610,170,4.2,45
+Pizza, meat lovers|พิซซ่าหน้ารวมเนื้อ (มีทเดอลุกซ์)|230|sl:115|pizza|=310,13.5,28,15.8,1.5,3.5,760,190,6.6,35
+Pizza, thin crust margherita|พิซซ่ามาร์เกอริต้าแป้งบาง|200|sl:65|pizza|=260,11,32,9.5,1.9,3.5,560,180,4.5,22
+Burger, chicken (crispy)|เบอร์เกอร์ไก่กรอบ|200|pc:200|chicken burger|bun:65,fchick:95,mayo:15,lett:18,starch:3
+Burger, fish|เบอร์เกอร์ปลา|150|pc:150|filet o fish|bun:58,ffish:62,mayo:14,proc:12
+Burger, double cheese|ดับเบิลชีสเบอร์เกอร์|260|pc:260|hamburger|bun:65,mbeef:125,proc:32,onion:8,ket:12,mayo:8,lett:8
+Burger, pork (teriyaki)|เบอร์เกอร์หมูเทอริยากิ|170|pc:170|samurai burger|bun:60,mpork:70,mayo:12,teri:16,lett:14
+Burger, homemade lean beef|เบอร์เกอร์เนื้อไม่ติดมัน (ทำเอง)|200|pc:200||bun:60,lbeef:105,lett:15,tom:18,ket:6
+Wrap, chicken|แร็พไก่|220|pc:220|tortilla wrap|=215,12,23,8,1.8,2.5,520,190,2.2,35
+Sandwich, club|คลับแซนด์วิช|250|pc:250||bread:85,chick:55,bacon:15,ham:20,mayo:22,lett:20,tom:33
+Sandwich, tuna mayo|แซนด์วิชทูน่า|150|pc:75||bread:65,tuna:50,mayo:20,lett:15
+Sandwich, egg mayo|แซนด์วิชไข่ (ทามาโกะซันโด)|150|pc:75|tamago sando|bread:70,egg:62,mayo:18
+Sandwich, grilled chicken|แซนด์วิชอกไก่|200|pc:200|subway|bread:80,chick:75,lett:20,tom:18,mayo:8
+Sandwich, peanut butter and jam|แซนด์วิชเนยถั่วแยม|110|pc:110|PB&J|=340,11,44,13.5,3.2,17,360,230,2.8,0
+Grilled cheese sandwich|แซนด์วิชชีสย่าง|120|pc:120|toastie|bread:62,cheese:42,butter:14
+Avocado toast|อะโวคาโดโทสต์|130|sl:130||bread:55,avo:65,oil:4,lime:3,salt:0.5
+Eggs Benedict|เอ้กเบเนดิกต์|250|plate:250||egg:100,bun:58,ham:42,butter:26,egg:15,water:8
+English breakfast|อาหารเช้าแบบอังกฤษ|400|plate:400|american breakfast abf|fegg:95,sausage:65,bacon:30,bread:50,tom:50,mush:45,kbean:50,oil:8
+American breakfast (2 eggs, ham, sausage, toast)|อาหารเช้า ABF (ไข่ดาว แฮม ไส้กรอก ขนมปัง)|280|plate:280|abf|fegg:95,ham:35,sausage:45,bread:60,butter:8,lett:22,tom:15
+Steak with fries|สเต๊กเนื้อกับเฟรนช์ฟรายส์|400|plate:400||beef:200,potato:130,oil:19,veg:45,salt:1.5
+Pork chop steak with sides|สเต๊กหมูพริกไทยดำ|380|plate:380||pork:160,potato:100,oil:15,veg:65,soy:6,oys:8,starch:5,water:22
+Chicken steak with black pepper sauce|สเต๊กไก่พริกไทยดำ|380|plate:380||gaiskin:160,potato:95,oil:13,veg:70,soy:6,oys:8,starch:5,water:23
+Salmon steak with vegetables|สเต๊กแซลมอนกับผัก|320|plate:320||salmon:160,veg:100,potato:50,oil:7,lime:4
+Grilled chicken breast with rice and vegetables|อกไก่ย่าง ข้าว และผัก (มีลเพรป)|400|box:400|meal prep|rice:170,chick:130,veg:95,oil:4,salt:0.7
+Clean food box: brown rice, chicken, egg|อาหารคลีน ข้าวกล้อง อกไก่ ไข่ต้ม|400|box:400|meal prep clean|brown:160,chick:110,egg:50,veg:78,salt:0.6
+Fish and chips|ฟิชแอนด์ชิปส์|400|plate:400||ffish:170,potato:160,oil:32,flour:22,salt:1.2,mayo:14
+Chicken cordon bleu|ไก่กอร์ดองเบลอ|200|pc:200||chick:110,ham:22,cheese:24,panko:22,egg:8,oil:16
+Roast chicken with potatoes|ไก่อบกับมันฝรั่ง|380|plate:380||gaiskin:170,potato:150,oil:10,carrot:40,salt:1.2
+Meatballs in gravy|มีทบอลราดเกรวี่|250|plate:250|swedish|mbeef:140,bread:15,cream:25,flour:6,butter:5,stock:60
+Beef stew|สตูว์เนื้อ|350|bowl:350||beef:95,potato:65,carrot:40,onion:25,flour:6,oil:6,tom:25,stock:88
+Chilli con carne|ชิลลีคอนคาร์เน|300|bowl:300||mbeef:80,kbean:80,tom:80,onion:25,oil:6,stock:30,salt:1
+Burrito, beef|เบอร์ริโตเนื้อ|300|pc:300||=215,10,26,8,3.2,2,540,230,3.3,25
+Taco, beef|ทาโก้เนื้อ|100|pc:100||=225,11,20,11.5,2.6,1.8,450,210,4.5,32
+Quesadilla, chicken|เกซาดิยาไก่|180|pc:180||=270,15.5,22,13.3,1.5,1.5,600,190,6.5,50
+Enchiladas|เอนชิลาดา|300|plate:300||=165,8.5,15,8,2,2,420,200,3.8,28
+Kebab / shawarma wrap|เคบับ / ชาวาร์มา|300|pc:300|doner gyro|=215,12.5,20,9.3,1.5,2.8,560,220,3.1,38
+Caesar salad, no chicken|ซีซาร์สลัด (ไม่ใส่ไก่)|200|bowl:200||lett:135,bread:18,parm:12,mayo:26,oil:4,bacon:6
+Chicken salad, grilled, light dressing|สลัดอกไก่ย่าง|300|bowl:300||chick:105,lett:100,tom:45,cuc:35,corn:10,oil:7
+Tuna salad with vegetables|สลัดทูน่า|280|bowl:280||tuna:85,lett:95,tom:40,cuc:35,corn:15,oil:7
+Salmon salad|สลัดแซลมอน|300|bowl:300||salmon:95,lett:110,tom:40,cuc:35,avo:12,oil:6
+Poke bowl, salmon|โปเกโบวล์แซลมอน|450|bowl:450||jrice:190,salmon:95,avo:35,cuc:35,lett:40,corn:20,soy:10,mayo:10,sesame:3,sugar:2
+Cream of mushroom soup|ซุปครีมเห็ด|250|bowl:250||mush:60,cream:32,milk:65,butter:8,flour:8,stock:77
+Corn soup, cream|ซุปข้าวโพด|250|bowl:250|corn chowder|corn:80,milk:85,cream:15,butter:6,flour:5,stock:60
+Pumpkin soup|ซุปฟักทอง|250|bowl:250||pumpkin:140,cream:22,milk:35,butter:5,onion:12,stock:36,salt:1
+Tomato soup|ซุปมะเขือเทศ|250|bowl:250||tom:160,onion:20,cream:14,oil:4,sugar:3,stock:50,salt:0.8
+Chicken noodle soup|ซุปไก่ใส่เส้น|300|bowl:300||chick:45,eggn:45,carrot:20,onion:10,stock:180
+French onion soup|ซุปหัวหอม|300|bowl:300||onion:110,bread:22,cheese:20,butter:8,stock:140
+Minestrone / vegetable soup|ซุปผักรวม (มิเนสโตรเน่)|300|bowl:300|vegetable soup|veg:110,tom:45,pasta:25,kbean:20,oil:4,stock:96
+Quiche|คีช|150|sl:150||=290,9.5,18,20,0.9,3,420,160,9.5,130
+Risotto, mushroom|ริซอตโต้เห็ด|350|plate:350||jrice:230,mush:50,butter:14,parm:14,oil:5,onion:15,stock:22
+Paella, seafood|ปาเอญ่าทะเล|350|plate:350||rice:215,shrimp:35,squid:25,mussel:15,veg:25,oil:13,tom:20,salt:1.2
+Gnocchi with sauce|นยอกกีซอสมะเขือเทศ|300|plate:300||=150,3.8,26,3.5,2,3,420,230,1.3,8
+Couscous salad|สลัดคูสคูส|200|bowl:200||=150,4,22,5,2.3,2.5,280,130,0.8,0
+Quinoa salad with chicken|สลัดควินัวอกไก่|300|bowl:300||=145,11,13.5,5,2.2,1.8,260,230,0.8,25
+Cheese toast / cheese bread|ขนมปังหน้าชีส|80|sl:80||bread:45,cheese:25,butter:6,mayo:4
+Spinach and cheese bake|ผักโขมอบชีส|200|plate:200||veg:105,mozz:35,cream:25,milk:20,butter:6,flour:4,parm:4
+Chicken wings, BBQ|ปีกไก่บาร์บีคิว|150|pc:35|buffalo|fchick:128,ket:8,sugar:9,soy:3
+Mozzarella sticks|ชีสสติ๊กทอด (มอสซาเรลลา)|90|stick:30||mozz:52,panko:18,flour:4,oil:14,egg:3
+Popcorn chicken|ไก่ป๊อป|120|pack:120|KFC|fchick:108,flour:8,oil:5
+French fries with cheese sauce|เฟรนช์ฟรายส์ราดชีส|180|pack:180||=285,5,31,15.8,2.8,1.5,430,470,4.7,12
+Butter chicken|บัตเตอร์ชิคเก้น|250|bowl:250|murgh makhani|thigh:110,tom:60,cream:35,butter:13,yog:15,onion:12,salt:1.3
+Chicken tikka masala|ทิกก้ามาซาล่าไก่|250|bowl:250||thigh:110,tom:65,cream:22,oil:9,yog:18,onion:22,salt:1.3
+Dal (lentil curry)|แกงถั่วเลนทิล (ดาล)|250|bowl:250|daal|lentil:150,onion:20,tom:20,ghee:9,garlic:3,water:45,salt:1.3
+Chana masala (chickpea curry)|แกงถั่วลูกไก่ (ชานามาซาล่า)|250|bowl:250||chickpea:140,tom:50,onion:25,oil:10,garlic:3,water:20,salt:1.3
+Palak paneer|ปาลักพาเนียร์|250|bowl:250||=165,7.5,7,12,2.2,2.5,380,300,6,28
+Biryani, mutton / goat|ข้าวหมกแพะ|400|plate:400||rice:235,beef:80,ghee:14,yog:18,onion:22,salt:1.6
+Tandoori chicken|ไก่ทันดูรี|180|pc:90||thigh:160,yog:20,oil:4,salt:1.4
+Samosa|ซาโมซ่า|100|pc:50||=300,5,33,16.5,2.7,2.2,430,220,4,2
+Nasi lemak|นาซีเลอมัก|400|plate:400||rice:210,coco:28,fegg:40,fchick:50,peanut:12,phao:18,cuc:20,dshrimp:4
+Nasi goreng|นาซีโกเร็ง|370|plate:370||rice:225,chick:35,shrimp:18,fegg:42,oil:16,dsoy:11,paste:6,veg:17
+Laksa|ลักซา|500|bowl:500||ricen:150,shrimp:30,egg:20,ftofu:20,sprout:25,cmilk:110,coco:15,paste:16,fs:8,water:106
+Ham and cheese croissant|ครัวซองต์แฮมชีส|110|pc:110||=355,12,30,21,1.4,5,680,170,11,65
+Hot dog bun with sausage, 7-Eleven type|แซนด์วิชอบร้อนแฮมชีส (โทสตี้)|90|pc:90|7-eleven toastie|=295,11.5,29,14.5,1.2,4.5,720,140,6.5,35
+Hot toastie, sausage cheese (7-Eleven type)|แซนด์วิชอบร้อนไส้กรอกชีส|95|pc:95|7-eleven toastie|=305,11,28,16.5,1.2,4.5,760,150,7,38
+Bread with shredded pork and mayo|ขนมปังไส้หมูหยองน้ำสลัด|80|pc:80|7-eleven farmhouse|=365,8.5,45,16.5,1.3,15,420,120,4,25
+Bread, cream or chocolate filled|ขนมปังไส้ครีม / ไส้ช็อกโกแลต|70|pc:70|farmhouse bun|=335,7,50,11.8,1.5,20,260,120,5,25
+Ready meal, basil chicken rice (microwave)|ข้าวกล่องแช่แข็ง กะเพราไก่|250|box:250|7-eleven ezygo|=150,6.3,21,4.5,0.6,1.5,320,110,1.2,20
+Ready meal, garlic pork rice (microwave)|ข้าวกล่องแช่แข็ง หมูกระเทียม|250|box:250|7-eleven ezygo|=170,6.5,23,5.6,0.5,1.5,330,110,1.6,18
+Ready meal, shrimp wonton soup|เกี๊ยวกุ้งพร้อมทาน|160|bowl:160|CP shrimp wonton|=70,4.5,8.5,1.9,0.4,0.6,420,60,0.4,30
+Ready meal, spaghetti carbonara|สปาเกตตีคาโบนาราพร้อมทาน|220|box:220|7-eleven ezygo|=175,6,20,7.8,1,2,350,90,3.5,25
+Cup noodles, prepared|บะหมี่ถ้วย (คัพ)|330|cup:330|mama cup nissin|=88,1.9,11,4,0.4,0.6,380,30,1.9,0
+Steamed chicken and pork dumplings (kanom jeeb), shop|ขนมจีบ ร้านสะดวกซื้อ|90|pc:15|siu mai|=215,9,17,12.3,0.8,3,600,140,3.8,30

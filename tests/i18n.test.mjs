@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import * as C from '../app/js/calc.js';
 import * as L from '../app/js/looks.js';
 import { THEMES } from '../app/js/theme.js';
-import { GUIDE, GOALS, HOOK, SATIETY } from '../app/js/guide.js';
+import { GUIDE, GOALS, SATIETY } from '../app/js/guide.js';
 import { FOODS, searchFoods, foodName, thKey } from '../app/js/foods.js';
 import { TH_FOOD } from '../app/js/foods-th.js';
 import { TH } from '../app/js/lang/th.js';
@@ -72,7 +72,6 @@ for (const s of L.SLOTS) { keys.add(s.name); keys.add(s.desc); }
 for (const i of L.ITEMS) { keys.add(i.name); if (i.desc) keys.add(i.desc); }
 for (const th of THEMES) keys.add(th.name);
 for (const g of GOALS) { keys.add(g.name); keys.add(g.short); }
-for (const [name, hook] of Object.values(HOOK)) { keys.add(name); keys.add(hook); }
 for (const [n] of SATIETY) keys.add(n);
 const guideKeys = new Set();
 for (const s of GUIDE) {
@@ -119,7 +118,7 @@ test('translations keep the same {placeholders} and HTML tags', () => {
 });
 test('no stale Thai entries (keys the app no longer uses)', () => {
   const stale = Object.keys(TH).filter((k) => !keys.has(k));
-  assert.deepEqual(stale, [], `stale: ${JSON.stringify(stale.slice(0, 8))}`);
+  assert.deepEqual(stale, [], `stale: ${JSON.stringify(stale)}`);
 });
 test('Thai text is really Thai (not English left in by mistake)', () => {
   const ok = /^(Lv \{n\}|\{n\}|kcal|XP)$/;

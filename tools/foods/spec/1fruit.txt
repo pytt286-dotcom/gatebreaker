@@ -1,0 +1,82 @@
+#Fruit
+Cherries|เชอร์รี่|Cherries, sweet, raw|140|fr:8,cup:140|cherry
+Cherries, sour|เชอร์รี่เปรี้ยว|Cherries, sour, red, raw|140|cup:140|cherry
+Cherries, dried|เชอร์รี่อบแห้ง|Cherries, dried (survey)|30|hand:30|cherry
+Apple, green (Granny Smith)|แอปเปิลเขียว|Apples, raw, granny smith, with skin|180|fr:180|
+Apple, Fuji|แอปเปิลฟูจิ|Apples, raw, fuji, with skin|200|fr:200|
+Apple, dried|แอปเปิลอบแห้ง|Apples, dried, sulfured, uncooked|30|hand:30|
+Apple sauce, unsweetened|ซอสแอปเปิล (ไม่เติมน้ำตาล)|Applesauce, canned, unsweetened, without added ascorbic acid|120|cup:240|
+Apricot|แอปริคอต|Apricots, raw|70|fr:35|
+Apricots, dried|แอปริคอตอบแห้ง|Apricots, dried, sulfured, uncooked|30|fr:8|
+Banana, small (kluai khai)|กล้วยไข่|=99,1.2,25,0.3,2.2,15,1,320,0.1,0|80|fr:40|
+Banana, namwa|กล้วยน้ำว้า|=125,1,30,0.2,2,18,1,300,0.1,0|60|fr:60|
+Banana chips|กล้วยฉาบ / กล้วยอบกรอบ|Snacks, banana chips|30|hand:30|
+Plantain, cooked|กล้าย (สุก)|Plantains, yellow, baked|150|fr:150|
+Blackberries|แบล็กเบอร์รี่|Blackberries, raw|100|cup:145|
+Raspberries|ราสป์เบอร์รี่|Raspberries, raw|100|cup:125|
+Cranberries, dried|แครนเบอร์รี่อบแห้ง|Cranberries, dried, sweetened|30|hand:30,tbsp:8|craisins
+Mixed berries, frozen|เบอร์รี่รวมแช่แข็ง|=52,0.7,12.5,0.4,2.5,8.5,2,110,0,0|100|cup:140|
+Mulberries|ลูกหม่อน (มัลเบอร์รี่)|Mulberries, raw|100|cup:140|
+Cantaloupe melon|แคนตาลูป|Melons, cantaloupe, raw|200|sl:70,cup:160|
+Honeydew melon|เมลอน (ฮันนี่ดิว)|Melons, honeydew, raw|200|sl:125,cup:170|
+Clementine / tangerine|ส้มเขียวหวาน / ส้มจีน|Tangerines, (mandarin oranges), raw|90|fr:90|mandarin
+Coconut meat, young|เนื้อมะพร้าวอ่อน|=105,1.1,9.5,7.5,1.5,5,20,220,6.5,0|80|cup:80|
+Coconut meat, mature|เนื้อมะพร้าวแก่|Nuts, coconut meat, raw|45|pc:45|
+Custard apple (noina)|น้อยหน่า|Sugar-apples, (sweetsop), raw|155|fr:155|sugar apple noi na
+Dates, Medjool|อินทผลัม (เมดจูล)|Dates, medjool|24|fr:24|
+Dates, dried|อินทผลัมอบแห้ง|Dates, deglet noor|24|fr:8|
+Elderberry|เอลเดอร์เบอร์รี่|Elderberries, raw|100|cup:145|
+Figs, fresh|มะเดื่อฝรั่ง (สด)|Figs, raw|100|fr:50|
+Figs, dried|มะเดื่อฝรั่งอบแห้ง|Figs, dried, uncooked|25|fr:8|
+Gooseberry, Indian (amla)|มะขามป้อม|=58,0.6,13.5,0.5,3.5,4,3,180,0.1,0|60|fr:15|
+Grapefruit|เกรปฟรุต|Grapefruit, raw, pink and red, all areas|125|fr:250|
+Grapes, black|องุ่นดำ|Grapes, red or green (European type, such as Thompson seedless), raw|150|fr:7,cup:150|
+Jackfruit|ขนุน|Jackfruit, raw|100|pc:25,cup:150|khanun
+Jujube, green (phutsa)|พุทรา|Jujube, raw|100|fr:20|
+Kiwi, green|กีวีเขียว|Kiwifruit, green, raw|75|fr:75|
+Kiwi, gold|กีวีทอง|Kiwifruit, ZESPRI SunGold, raw|85|fr:85|
+Kumquat|ส้มจี๊ด|Kumquats, raw|60|fr:19|
+Langsat / longkong|ลองกอง / ลางสาด|=65,0.8,15.3,0.2,0.6,14,2,230,0,0|100|fr:15|
+Lemon|เลมอน|Lemons, raw, without peel|60|fr:60|
+Lime|มะนาว|Limes, raw|45|fr:45|
+Lychee|ลิ้นจี่|Litchis, raw|100|fr:10|litchi
+Mango, green (sour)|มะม่วงดิบ / มะม่วงเปรี้ยว|=68,0.5,16.5,0.3,1.6,8,2,130,0.1,0|150|cup:165|
+Mango, dried, sweetened|มะม่วงอบแห้ง|Mango, dried, sweetened|30|pc:10|
+Mangosteen|มังคุด|=76,0.5,18,0.4,1.4,15.5,5,45,0,0|90|fr:30|
+Marian plum (mayongchid)|มะยงชิด / มะปราง|=60,0.5,14,0.2,0.9,11.5,2,120,0,0|100|fr:35|maprang
+Nectarine|เนกทารีน|Nectarines, raw|140|fr:140|
+Olives, black|มะกอกดำ|Olives, ripe, canned (small-extra large)|30|fr:4|
+Olives, green|มะกอกเขียวดอง|Olives, pickled, canned or bottled, green|30|fr:4|
+Passion fruit|เสาวรส|Passion-fruit, (granadilla), purple, raw|50|fr:18|
+Peach|พีช (ลูกท้อ)|Peaches, yellow, raw|150|fr:150|
+Peach, canned in syrup|พีชกระป๋องในน้ำเชื่อม|Peaches, canned, heavy syrup, drained|120|pc:60|
+Pear|ลูกแพร์|Pears, raw|170|fr:170|
+Pear, Asian (sali)|สาลี่|Pears, asian, raw|200|fr:275|Chinese pear
+Persimmon|ลูกพลับ|Persimmons, japanese, raw|170|fr:170|
+Pineapple, canned in syrup|สับปะรดกระป๋องในน้ำเชื่อม|Pineapple, canned, heavy syrup pack, solids and liquids|120|sl:50|
+Plum|ลูกพลัม|Plums, raw|65|fr:65|
+Prunes (dried plums)|ลูกพรุน|Plums, dried (prunes), uncooked|30|fr:9|
+Pomegranate|ทับทิม|Pomegranates, raw|90|cup:175|
+Pomelo|ส้มโอ|Pummelo, raw|150|pc:50,cup:190|
+Raisins|ลูกเกด|Raisins, dark, seedless|30|hand:30,tbsp:9|
+Rambutan|เงาะ|=78,0.7,19,0.3,1,16,5,45,0,0|100|fr:15|
+Rose apple (chomphu)|ชมพู่|Rose-apples, raw|120|fr:60|
+Salak (snake fruit)|สละ / ระกำ|=80,0.6,19,0.3,1.5,15,3,200,0,0|80|fr:20|
+Santol|กระท้อน|=62,0.4,14.5,0.4,2,8,2,200,0,0|100|fr:120|
+Sapodilla (lamut)|ละมุด|Sapodilla, raw|100|fr:60|
+Soursop|ทุเรียนเทศ|Soursop, raw|150|cup:225|
+Star fruit (mafueang)|มะเฟือง|Carambola, (starfruit), raw|90|fr:90|
+Star gooseberry (mayom)|มะยม|=45,0.8,10,0.4,1.5,4,3,150,0,0|60|fr:5|
+Tamarind, sweet|มะขามหวาน|=300,2.3,73,0.6,4,57,25,560,0.3,0|40|pc:10|
+Tamarind pulp|มะขามเปียก|Tamarinds, raw|20|tbsp:15|
+Durian, monthong|ทุเรียนหมอนทอง|=170,2,28.5,5.5,3.2,20,4,390,1.8,0|150|pc:80|
+Durian, dried crisps|ทุเรียนทอด / ทุเรียนกรอบ|=550,4,58,33,6,9,180,700,15,0|30|hand:30|
+Fruit salad, fresh|สลัดผลไม้สด / ผลไม้รวม|=60,0.6,14.5,0.3,1.6,11,2,150,0.1,0|200|cup:150|
+Fruit cocktail, canned|ฟรุตสลัดกระป๋อง|Fruit cocktail, (peach and pineapple and pear and grape and cherry), canned, heavy syrup, solids and liquids|120|cup:240|
+Pickled mango|มะม่วงดอง|=75,0.4,18,0.2,1.3,14,1200,60,0,0|60|pc:30|
+Pickled guava with plum powder|ฝรั่งแช่บ๊วย|=85,0.8,19.5,0.5,3.5,15,450,250,0.1,0|120|pc:40|
+Fruit with chilli salt|พริกเกลือ (จิ้มผลไม้)|=300,0.5,75,0.5,1,70,12000,50,0,0|10|tbsp:12|
+Lychee, canned in syrup|ลิ้นจี่กระป๋อง|=95,0.4,24,0.1,0.4,22,5,70,0,0|100|fr:12|
+Goji berries, dried|เก๋ากี้ (โกจิเบอร์รี่)|Goji berries, dried|15|tbsp:8|wolfberry
+Acai puree, unsweetened|อาซาอิบด (ไม่หวาน)|=85,1,5,7,3,0.5,12,110,1.8,0|100|pack:100|
+Acai bowl with granola|อาซาอิโบวล์|=150,2,25,5.5,2.5,15,25,180,1.4,0|350|bowl:350|

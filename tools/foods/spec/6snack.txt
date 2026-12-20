@@ -1,0 +1,114 @@
+#Snacks and sweets
+Popcorn, salted|ป๊อปคอร์นรสเค็ม|Snacks, popcorn, oil-popped, microwave, regular flavor, no trans fat|30|cup:11|
+Popcorn, air-popped|ป๊อปคอร์นไม่ใส่น้ำมัน|Snacks, popcorn, air-popped|30|cup:8|
+Popcorn, caramel|ป๊อปคอร์นคาราเมล|Snacks, popcorn, caramel-coated, without peanuts|40|cup:35|
+Corn snack, cheese puffs|ขนมข้าวโพดอบชีส|Snacks, corn-based, extruded, puffs or twists, cheese-flavor|30|pack:30|Twisties Cheetos
+Tortilla chips|ตอติญ่าชิปส์|Snacks, tortilla chips, nacho cheese|30|hand:28|Doritos
+Nachos with cheese|นาโชส์ชีส|=310,7,32,17.5,3,3,650,200,6,15|150|plate:150|
+Prawn crackers|ข้าวเกรียบกุ้ง|=540,3,60,32,1,6,900,60,15,5|25|hand:15|Hanami
+Fish snack (Taro)|ปลาเส้น (ทาโร)|=330,20,52,4.5,0.5,20,1800,200,0.8,40|25|pack:25|fish strips
+Squid snack (Bento)|ปลาหมึกอบซอส (เบนโตะ)|=330,38,38,3,0.5,25,2600,350,0.8,250|20|pack:20|
+Pretzels|เพรทเซล|Snacks, pretzels, hard, plain, salted|30|hand:30|
+Trail mix|เทรลมิกซ์|Snacks, trail mix, regular|40|hand:35|
+Granola bar|กราโนลาบาร์|Snacks, granola bars, hard, plain|25|pc:25|
+Cereal bar, fruit|ซีเรียลบาร์|=400,5,72,10.5,3,32,260,160,3.5,0|25|pc:25|
+Chocolate bar, caramel peanut (Snickers type)|ช็อกโกแลตบาร์ คาราเมลถั่ว (สนิกเกอร์ส)|Candies, MARS SNACKFOOD US, SNICKERS Bar|50|pc:50|
+Wafer chocolate (KitKat type)|เวเฟอร์เคลือบช็อกโกแลต (คิทแคท)|Candies, NESTLE, KIT KAT Wafer Bar (survey-or)|35|pc:35|Kit Kat
+Dark chocolate 85%|ดาร์กช็อกโกแลต 85%|=600,9.5,36,46,12,14,20,750,27,3|20|pc:10|
+White chocolate|ไวท์ช็อกโกแลต|Candies, white chocolate|30|pc:10|
+Chocolate-covered almonds|อัลมอนด์เคลือบช็อกโกแลต|=555,10,47,37,6,38,45,500,13,8|30|pc:4|
+M&M type chocolate candies|ช็อกโกแลตเคลือบน้ำตาล (เอ็มแอนด์เอ็ม)|Candies, MARS SNACKFOOD US, M&M'S Milk Chocolate Candies|40|pack:40|
+Chocolate hazelnut spread|นูเทลลา (ช็อกโกแลตเฮเซลนัต)|Chocolate-flavored hazelnut spread|20|tbsp:19|Nutella
+Chocolate biscuit sticks (Pocky type)|ป๊อกกี้ (บิสกิตแท่งเคลือบช็อกโกแลต)|=500,8,66,23,3,33,300,250,12,5|40|pack:40|Pocky
+Sandwich cookies (Oreo type)|คุกกี้แซนด์วิชครีม (โอรีโอ)|Cookies, chocolate sandwich, with creme filling, regular|33|pc:11|Oreo
+Butter cookies|คุกกี้เนย|Cookies, butter, commercially prepared, enriched|30|pc:8|
+Chocolate chip cookie|คุกกี้ช็อกโกแลตชิป|Cookies, chocolate chip, commercially prepared, regular, higher fat, enriched|40|pc:20|
+Digestive biscuit|บิสกิตไดเจสทีฟ|=490,7,64,22,3.5,17,600,200,10,0|30|pc:15|
+Cream wafer|เวเฟอร์ไส้ครีม|=520,4.5,66,27,1.5,35,120,120,17,2|25|pc:8|
+Gummy candy|เยลลี่กัมมี่|=345,6,80,0.2,0,55,40,10,0.1,0|30|pack:30|jelly gummies
+Hard candy|ลูกอม|Candies, hard|5|pc:5|
+Marshmallow|มาร์ชเมลโลว์|Candies, marshmallows|20|pc:7|
+Chewing gum, sugar-free|หมากฝรั่งไม่มีน้ำตาล|=170,0,66,0.3,0,0,5,5,0,0|3|pc:1.5|
+Jelly, fruit (with konjac)|เยลลี่ผลไม้ (บุก)|=65,0.1,16.5,0,1,14,40,30,0,0|150|cup:150|Jele
+Ice cream, chocolate|ไอศกรีมช็อกโกแลต|Ice creams, chocolate|100|scoop:66|
+Ice cream, strawberry|ไอศกรีมสตรอว์เบอร์รี|Ice creams, strawberry|100|scoop:66|
+Ice cream bar, chocolate-coated (Magnum type)|ไอศกรีมแท่งเคลือบช็อกโกแลต (แม็กนั่ม)|=340,4,32,22,1,28,60,200,14.5,30|80|pc:80|Magnum
+Ice cream cone, filled|ไอศกรีมโคน|=300,4,36,15.5,1,25,90,180,9.5,20|75|pc:75|Cornetto
+Soft serve cone|ซอฟต์เสิร์ฟโคน|=180,4,27,6.3,0.1,20,75,170,3.8,20|110|pc:110|sundae McFlurry
+Coconut ice cream (Thai)|ไอศกรีมกะทิ|=195,2,25,10.5,0.8,20,40,130,9,0|100|scoop:60|
+Gelato|เจลาโต|=190,3.7,26,8.2,0.5,23,50,160,5,30|100|scoop:70|
+Sorbet|ซอร์เบต|=135,0.4,33,0.1,0.6,28,10,70,0,0|100|scoop:70|sherbet
+Popsicle / ice lolly|ไอติมหวานเย็น / ไอศกรีมแท่งผลไม้|=80,0,20,0.1,0,17,10,15,0,0|70|pc:70|
+Frozen yogurt|โฟรเซ่นโยเกิร์ต|Frozen yogurts, vanilla, soft-serve|120|cup:120|
+Bingsu / shaved ice, milk|บิงซู|=140,3,24,3.8,0.4,18,50,140,2.3,12|400|bowl:400|bingsoo
+Shaved ice with syrup (nam khaeng sai)|น้ำแข็งไส|=95,0.6,23,0.4,0.6,18,20,30,0.3,0|300|bowl:300|
+Chocolate cake with frosting|เค้กช็อกโกแลต|Cake, chocolate, commercially prepared with chocolate frosting, in-store bakery|90|sl:90|
+Cheesecake|ชีสเค้ก|Cake, cheesecake, commercially prepared|100|sl:100|
+Basque burnt cheesecake|บาสก์ชีสเค้ก (ชีสเค้กหน้าไหม้)|=370,7,24,27.5,0.2,20,280,120,17,160|110|sl:110|
+Chiffon cake|ชิฟฟ่อนเค้ก|=330,6.5,45,14,0.6,27,220,100,3.5,140|60|sl:60|
+Crepe cake|เครปเค้ก|=320,5,29,20.5,0.6,19,90,130,12,110|110|sl:110|
+Swiss roll|สวิสโรล / แยมโรล|=360,5,50,16,0.8,32,230,110,7,80|50|sl:25|
+Brownie|บราวนี่|Cookies, brownies, commercially prepared|50|pc:50|
+Muffin, blueberry|บลูเบอร์รี่มัฟฟิน|Muffins, blueberry, commercially prepared (Includes mini-muffins)|110|pc:110|
+Cupcake, frosted|คัพเค้กหน้าครีม|=400,3.8,55,18.5,0.8,40,280,90,7.5,45|70|pc:70|
+Banana bread / cake|เค้กกล้วยหอม|Bread, banana, prepared from recipe, made with margarine|60|sl:60|
+Scone|สโคน|=370,6.5,50,16,1.6,14,480,130,9,55|70|pc:70|
+Cinnamon roll|ซินนามอนโรล|=370,5.5,52,16,1.6,24,330,110,5,40|90|pc:90|
+Danish pastry|เดนิช|Danish pastry, cheese|70|pc:70|
+Puff pastry, plain|พัฟเพสตรี|Puff pastry, frozen, ready-to-bake, baked|50|pc:50|
+Curry puff (kari pap)|กะหรี่ปั๊บ|=390,6,39,23.5,1.7,4,380,160,9,20|60|pc:30|
+Pie, apple|พายแอปเปิล|Pie, apple, commercially prepared, enriched flour|120|sl:120|
+Pie, sausage / chicken puff|พายไส้กรอก / พายไก่|=360,8.5,30,23,1.3,3,560,130,10.5,35|90|pc:90|
+Egg tart|ทาร์ตไข่|=340,6,34,20.5,0.6,15,200,90,10.5,150|60|pc:60|Portuguese
+Fruit tart|ทาร์ตผลไม้|=270,3.5,35,13,1.3,18,150,120,7,60|80|pc:80|
+Eclair / choux cream|เอแคลร์ / ชูครีม|=310,6,28,19.5,0.6,14,220,120,8.5,130|50|pc:25|cream puff
+Macaron|มาการอง|=430,7,56,20.5,2.5,48,60,180,6.5,20|20|pc:15|
+Tiramisu|ทีรามิสุ|=320,5,28,21,0.4,19,80,110,12.5,130|110|sl:110|
+Panna cotta|พานาคอตต้า|=240,3,20,17,0,19,45,110,10.5,55|110|cup:110|
+Caramel custard / pudding|คัสตาร์ดคาราเมล (พุดดิ้ง)|=145,4.5,22,4.5,0,21,70,130,2.2,100|110|cup:110|flan
+Churros|ชูโรส|=420,5,48,23.5,1.5,16,320,90,6,20|60|pc:30|
+Crepe, crispy sweet (Thai street)|เครปญี่ปุ่นไส้หวาน|=330,5,48,13.5,1.2,24,200,120,5.5,40|130|pc:130|
+Tokyo pancake roll (khanom Tokyo)|ขนมโตเกียว|=270,6.5,40,9.5,0.8,14,220,100,2.8,80|90|pc:30|
+Fried banana (kluai khaek)|กล้วยแขก / กล้วยทอด|=330,2.8,46,15.5,2.2,14,160,270,7,0|100|pc:25|
+Grilled banana with syrup (kluai ping)|กล้วยปิ้งราดน้ำจิ้ม|=170,1.1,40,1.2,2,25,30,290,1,0|120|fr:50|
+Banana in coconut milk (kluai buat chi)|กล้วยบวชชี|=150,1.1,27,5,1.3,16,90,220,4.4,0|250|bowl:250|
+Dumplings in coconut cream (bua loi)|บัวลอย|=175,1.8,29,6,0.6,13,90,60,5.2,0|250|bowl:250|bua loi khai wan
+Pumpkin custard (sangkhaya fak thong)|สังขยาฟักทอง|=165,4,22,7.3,1.1,15,80,230,5,130|120|pc:120|
+Egg custard, coconut (khanom mo kaeng)|ขนมหม้อแกง|=245,5.5,33,10.5,0.8,24,120,170,7,140|90|pc:90|
+Golden threads (foi thong)|ฝอยทอง|=420,8.5,62,15.5,0,60,45,60,5,600|30|pc:15|thong yip thong yot
+Thong yip / thong yot|ทองหยิบ / ทองหยอด|=390,7,62,13,0.2,55,40,55,4.3,520|30|pc:12|
+Layered jelly cake (khanom chan)|ขนมชั้น|=220,1.1,42,5.5,0.4,23,60,60,4.8,0|60|pc:30|
+Coconut rice cake (khanom tuay)|ขนมถ้วย|=170,1.6,27,6.2,0.4,14,140,60,5.5,0|80|cup:25|
+Khanom tom (coconut-filled balls)|ขนมต้ม|=260,2.6,45,7.8,2.2,21,60,120,6.6,0|80|pc:20|
+Khanom buang (crispy crepe)|ขนมเบื้อง|=430,5,65,17,1.6,38,170,130,8.5,45|45|pc:15|
+Look choup (marzipan-style fruit)|ลูกชุบ|=270,5.5,50,5.5,3.5,36,40,170,4.5,0|40|pc:10|
+Lod chong in coconut milk|ลอดช่องน้ำกะทิ|=130,0.8,24,3.6,0.5,14,60,60,3.2,0|300|bowl:300|
+Tab tim krob (red rubies)|ทับทิมกรอบ|=135,0.7,24,4.2,1,15,45,130,3.7,0|250|bowl:250|
+Mung bean in syrup (thua khiao tom nam tan)|ถั่วเขียวต้มน้ำตาล|=100,3.2,21,0.3,2.2,11,10,110,0.1,0|250|bowl:250|
+Grass jelly in syrup (chao kuai)|เฉาก๊วย|=50,0.1,12.5,0,0.4,10,15,20,0,0|250|bowl:250|
+Soft tofu in ginger syrup (tao huai)|เต้าฮวยน้ำขิง|=70,1.8,13.5,1.1,0.2,11,15,60,0.2,0|300|bowl:300|
+Tofu pudding, fruit|เต้าฮวยนมสด / ฟรุตสลัด|=85,1.8,15.5,1.9,0.3,13,30,70,1.2,5|250|bowl:250|
+Black sticky rice pudding|ข้าวเหนียวดำเปียก|=175,2.2,32,4.4,1.2,14,70,70,3.8,0|200|bowl:200|
+Sago in coconut milk|สาคูเปียก|=135,0.7,25,3.7,0.6,12,60,50,3.3,0|250|bowl:250|tapioca pudding
+Sticky rice with custard|ข้าวเหนียวสังขยา|=275,4.2,44,9.4,0.7,20,120,90,7.4,95|150|plate:150|
+Sticky rice with durian|ข้าวเหนียวทุเรียน|=245,3,42,7.5,1.6,20,90,220,5.2,0|250|plate:250|
+Sticky rice in banana leaf (khao tom mat)|ข้าวต้มมัด|=235,3.5,40,7,1.6,11,110,150,5.8,0|100|pc:100|
+Bamboo sticky rice (khao lam)|ข้าวหลาม|=240,3.6,41,7,1.2,12,130,80,6,0|150|pc:150|
+Coconut sticky pancake (khanom babin)|ขนมบ้าบิ่น|=300,2.8,50,10.5,2,24,70,140,9,0|60|pc:30|
+Kalamae (sticky toffee)|กะละแม|=390,1.8,66,13.5,0.8,40,60,100,11.5,0|20|pc:10|
+Crispy sugar roti (roti sai mai)|โรตีสายไหม|=370,4,78,5,0.6,55,90,50,1.8,0|70|pc:35|
+Cotton candy|สายไหม|=390,0,98,0,0,98,5,2,0,0|25|pc:25|
+Peanut brittle (thua tat)|ถั่วตัด / กระยาสารท|=480,11,62,21.5,4,42,80,300,3.6,0|30|pc:15|krayasat
+Crispy rice with caramel (khao taen)|ข้าวแต๋นน้ำแตงโม / นางเล็ด|=460,5.5,72,16.5,1,18,320,80,6.5,0|30|pc:20|
+Mooncake|ขนมไหว้พระจันทร์|=400,7,60,15.5,2,38,160,170,4.5,90|90|pc:180|
+Chinese bun, red bean|ซาลาเปาไส้ถั่วแดง / ไส้หวาน|=255,6.5,49,4,2.3,17,150,120,1,0|80|pc:80|
+Mochi / daifuku|โมจิ / ไดฟุกุ|=245,3.2,53,2.2,1.2,28,30,60,0.8,0|45|pc:45|
+Dorayaki|โดรายากิ|=290,6.5,58,4,2,34,170,110,1.1,70|70|pc:70|
+Taiyaki|ไทยากิ|=235,5.5,46,3.6,2,20,150,110,1,45|90|pc:90|
+Japanese cheesecake (soft)|ชีสเค้กญี่ปุ่น|=275,8,25,16.5,0.2,18,200,110,9.5,150|80|sl:80|
+Matcha latte|มัทฉะลาเต้ (หวาน)|=85,2.6,11.5,3.2,0.2,10.5,40,130,2,10|400|glass:400|green tea latte
+Potato chips, baked|มันฝรั่งอบกรอบ|=450,6.5,70,16.5,4.5,6,750,900,2,0|30|pack:30|
+Vegetable chips, vacuum-fried|ผักอบกรอบ / ผักทอดสุญญากาศ|=500,5,56,29,7,18,350,700,11,0|30|hand:20|
+Jackfruit / banana chips, vacuum-fried|ขนุนอบกรอบ|=480,4,68,21.5,5.5,34,60,700,9.5,0|30|hand:20|
+Fried dough (pa thong ko)|ปาท่องโก๋|=430,7,44,25.5,1.3,1.5,600,90,10.5,0|50|pc:25|Chinese doughnut
+Kanom jeeb, snack pack|ขนมปังปี๊บ|=480,7.5,68,20.5,2,18,400,120,9.5,5|30|pc:5|

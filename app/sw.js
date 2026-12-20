@@ -33,7 +33,7 @@ const SHELL = [
   'img/looks/f-thorn-tr.webp', 'img/looks/f-vine-bl.webp', 'img/looks/f-vine-br.webp', 'img/looks/f-vine-tl.webp', 'img/looks/f-vine-tr.webp',
   'img/looks/fx-circle.webp', 'img/looks/fx-dragon.webp', 'img/looks/nm-flourish.webp', 'img/looks/ring-ornate.webp', 'img/looks/ring-runic.webp',
   'img/looks/ring-wyrm.webp',
-  'js/exercises.js', 'js/strength.js', 'js/programs.js', 'js/bodymap.js', 'js/train.js', 'js/avatar.js', 'js/foods-micro.js', // 1.11: training, profile pictures, more nutrients
+  'js/exercises.js', 'js/strength.js', 'js/programs.js', 'js/bodymap.js', 'js/train.js', 'js/avatar.js', 'js/foods-micro.js', 'js/foods-more.js', 'js/off.js', 'js/scan.js', 'js/quiz.js', 'js/order.js', 'js/vendor/ean.js', // 1.11: training, profile pictures, more nutrients
   // 1.12: strength-tier badges (rendered, CC0 parts). 1.13: the plan and rank pictures were removed
   'img/badges/tier-mortal.webp', 'img/badges/tier-warrior.webp', 'img/badges/tier-knight.webp', 'img/badges/tier-hero.webp', 'img/badges/tier-legend.webp', 'img/badges/tier-demigod.webp', 'img/badges/tier-immortal.webp',
 ];

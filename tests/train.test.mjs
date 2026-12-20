@@ -13,7 +13,7 @@ import { MICRO, MICROS } from '../app/js/foods-micro.js';
 import { FOODS, searchFoods } from '../app/js/foods.js';
 import * as C from '../app/js/calc.js';
 import * as CA from '../app/js/cardio.js';
-import { MYTHS, MYTH_CATS, dailyMyth, cleanGuesses, guessedRight } from '../app/js/myths.js';
+import { MYTHS, MYTH_CATS, cleanGuesses, guessedRight } from '../app/js/myths.js';
 import { searchGuide } from '../app/js/guide.js';
 
 const APP = join(dirname(fileURLToPath(import.meta.url)), '../app');
@@ -440,7 +440,6 @@ test('Myth buster (1.15): complete, sourced, some true, guesses are cleaned', ()
   for (const c of MYTH_CATS) assert.ok(MYTHS.filter((m) => m.cat === c.id).length >= 2, c.id);
   assert.ok(MYTHS.filter((m) => m.src).length >= MYTHS.length - 4, 'almost every answer names its source');
   assert.ok(MYTHS.filter((m) => m.v === 'true').length >= 2, 'guessing "myth" every time must not win');
-  assert.equal(dailyMyth('2026-12-16'), dailyMyth('2026-12-16')); assert.ok(new Set(Array.from({ length: 28 }, (_, i) => dailyMyth(`2026-11-${String(i + 1).padStart(2, '0')}`).id)).size > 8);
   assert.deepEqual(cleanGuesses({ spot: 'm', nope: 't', eggs: 'x' }), { spot: 'm' }); assert.deepEqual(cleanGuesses('x'), {});
   assert.ok(guessedRight(MYTHS.find((m) => m.id === 'spot'), 'm') && guessedRight(MYTHS.find((m) => m.id === 'sleep'), 't'));
   assert.ok(searchGuide('insulin').length >= 5 && searchGuide('creatine').some((h) => h.s.id === 'myths'), 'search finds insulin and myths');

@@ -28,6 +28,11 @@ export function parseKey(k) {
 export function addDays(k, n) {
   const d = parseKey(k); d.setDate(d.getDate() + n); return dateKey(d);
 }
+/** Days since a client joined, today included. "Restart my forecast" moves startDate, so the join date and the first logged day count too. */
+export function daysHere(p, today, days = {}) {
+  const keys = [p.startDate, ...[p.createdAt, p.consentAt].filter((x) => Number(x) > 1e12 && Number(x) < 1e13).map((x) => dateKey(new Date(Number(x)))), Object.keys(days).sort()[0]].filter((k) => isValidKey(k) && k <= today);
+  return keys.length ? diffDays(keys.sort()[0], today) + 1 : 1;
+}
 export function diffDays(a, b) { // b - a in whole days
   return Math.round((parseKey(b) - parseKey(a)) / 86400000);
 }
@@ -384,7 +389,7 @@ export function countCheckins(plan, anchor, items, today) {
  * Full journey stats: streaks, XP, level, rank, titles. Everything is derived
  * from stored logs, so nothing can drift out of sync after an update.
  */
-export function journey(profile, plan, days, items, today, ep, tr = null) {
+export function journey(profile, plan, days, items, today, ep, tr = null, quiz = 0) {
   const p = profile || {};
   const start = isValidKey(p.startDate) ? p.startDate : today;
   let cleared = 0, logged = 0, streak = 0, best = 0, xp = 0, totalEntries = 0, proteinDays = 0;
@@ -418,6 +423,8 @@ export function journey(profile, plan, days, items, today, ep, tr = null) {
   // 1.11: training adds to the same level (workouts, records, weekly goals, muscle rank steps); the Hunter rank stays food-only
   const foodXp = xp;
   if (tr) xp += Math.max(0, Number(tr.xp) || 0);
+  const trainXp = xp - foodXp;
+  xp += Math.max(0, Number(quiz) || 0); // 1.16: the question of the day
   const s = { cleared, logged, best, streak, goalBest, totalEntries, checkins, proteinDays, wN: tr ? tr.n || 0 : 0, wPr: tr ? tr.prs || 0 : 0, wBest: tr ? tr.bestStreak || 0 : 0, wTop: tr ? tr.top || 0 : 0 };
   let ri = 0;
   for (let i = 0; i < RANKS.length; i++) if (meets(RANKS[i].need, s)) ri = i; else break;
@@ -428,7 +435,7 @@ export function journey(profile, plan, days, items, today, ep, tr = null) {
     return { key: k, need: v, have, done: have >= v - 1e-9, label };
   }) : [];
   const titles = TITLES.map((tt) => ({ ...tt, unlocked: !!tt.test(s) }));
-  return { ...s, goalNow, xp, foodXp, trainXp: xp - foodXp, ...levelFromXp(xp), rank: RANKS[ri], rankIndex: ri, next, req, titles };
+  return { ...s, goalNow, xp, foodXp, trainXp, ...levelFromXp(xp), rank: RANKS[ri], rankIndex: ri, next, req, titles };
 }
 
 /**

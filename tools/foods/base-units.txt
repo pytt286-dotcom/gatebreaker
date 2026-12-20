@@ -1,0 +1,114 @@
+Banana|fr:120
+Apple|fr:180
+Mango, ripe|fr:200
+Pineapple|pc:80,cup:165
+Watermelon|sl:280,cup:150
+Papaya|cup:145
+Guava|fr:300
+Orange|fr:150
+Grapes|fr:5,cup:150
+Dragon fruit|fr:350
+Durian|pc:80
+Longan|fr:8
+Strawberries|fr:15,cup:150
+Blueberries|cup:148,hand:40
+Avocado|fr:150
+Boiled egg|egg:50
+Fried egg (kai dao)|egg:50
+Whole egg, raw|egg:50
+Egg whites|egg:33
+Kai jeow (Thai omelette)|egg:60
+Chicken breast, cooked|pc:150
+Chicken breast, raw|pc:200
+Chicken thigh, skinless, cooked|pc:100
+Shrimp, cooked|pc:12
+Tofu, firm|pc:75
+White bread, slice|sl:30|toast
+Wholemeal bread, slice|sl:35|whole wheat brown bread
+Bagel|pc:100
+Croissant|pc:60
+Tortilla wrap|pc:60
+Jasmine rice, cooked|bowl:180,tbsp:15
+Sticky rice, cooked|pack:120
+Brown rice, cooked|bowl:180,tbsp:15
+Riceberry rice, cooked|bowl:180,tbsp:15
+Oats, dry|tbsp:8,cup:80
+Oatmeal, cooked with water|bowl:250
+Moo ping (grilled pork skewer)|stick:45
+Moo satay|stick:25
+Satay chicken with peanut sauce|stick:30
+Spring rolls, fried|pc:30
+Dim sum (siu mai)|pc:15
+Gyoza, fried|pc:20
+Sushi, salmon nigiri|pc:33
+Onigiri (rice ball) tuna mayo|pc:110
+Chicken nuggets|pc:17
+Pizza, cheese|sl:105
+Pizza, pepperoni|sl:105
+Burger, beef (regular)|pc:220|hamburger
+Cheeseburger|pc:230
+Hot dog|pc:100
+Fried chicken (fast food)|pc:100|kfc mcdonalds
+Donut, glazed|pc:60
+Cookies|pc:15
+Milk, whole|glass:250,box:200
+Milk, low-fat|glass:250,box:200
+Soy milk, unsweetened|glass:250,box:250
+Soy milk, sweetened|glass:250,box:250
+Cheddar cheese|sl:20
+Bacon, cooked|sl:8
+Ham, sliced|sl:15
+Chicken sausage|pc:45
+Butter|tbsp:14,tsp:5
+Olive oil|tbsp:14,tsp:5
+Cooking oil (vegetable)|tbsp:14,tsp:5
+Peanut butter|tbsp:16
+Honey|tbsp:21,tsp:7
+Sugar|tbsp:12,tsp:4
+Almonds|fr:1.2,hand:30
+Cashews|hand:30
+Peanuts, roasted|hand:30
+Whey protein powder|scoop:30|เวย์
+Greek yogurt, plain 0%|cup:170,tbsp:20|yoghurt
+Greek yogurt, plain full-fat|cup:170,tbsp:20|yoghurt
+Potato, boiled|pc:150
+Sweet potato, baked|pc:150
+Tomato|fr:100
+Cucumber|fr:200
+Carrot|fr:70
+Cola|can:330|coke coca-cola pepsi โค้ก เป๊ปซี่
+Cola zero|can:330|coke zero pepsi max diet coke light โค้กซีโร่ โค้กไม่มีน้ำตาล
+Beer|can:330
+Red wine|glass:150
+Khanom krok|pc:15
+Ice cream, vanilla|scoop:60
+Protein bar|pc:60
+Potato chips|pack:50
+Thai sausage (sai krok)|pc:40
+Rice crackers|pc:5
+Energy drink|can:250
+Sports drink|bottle:500
+Coconut water|glass:250
+French fries|pack:110|chips mcdonalds เฟรนช์ฟราย
+Bubble milk tea with pearls|glass:500|boba ชาไข่มุก
+Thai milk tea (cha yen), sweet|glass:400|ชาไทย
+Thai iced coffee (oliang), sweet|glass:400|
+Iced latte, no sugar|glass:400|
+Cappuccino|glass:250|
+Black coffee|glass:250|americano
+Instant noodles (Mama), prepared|bowl:450|ramen
+Rice porridge (jok) with pork|bowl:350|congee
+Pad thai with shrimp|plate:300|
+Pad kra pao with rice & fried egg|plate:450|basil
+Pad kra pao chicken (no rice)|plate:180|basil
+Pad kra pao pork (no rice)|plate:180|basil
+Khao man gai (chicken rice)|plate:380|hainanese
+Som tam Thai (papaya salad)|plate:250|
+Corn, cooked|fr:150|
+Salmon, cooked|pc:150|
+Protein shake (whey + water)|glass:300|
+Protein shake (whey + milk)|glass:350|
+Ramen, tonkotsu|bowl:600|
+Pasta, cooked|cup:140,plate:220|spaghetti
+Mozzarella|sl:25|
+Dark chocolate 70%|pc:10|

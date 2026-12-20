@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.16.0 — 2026-12-20
+Pytt's list: a guide people want to open, a client list the coach arranges himself, and a food list ready for nearly anything clients eat.
+- **Food list: 181 → 1,258 foods**, each with a Thai name and all ten numbers. Thai street food (224), Japanese/Korean/Chinese, Western, 7-Eleven and packaged food, fruit, vegetables, drinks, sauces, supplements.
+  - 382 single foods come from USDA FoodData Central (public domain); 297 dishes are worked out from their ingredients; 398 use typical published or label values. The last two groups say "typical recipe, so portions and shops differ". Pytt's rule stays: calories on the high side, protein on the low side.
+  - The list is generated (`tools/foods/`), loads in a quiet moment after the first screen and works offline.
+- **Search:** plain foods first ("chicken breast" → cooked), small typos ("chiken brest" → "Did you mean"), other names ("yoghurt", "kai jiao"), 11 groups to browse when the box is empty.
+- **Measures people think in:** eggs, cups, slices, plates, tablespoons, with − and +. Grams still work.
+- **Barcode scan:** camera, a photo, or the number typed in. Read on the phone; only the number goes to Open Food Facts. A pack that isn't there is typed in once and its barcode remembers it.
+- **Fixed:** picking a food and then typing another name kept the first food's numbers. They are cleared now; numbers typed by hand stay.
+- **Question of the day** on Status: a myth one day, "which has more…?" between two foods the next. +10 XP a day, right or wrong. 58 questions, every number checked against the food list by a test.
+- **Guide front page:** something useful for today, the question of the day, and the 14 topics as the questions people really ask ("Why did I gain 1 kg overnight?"). Each topic starts with a short answer; long lists fold. The old "New: Guide" card is gone.
+- **Coach: Pin & arrange.** Drag clients into any order (finger, mouse or arrow keys) and pin some on top. Nobody moves by themselves after that; who needs attention keeps a clear mark, and tapping "Need attention" shows only them. New clients appear at the top. One tap goes back to the automatic order. Clients never see it.
+- **Opening the app** takes the same time as 1.15 (every module is now fetched at once).
+- No security-rule change. CSP: `connect-src` now also allows `https://world.openfoodfacts.org` (barcode lookups).
+- Tests: 83 unit, 125 rules, 424 demo UI, 237 training UI, 77 real-backend. The training suite no longer fails when it is run on a rest day.
+
 ## 1.15.0 — 2026-12-16
 Pytt's list: calmer muscle colours, More nutrients that invites a tap, easier day switching, no giant plus, simpler plans, cardio, an obvious Discard, insulin + myth buster in the guide, X and Save always visible, a tidier Train page, and a UX/UI/colour check of the whole app.
 - **Train has four tabs: Workout · Ranks · History · Plan.** Workout shows only today: strength rank + body map, today's workout, this week. Muscle ranks, history + records, and plan + settings each have their own tab. Train in the menu always opens on Workout.

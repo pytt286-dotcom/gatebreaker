@@ -1,0 +1,102 @@
+#Japanese, Korean, Chinese
+Sushi, tuna nigiri|ซูชิทูน่า|200|pc:33|maguro|jrice:130,tuna:68,sugar:4,salt:0.8
+Sushi, shrimp nigiri (ebi)|ซูชิกุ้ง|200|pc:33|ebi|jrice:140,shrimp:56,sugar:4,salt:0.8
+Sushi, egg (tamago)|ซูชิไข่หวาน|200|pc:37|tamago|jrice:130,egg:60,sugar:8,nori:1,salt:0.8
+Sushi, eel (unagi)|ซูชิปลาไหล|200|pc:38|unagi|=205,9,28,6.5,0.4,5.5,480,130,1.5,55
+Sushi roll, California|แคลิฟอร์เนียโรล|200|pc:28|maki|jrice:115,crab:25,avo:22,cuc:14,mayo:10,nori:2,sesame:3,sugar:4,salt:0.8
+Sushi roll, salmon|มากิแซลมอน|180|pc:28|maki|jrice:115,salmon:50,nori:2.5,sugar:4,avo:8,salt:0.8
+Sushi roll, spicy tuna|สไปซี่ทูน่าโรล|200|pc:28|maki|jrice:115,tuna:52,mayo:14,cuc:12,nori:2,sugar:4,salt:0.8
+Sushi roll, fried (tempura roll)|โรลทอด / โรลเทมปุระ|220|pc:32|maki|jrice:110,shrimp:35,flour:14,oil:13,mayo:13,avo:14,nori:2,teri:12,sugar:4
+Sashimi, mixed|ซาชิมิรวม|120|sl:13||=145,22,0.5,6,0,0,60,400,1.2,50
+Salmon don (rice bowl)|ข้าวหน้าแซลมอน / แซลมอนด้ง|400|bowl:400|donburi|jrice:240,salmon:120,soy:8,sugar:4,nori:1,cuc:20
+Chicken teriyaki rice|ข้าวไก่เทอริยากิ|420|bowl:420|donburi|jrice:230,gaiskin:120,teri:28,sugar:8,oil:6,cab:28
+Katsudon (pork cutlet rice bowl)|ข้าวหน้าหมูทอดราดไข่ (คัตสึด้ง)|470|bowl:470|donburi katsu|jrice:235,pork:80,panko:18,flour:6,egg:65,oil:16,onion:30,soy:12,sugar:8
+Gyudon (beef rice bowl)|ข้าวหน้าเนื้อ (กิวด้ง)|420|bowl:420|donburi|jrice:240,beef:75,belly:15,onion:45,soy:12,sugar:9,stock:25
+Oyakodon (chicken and egg bowl)|โอยาโกะด้ง (ข้าวหน้าไก่กับไข่)|430|bowl:430|donburi|jrice:235,thigh:75,egg:65,onion:30,soy:11,sugar:8,stock:10
+Unadon (eel rice bowl)|ข้าวหน้าปลาไหล|380|bowl:380|donburi|=185,8.5,25,5.3,0.3,4,380,130,1.3,60
+Tempura don|ข้าวหน้าเทมปุระ (เทนด้ง)|420|bowl:420|donburi|jrice:240,shrimp:45,veg:45,flour:28,oil:22,soy:10,sugar:8,stock:15
+Tempura, shrimp|เทมปุระกุ้ง|120|pc:30||shrimp:60,flour:28,oil:19,egg:4,starch:4
+Tempura, vegetable|เทมปุระผัก|120|pc:25||veg:65,flour:26,oil:18,egg:4,starch:4
+Tonkatsu (pork cutlet)|ทงคัตสึ (หมูชุบเกล็ดขนมปังทอด)|160|pc:160|katsu|pork:108,panko:22,flour:7,egg:8,oil:18
+Chicken katsu|ไก่คัตสึ (ไก่ชุบเกล็ดขนมปังทอด)|160|pc:160||chick:110,panko:22,flour:7,egg:8,oil:16
+Japanese curry rice with pork cutlet|ข้าวแกงกะหรี่หมูทอด (คัตสึคาเร)|550|plate:550|katsu curry|jrice:240,pork:75,panko:17,flour:5,oil:14,curryroux:28,potato:40,carrot:20,onion:25,water:100
+Japanese curry rice|ข้าวแกงกะหรี่ญี่ปุ่น|480|plate:480||jrice:240,beef:45,curryroux:28,potato:45,carrot:25,onion:30,water:95
+Karaage (Japanese fried chicken)|คาราอาเกะ (ไก่ทอดญี่ปุ่น)|150|pc:30||gaiskin:115,starch:16,oil:14,soy:7,garlic:2
+Yakitori, chicken|ยากิโทริ (ไก่ย่างเสียบไม้)|80|stick:40||gaiskin:66,onion:8,teri:8,sugar:1
+Takoyaki|ทาโกะยากิ|160|pc:27||=225,7.5,24,11,1.1,3.5,520,140,2.3,75
+Okonomiyaki|โอโคโนมิยากิ|300|pc:300||=205,8.5,17.5,11.5,1.6,4.5,520,200,3,90
+Yakisoba|ยากิโซบะ|320|plate:320||=180,6.5,23,7,1.8,4,560,150,1.6,20
+Yaki udon|ยากิอุด้ง|350|plate:350||udon:215,pork:45,cab:45,carrot:10,oil:14,soy:11,oys:6,sugar:3
+Udon soup, plain (kake)|อุด้งน้ำ|500|bowl:500||udon:220,soy:20,sugar:5,onion:8,stock:247
+Udon soup with tempura|อุด้งเทมปุระ|550|bowl:550||udon:220,shrimp:30,flour:15,oil:11,soy:20,sugar:5,stock:249
+Curry udon|อุด้งแกงกะหรี่|520|bowl:520||udon:220,beef:35,curryroux:25,onion:25,carrot:10,water:205
+Cold soba with dipping sauce (zaru soba)|ซารุโซบะ|280|plate:280||=108,4.8,21,0.6,1.4,1.5,370,60,0.1,0
+Ramen, shoyu|ราเมนโชยุ|600|bowl:600||ramen:190,belly:35,egg:25,bam:15,soy:22,oil:8,nori:1,stock:304
+Ramen, miso|ราเมนมิโสะ|600|bowl:600||ramen:190,mpork:35,egg:25,corn:20,sprout:30,miso:28,oil:10,stock:262
+Ramen, dry (abura / mazesoba)|มาเซโซบะ (ราเมนแห้ง)|400|bowl:400|mazesoba|ramen:215,mpork:55,belly:25,egg:40,oil:16,soy:16,onion:15,nori:2,sugar:5
+Tsukemen|สึเคเมน|500|bowl:500||ramen:260,belly:40,egg:25,soy:20,oil:9,sugar:5,stock:141
+Miso soup with tofu|ซุปมิโสะ|200|bowl:200||miso:15,tofu:25,veg:5,stock:80,water:75
+Chawanmushi|ไข่ตุ๋นญี่ปุ่น (ชาวันมูชิ)|150|bowl:150||egg:52,shrimp:12,mush:6,soy:3,stock:77
+Gyoza, pan-fried|เกี๊ยวซ่าหน้ากระทะ|120|pc:20|gyoza|wrap:42,mpork:34,cab:32,oil:8,soy:3,water:6
+Gyoza, steamed / boiled|เกี๊ยวซ่านึ่ง / ต้ม|120|pc:20||wrap:42,mpork:34,cab:32,oil:1,soy:3,water:10
+Onigiri, salmon|ข้าวปั้นแซลมอน (โอนิกิริ)|110|pc:110|rice ball|jrice:90,salmon:17,nori:2,salt:0.8
+Sukiyaki, Japanese beef|สุกี้ยากี้เนื้อญี่ปุ่น|400|bowl:400||beef:80,belly:20,tofu:60,cab:80,mush:40,glass:40,soy:22,sugar:15,stock:43
+Shabu shabu, pork (meat, veg, broth)|ชาบูหมู (เนื้อ ผัก น้ำซุป)|450|bowl:450|shabu|pork:110,belly:30,cab:110,mush:45,tofu:30,soy:7,sugar:3,stock:115
+Shabu shabu, beef (meat, veg, broth)|ชาบูเนื้อ (เนื้อ ผัก น้ำซุป)|450|bowl:450|shabu|beef:115,belly:30,cab:110,mush:45,tofu:30,soy:7,sugar:3,stock:110
+Bento box, grilled salmon|เบนโตะแซลมอนย่าง|450|box:450||jrice:210,salmon:100,egg:30,veg:80,soy:6,sugar:3,oil:4,water:17
+Japanese potato korokke|โคร็อกเกะ|80|pc:80|croquette|potato:48,mbeef:6,panko:11,egg:3,oil:11,flour:3
+Bibimbap|บิบิมบับ (ข้าวยำเกาหลี)|500|bowl:500||jrice:230,beef:55,fegg:50,sprout:40,carrot:25,veg:45,gochu:22,oil:10,sugar:3,water:15
+Bulgogi (beef)|บุลโกกิเนื้อ|180|plate:180||beef:115,onion:25,soy:12,sugar:9,oil:6,garlic:4,sesame:1,water:8
+Bulgogi with rice|ข้าวบุลโกกิ|420|plate:420||jrice:240,beef:100,onion:30,soy:12,sugar:9,oil:6,garlic:4,veg:19
+Korean BBQ pork belly (samgyeopsal)|ซัมกยอบซัล (สามชั้นย่าง)|150|sl:15|korean bbq|belly:142,garlic:4,salt:0.6
+Korean BBQ pork belly with lettuce and sauce|หมูสามชั้นย่างห่อผัก|250|plate:250||belly:130,lett:60,kimchi:35,gochu:14,garlic:5,oil:3
+Kimchi fried rice|ข้าวผัดกิมจิ|380|plate:380||jrice:240,kimchi:65,fegg:45,sausage:15,oil:14,gochu:6
+Kimchi stew with pork (kimchi jjigae)|ซุปกิมจิหมู (กิมจิจิเก)|400|bowl:400||kimchi:100,belly:45,tofu:60,gochu:6,oil:3,stock:186
+Soft tofu stew (sundubu jjigae)|ซุนดูบูจิเก (ซุปเต้าหู้อ่อน)|400|bowl:400||tofu:150,egg:45,clam:15,pork:15,kimchi:20,gochu:7,oil:8,stock:140
+Soybean paste stew (doenjang jjigae)|ซุปเต้าเจี้ยวเกาหลี (ทเวนจังจิเก)|400|bowl:400||tofu:70,veg:80,potato:30,miso:26,beef:20,stock:174
+Budae jjigae (army stew)|บูแดจิเก (ซุปกองทัพ)|500|bowl:500||instn:90,sausage:45,ham:25,kimchi:50,tofu:40,proc:12,gochu:8,stock:230
+Korean fried chicken, spicy-sweet|ไก่ทอดเกาหลีซอสหวานเผ็ด|200|pc:45|yangnyeom|fchick:160,gochu:14,sugar:12,ket:8,starch:4,oil:4
+Korean fried chicken, plain|ไก่ทอดเกาหลี|180|pc:40||fchick:172,starch:6,oil:4
+Tteokbokki|ต๊อกบกกี|250|plate:250|topokki|=165,3.7,34,1.6,1.2,8,480,100,0.4,10
+Rabokki (with noodles)|ราบกกี|350|plate:350||=180,4.7,34,3,1.4,7,540,110,1.2,15
+Kimbap|คิมบับ|230|pc:23|gimbap|jrice:140,egg:22,ham:15,carrot:15,veg:20,cuc:8,oil:5,nori:3,salt:0.8
+Japchae|จับแช (วุ้นเส้นผัดเกาหลี)|280|plate:280||glass:170,beef:30,carrot:20,mush:20,veg:20,oil:11,soy:9,sugar:8,sesame:1
+Korean pancake, seafood (pajeon)|พาจอน (แพนเค้กต้นหอมทะเล)|200|pc:50|jeon|=205,6.5,24,9.2,1.6,1.8,460,160,1.2,60
+Korean corn dog|คอร์นดอกเกาหลี|130|stick:130|hotdog|=300,8.5,32,15.5,1.2,7,560,130,5.5,35
+Korean cold noodles (naengmyeon)|แนงมยอน (บะหมี่เย็น)|550|bowl:550||=88,3.6,16.5,0.9,1.1,3,370,70,0.2,20
+Jajangmyeon (black bean noodles)|จาจังมยอน|500|bowl:500||=145,5,22,4.3,1.6,3.5,480,140,1.2,12
+Samgyetang (ginseng chicken soup)|ไก่ตุ๋นโสม (ซัมกเยทัง)|600|bowl:600||=85,8.5,4.5,3.6,0.2,0.2,280,100,1,38
+Korean egg roll (gyeran mari)|ไข่ม้วนเกาหลี|120|pc:30||egg:98,carrot:8,onion:8,oil:7,salt:0.6
+Chicken rice, Hainanese (no skin)|ข้าวมันไก่ไหหลำ|370|plate:370||rice:215,oil:11,chick:105,cuc:25,soy:6,sugar:2
+Kung pao chicken|ไก่ผัดพริกแห้ง (กังเปา)|200|plate:200||thigh:105,peanut:14,veg:40,oil:15,soy:10,sugar:6,starch:4,water:6
+Sweet and sour pork, Chinese (battered)|หมูเปรี้ยวหวาน (ชุบแป้งทอด)|220|plate:220||pork:80,starch:20,oil:17,pine:28,veg:30,ket:20,sugar:20,water:5
+Orange chicken|ไก่ซอสส้ม|200|plate:200||fchick:130,sugar:24,starch:10,oil:5,soy:8,water:23
+Mapo tofu|มาโปโทฟุ|250|bowl:250|mabo|tofu:150,mpork:35,tj:12,oil:13,soy:4,starch:4,sugar:2,water:30
+Peking duck with pancake|เป็ดปักกิ่ง (ห่อแป้ง)|150|pc:50||duck:65,wrap:45,dsoy:9,sugar:4,cuc:20,onion:6
+Char siu pork with egg noodles|บะหมี่หมูแดงฮ่องกง|350|bowl:350||eggn:200,redpork:70,kale:45,oil:11,oys:9,soy:6
+Dim sum, shrimp dumpling (har gow)|ฮะเก๋า|90|pc:23|har gow|=150,8.5,19,4.5,0.8,1.2,450,90,1.1,60
+Dim sum, steamed pork bun (char siu bao)|ซาลาเปาหมูแดง|80|pc:80|char siu bao|=255,8.5,42,5.8,1.3,11,400,120,1.8,15
+Steamed bun with minced pork|ซาลาเปาหมูสับ|100|pc:100|salapao|=240,9,35,7,1.3,6,420,130,2.4,30
+Steamed bun, plain (mantou)|หมั่นโถว|60|pc:60|mantou|=240,7,50,1.2,1.5,5,180,90,0.2,0
+Fried mantou with condensed milk|หมั่นโถวทอดนมข้น|120|pc:40||=345,7,52,12,1.3,16,200,130,4.8,8
+Steamed bun with lava custard|ซาลาเปาไส้ครีมลาวา|50|pc:50|lava bun|=310,6,42,12.8,0.8,18,220,90,6,130
+Rice noodle rolls (cheung fun)|ก๋วยเตี๋ยวหลอด|200|plate:200|cheung fun|=140,5,20,4.3,0.8,2.5,480,90,1,15
+Xiao long bao (soup dumplings)|เสี่ยวหลงเปา|120|pc:25|xiaolongbao|=215,9.5,22,9.5,0.9,1.8,450,130,3.2,30
+Spring rolls, vegetable, fried|ปอเปี๊ยะทอดไส้ผัก|90|pc:30||=275,4.2,31,14.8,1.9,3,420,130,3.5,2
+Hot and sour soup|ซุปเปรี้ยวเผ็ด (ซุปเสฉวน)|250|bowl:250||egg:15,tofu:25,mush:20,pork:10,starch:6,soy:8,water:60,stock:106
+Fish maw soup|กระเพาะปลาน้ำแดง|350|bowl:350||=62,5,5.5,2.3,0.3,0.8,420,60,0.6,30
+Mala soup (malatang)|หม่าล่าทั่ง|500|bowl:500|mala|pork:45,balls:35,glass:75,cab:70,mush:35,ftofu:20,oil:17,peanut:5,miso:6,stock:192
+Mala skewers, grilled|หม่าล่าเสียบไม้|40|stick:20|mala|=245,18,5,17,0.8,1.5,900,260,5,70
+Mala stir-fry (mala xiang guo)|หม่าล่าผัดแห้ง|350|plate:350|mala|pork:60,belly:20,balls:35,potato:40,mush:40,cab:60,ftofu:25,oil:30,soy:12,sugar:5,peanut:8
+Hot pot, spicy mala broth (meat and veg)|หม้อไฟหม่าล่า (เนื้อ ผัก)|500|bowl:500|hotpot|beef:75,belly:35,balls:35,cab:100,mush:50,tofu:40,oil:22,salt:1.2,stock:142
+Tea-smoked / soy sauce chicken|ไก่ซีอิ๊วฮ่องกง|150|pc:40||gaiskin:135,soy:10,sugar:6
+Beef and broccoli|เนื้อผัดบรอกโคลี|220|plate:220||beef:95,veg:85,oil:13,soy:9,oys:8,sugar:4,starch:4
+Egg fried rice, Yangzhou style|ข้าวผัดหยางโจว|350|plate:350|yang chow|rice:215,shrimp:25,redpork:25,egg:35,veg:20,oil:18,soy:5,salt:0.6
+Chinese stir-fried greens with garlic|ผัดผักกระเทียม|180|plate:180||kale:155,oil:13,garlic:5,salt:1
+Egg drop soup|ซุปไข่|250|bowl:250||egg:35,starch:4,stock:211
+Taiwanese fried chicken cutlet (XXL)|ไก่ทอดไต้หวัน (ไก่ชิ้นใหญ่)|220|pc:220|hot star|fchick:180,starch:22,oil:12,soy:4
+Pho with beef (Vietnamese)|เฝอเนื้อ|550|bowl:550|pho|ricen:180,beef:60,sprout:25,onion:10,fs:9,sugar:2,stock:264
+Banh mi|บั๋นหมี่ (แซนด์วิชเวียดนาม)|220|pc:220||=250,10.5,29,10,1.7,4.5,620,170,2.5,30
+Fresh rice paper rolls with shrimp|แหนมเนืองสด / โรลแป้งเวียดนามกุ้ง|160|pc:80|goi cuon summer roll|ricep:20,ricen:35,shrimp:35,pork:12,lett:35,cuc:15,fs:3,sugar:4
+Nem nuong set (Vietnamese grilled pork wraps)|แหนมเนือง (ชุด)|250|plate:250||=165,8.5,17,6.8,1.4,6,480,200,2.3,30
+Bun cha|บุ๋นจ่า|450|bowl:450|bun cha|ricen:190,mpork:50,belly:30,lett:60,fs:14,sugar:12,lime:10,water:84
