@@ -58,7 +58,7 @@ app/js/chartmath.js     pure chart maths (date ticks, axis steps, line interpola
 app/js/store/firebase.js, store/demo.js   the two interchangeable backends
 firestore.rules         security rules (coach email placeholder COACH_EMAIL_HERE)
 notifier/               free push-notification job (GitHub Actions every 5 min, firebase-admin + FCM); plan.mjs = what to send (tested), notify.mjs = I/O. See notifier/README.md
-tests/                  unit tests (calc, notifier, design, looks, i18n, train), rules tests, demo e2e, training e2e (1.11), Firebase-emulator e2e
+tests/                  unit tests (calc, notifier, design, looks, i18n, train, foods), rules tests, demo e2e, training e2e (1.11), Firebase-emulator e2e
 ```
 
 ## 3. Data model (Firestore)
@@ -155,7 +155,7 @@ Year-chunked docs keep reads cheap (free tier: 50k reads/day). Coach roster uses
 - Card titles: `.win-h .tag` is a plain title with a coloured bar (no boxed glow). Status marks are rings (`.quest .ck`), never checkbox-looking. On/off settings use `.toggle` switches. Chart period chips stay on one row (`.ranges`). Long history lists show 3 with "Show all".
 - The `+` button adds `body.has-fab`, which reserves space so it never covers the last card. Sticky bars (`.savebar`) are solid.
 - **Scroll positions (1.7):** `render()` replaces the whole screen, so `saveScroll()`/`restoreScroll()` (app.js) remember every element the user scrolled (captured `scroll` events) and the page position, and put them back when the route is the same. The selected option (`.on`, `aria-selected`) is then nudged into view if it's off-screen. Works for any scroll row without extra code; don't add per-row fixes.
-- Food guide (1.7): Essentials = numbered 3×2 tile grid (`.gmain .gtile`), Good to know = swipe row of small cards (`.gextra .gx`, 1.9: icon, one-line reason to open from `HOOK`, reading time from `readMins()`, ✓ Read), quieter than the numbered Essentials. Goal card (`.ggoal`) opens on `goalOf(profile)`; `S.ui.guideGoal` holds a switch. Topics opened are remembered on the device (`pt-guide-read`). The Food log card (`guideNudge`, views.js) picks: protein gap ≥ 20 g → fibre gap ≥ 8 g → near/over the limit (not when gaining) → tip of the day.
+- Food guide (1.7; the topic menu was replaced by the 1.16 front page below): Essentials = numbered 3×2 tile grid (`.gmain .gtile`), Good to know = swipe row of small cards (`.gextra .gx`, 1.9: icon, one-line reason to open from `HOOK`, reading time from `readMins()`, ✓ Read), quieter than the numbered Essentials. Goal card (`.ggoal`) opens on `goalOf(profile)`; `S.ui.guideGoal` holds a switch. Topics opened are remembered on the device (`pt-guide-read`). The Food log card (`guideNudge`, views.js) picks: protein gap ≥ 20 g → fibre gap ≥ 8 g → near/over the limit (not when gaining) → tip of the day.
 
 - **1.15 Train tabs:** Workout (rank + body map, Today card with day buttons, this week) · Ranks · History (records, cardio bests, totals, workouts) · Plan (plan, training days, A/B switch, units, library). Keep Workout to today only; new things go in the other tabs. Pytt found the old single page overwhelming.
 - **1.15 plans are simple by default.** Never bring A/B or 1/2 day names back as a default. `tidyPlan()` (data.js) simplifies old unedited plans on load and writes it once.
@@ -165,7 +165,7 @@ Year-chunked docs keep reads cheap (free tier: 50k reads/day). Coach roster uses
 - **1.15 Guide** (was Food guide; route still `#guide`): Myth buster at `#guide/myths`, guesses on the device (`pt-myths`). Every claim needs a source or a plain fact behind it; some claims must be true.
 
 - **1.16 Guide front page** (`#guide`): For you today → question of the day → `ASK` (topic, question, short answer; order = order on the page). Topic page: question, short answer, intro, goal card, folded lists (`details.gfold` with an id; app.js keeps them open across redraws). A new topic needs a line in `ASK` (a test checks).
-- **1.16 question of the day:** one write a day (`saveQuiz`), +10 XP right or wrong, n capped at the days since the start date. Answered = one line on Status. Never add a second daily card.
+- **1.16 question of the day:** one write a day (`saveQuiz`), +10 XP right or wrong, n capped at the days since they joined (`C.daysHere`, so "Restart my forecast" takes nothing away). Answered = one line on Status. Never add a second daily card.
 - **1.16 client order:** no `order` saved = automatic (who needs the coach first). With an order nobody moves by themselves; `needScore` only adds the mark and feeds the "Need attention" filter. Arranging happens in a sheet so live updates never move a row under a finger; while dragging, the neighbours move in the DOM, never the dragged row (it would lose the pointer).
 - **1.16 foods:** to add foods edit `tools/foods/spec/*.txt` and rebuild. Thai dishes are worked out from recipes; the Mahidol (INMU) tables are copyrighted and must not be copied.
 
