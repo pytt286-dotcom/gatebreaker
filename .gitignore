@@ -9,3 +9,4 @@ _docs/
 tests/_*.mjs
 tools/.art-src/
 tests/_*.mjs
+__pycache__/
