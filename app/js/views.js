@@ -147,7 +147,7 @@ export function clientHome() {
   const n = d.today.n || 0;
   const q = [];
   const over = b.level === 'over';
-  const band = C.clearBand(d.plan), lo = Math.round(d.ep.target * band.low), hi = Math.round(d.ep.target * band.high);
+  const { lo, hi } = C.clearRange(d.ep.target, d.plan);
   const overBand = b.used > hi;
   q.push({ done: false, fail: overBand, t: t('Eat {lo}–{hi} kcal today', { lo: fmtN(lo), hi: fmtN(hi) }), s: overBand ? t('Above the range today. Tomorrow is a new quest.') : t('Your limit is {n} kcal. Finish today anywhere in this range to clear the day.', { n: fmtN(d.ep.target) }), v: t('{n} eaten', { n: fmtN(b.used) }) });
   q.push({ done: n >= 3, t: t('Log at least 3 foods'), s: t('Every meal and snack counts, even small ones'), v: `${Math.min(n, 3)} / 3` });
@@ -511,9 +511,9 @@ export function guideNudge(rec, ep, b, profile, { front = false, quiz = false } 
   else { const tip = dailyTip(goal, S.today); to = tip.s.id; kick = t('Tip of the day · {topic}', { topic: t(tip.s.title) }); big = t(tip.text); sub = t('More picks for {goal}', { goal: gn }); }
   const topic = GUIDE.find((s) => s.id === to), gc = topic ? topic.color : to ? 'var(--acc)' : 'var(--alt)';
   if (front) return `<a class="gyou" href="#guide/${to}" style="--gc:${gc}"><small>${esc(t('For you today'))}</small><b>${esc(big)}</b><span>${esc(sub)} <i aria-hidden="true">›</i></span></a>`;
-  return `<a class="gnudge" href="#guide${to ? `/${to}` : ''}" style="--gc:${gc}" aria-label="${esc(t('Guide: {what}', { what: big }))}">
+  return `<a class="gnudge" href="#guide${to ? `/${to}` : ''}" style="--gc:${gc}" aria-label="${esc(t('Food Guide: {what}', { what: big }))}">
     <span class="gn-ic" aria-hidden="true">${I.book}</span>
-    <span class="gn-t"><small>${esc(t('Guide · {what}', { what: kick }))}</small><b>${esc(big)}</b><span>${esc(sub)} ${I.right}</span></span></a>`;
+    <span class="gn-t"><small>${esc(t('Food Guide · {what}', { what: kick }))}</small><b>${esc(big)}</b><span>${esc(sub)} ${I.right}</span></span></a>`;
 }
 
 ACTIONS['food-day'] = (el) => {
@@ -621,7 +621,7 @@ export function foodSheet(ch, date, id, meal) {
         if (f.ask) { per_.textContent = t('{coach} will fill in the calories. A photo helps them estimate.', { coach: coachName() }); return; }
         if (f.k100 !== null && !f.manual) {
           const m = [f.p100 !== null ? t('{n} g protein', { n: fmtN(f.p100, 1) }) : '', f.c100 !== null ? t('{n} g carbs', { n: fmtN(f.c100, 1) }) : '', f.f100 !== null ? t('{n} g fat', { n: fmtN(f.f100, 1) }) : '', f.fb100 !== null ? t('{n} g fibre', { n: fmtN(f.fb100, 1) }) : ''].filter(Boolean).join(' · ');
-          const tags = foodTags({ kcal100: f.k100, p100: f.p100, fb100: f.fb100 }).map((x) => t(x)); if (f.est) tags.push(t('typical recipe, so portions and shops differ'));
+          const tags = foodTags({ kcal100: f.k100, p100: f.p100, fb100: f.fb100 }).map((x) => t(x)); if (f.est) tags.push((foodMeta(name.value) || {}).cat === 'store' ? t('typical pack label; scan yours for the exact numbers') : t('typical recipe, so portions and shops differ'));
           per_.textContent = (g.value === '' ? t('Amount unknown: the numbers are for a typical serving ({n} g). Change them if your portion was bigger or smaller.', { n: fmtN(f.serving || 100) }) : t('{kcal} kcal{macros} per 100 g · the numbers follow the amount', { kcal: fmtN(f.k100, 0), macros: m ? ' · ' + m : '' })) + (tags.length ? ` · ${tags.join(', ')}` : '');
         } else if (f.serving === 0) per_.textContent = t('Your usual serving. Change the numbers if this one was different.');
         else per_.textContent = g.value === '' ? t('No weight? That\'s fine: type your best guess of the calories, or tick "Ask coach".') : t('Type calories from the label, or pick a food to auto-calculate.');
@@ -680,7 +680,7 @@ export function foodSheet(ch, date, id, meal) {
         if (x.kcal100 !== undefined) { g.focus(); g.select(); } else k.focus();
       };
       let browse = null; // the open group while browsing
-      const row = (x, i) => `<button type="button" data-i="${i}" role="option"><span>${esc(x.name)}${x.mine ? `<span class="mine">${esc(t('RECENT'))}</span>` : ''}</span><small>${x.kcal100 !== undefined ? `${fmtN(x.kcal100)} kcal/100 g` : esc(t('{n} kcal/serving', { n: fmtN(x.kcalServ) }))}</small></button>`;
+      const row = (x, i) => `<button type="button" data-i="${i}" role="option"><span>${esc(x.name)}${x.mine ? `<span class="mine">${esc(t('RECENT'))}</span>` : ''}</span><small>${x.pack ? esc(t('{n} kcal · {g} g', { n: fmtN((x.kcal100 * x.serving) / 100), g: fmtN(x.serving) })) : x.kcal100 !== undefined ? `${fmtN(x.kcal100)} kcal/100 g` : esc(t('{n} kcal/serving', { n: fmtN(x.kcalServ) }))}</small></button>`;
       const showSugg = () => {
         const q = name.value.trim();
         if (q) browse = null;
@@ -688,11 +688,11 @@ export function foodSheet(ch, date, id, meal) {
         const chosen = (f.k100 !== null || f.serving === 0) && list.length >= 1 && list[0].name === name.value;
         if (chosen || (!q && !browse && f.pend)) { sugg.innerHTML = ''; sugg.classList.add('hide'); return; }
         sugg.classList.remove('hide');
-        const cats = `<div class="browse"><span class="hint">${esc(t('Or browse'))}</span><div class="chips">${FOOD_CATS.map(([c, l]) => `<button type="button" class="chip sm" data-cat="${c}">${esc(t(l))}</button>`).join('')}</div></div>`;
+        const cats = `<div class="browse"><span class="hint">${esc(t('Browse'))}</span><div class="chips">${FOOD_CATS.map(([c, l]) => `<button type="button" class="chip sm" data-cat="${c}">${esc(t(l))}</button>`).join('')}</div></div>`;
         const head = browse ? `<div class="bh"><button type="button" class="link" data-cat="">‹ ${esc(t('Back'))}</button><b>${esc(t(FOOD_CATS.find(([c]) => c === browse)[1]))}</b><small class="dim">${list.length}</small></div>`
-          : !q ? (list.length ? `<div class="hint" style="padding:8px 12px">${esc(t('Your recent foods'))}</div>` : '')
+          : !q ? cats + (list.length ? `<div class="hint" style="padding:8px 12px">${esc(t('Your recent foods'))}</div>` : '')
             : list.length && list[0].typo ? `<div class="hint" style="padding:8px 12px">${esc(t('Did you mean:'))}</div>` : '';
-        sugg.innerHTML = head + list.map(row).join('') + (!q && !browse ? cats : '') + (q && !list.length ? `<p class="hint" style="padding:10px 12px;margin:0">${esc(coachSide ? t('Not in the list. Type the calories yourself.') : t('Not in the list. Type the calories yourself, scan the barcode, or tick "Ask coach".'))}</p>` : '');
+        sugg.innerHTML = head + list.map((x, i) => (browse && x.sec && x.sec !== (list[i - 1] || {}).sec ? `<div class="bsec">${esc(t(x.sec))}</div>` : '') + row(x, i)).join('') + (q && !list.length ? `<p class="hint" style="padding:10px 12px;margin:0">${esc(coachSide ? t('Not in the list. Type the calories yourself.') : t('Not in the list. Type the calories yourself, scan the barcode, or tick "Ask coach".'))}</p>` : '');
         sugg.scrollTop = 0;
         sugg.onclick = (e) => {
           const cb = e.target.closest('[data-cat]'); if (cb) { browse = cb.dataset.cat || null; showSugg(); return; }
@@ -709,13 +709,14 @@ export function foodSheet(ch, date, id, meal) {
         const link = `<a href="${OFF}/product/${encodeURIComponent(code)}" target="_blank" rel="noopener noreferrer">Open Food Facts ↗</a>`;
         if (res.st === 'ok') {
           const x = res.item;
-          pick(x, { bc: code, units: x.pack ? [['pack', x.pack]] : [], src: `${esc(t('Found. Check the numbers against the label before you save.'))} <span class="dim">© ${link}</span>` });
+          pick(x, { bc: code, units: x.pack ? [['pack', x.pack]] : [], src: `${esc(x.whole ? t('Found. The database had this box\'s numbers for the whole pack, so they were worked out per 100 g. Check them against the label.') : t('Found. Check the numbers against the label before you save.'))} <span class="dim">© ${link}</span>` });
           return;
         }
         dropAuto(); clearFood(); drawUnits(); f.bc = code; f.pend = true;
         name.value = (res.item && res.item.name) || '';
         sugg.innerHTML = ''; sugg.classList.add('hide');
-        source(esc(res.st === 'offline' ? t('No connection to the food database. Type the numbers from the label; this barcode will remember them.') : t('This pack isn\'t in the database yet. Type the numbers from its label once, and this barcode will fill them in next time.')));
+        source(esc(res.st === 'offline' ? t('No connection to the food database. Type the numbers from the label; this barcode will remember them.') : t('This pack isn\'t in the database yet. Type the numbers from its label once, and this barcode will fill them in next time.')) + ` <button type="button" class="link" id="fs-like">${esc(t('Or pick a similar 7-Eleven food'))}</button>`);
+        const like = $('#fs-like', el); if (like) like.onclick = () => { name.value = ''; browse = 'store'; showSugg(); };
         per(); (name.value ? k : name).focus();
       };
       $('#fs-scan', el).onclick = async () => { name.blur(); const code = await scanSheet(); if (code) useCode(code); };
@@ -1420,7 +1421,7 @@ export function meView(ch) {
       <a class="linkrow" href="#train">${I.dumbbell}<span class="grow">${esc(t('Train: plan, workouts, muscle ranks'))}<small>${esc(d.tr && d.tr.overall !== null ? t('Strength rank: {rank}', { rank: tierText(d.tr.overall) }) : t('Pick a gym plan and start ranking your muscles'))}</small></span><span class="chev">${I.right}</span></a>
       <a class="linkrow" href="#rank">${I.bolt}<span class="grow">${esc(t('Hunter rank, titles and XP'))}<small>${esc(j.next ? t('Next: {rank}', { rank: t(j.next.name) }) : t('Highest rank reached'))}</small></span><span class="chev">${I.right}</span></a>
       ${appearanceRow(ch, j)}
-      <a class="linkrow" href="#guide">${I.book}<span class="grow">${esc(t('Guide'))}<small>${esc(t('What to eat, insulin, bloating, and the Myth buster'))}</small></span><span class="chev">${I.right}</span></a>
+      <a class="linkrow" href="#guide">${I.book}<span class="grow">${esc(t('Food Guide'))}<small>${esc(t('What to eat, insulin, bloating, and the Myth buster'))}</small></span><span class="chev">${I.right}</span></a>
       <a class="linkrow" href="#notes">${I.notes}<span class="grow">${esc(t('Notes with {coach}', { coach: coachName() }))}<small>${esc(t('Meal ideas, plans and reminders'))}</small></span><span class="chev">${I.right}</span></a>
     </div></section>
   ${langCard()}

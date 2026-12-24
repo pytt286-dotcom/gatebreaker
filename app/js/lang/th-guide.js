@@ -730,7 +730,6 @@ export const TH_GUIDE = {
   "More myths to check": "เช็กความเชื่ออื่น ๆ",
   "Right!": "ถูกต้อง!",
   "Not this time": "ยังไม่ใช่",
-  "What people ask most": "เรื่องที่คนถามบ่อยที่สุด",
   "{n} short reads": "{n} เรื่องสั้น ๆ",
   "True or myth? Test what you know about fitness": "จริงหรือแค่ความเชื่อ ลองทดสอบความรู้เรื่องฟิตเนส",
   "{n} things people say": "{n} เรื่องที่คนมักพูดกัน",

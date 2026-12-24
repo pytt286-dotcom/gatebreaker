@@ -14,7 +14,7 @@ import { FOODS, searchFoods, foodName, thKey } from '../app/js/foods.js';
 import { TH_FOOD } from '../app/js/foods-th.js';
 import { TH } from '../app/js/lang/th.js';
 import { t, tn, useLang, addDict, lang } from '../app/js/i18n.js';
-import { EXERCISES, GROUPS, EQUIP } from '../app/js/exercises.js';
+import { EXERCISES, GROUPS, PARTS, EQUIP } from '../app/js/exercises.js';
 import { TIERS } from '../app/js/strength.js';
 import * as PR from '../app/js/programs.js';
 import { MICROS } from '../app/js/foods-micro.js';
@@ -84,7 +84,7 @@ for (const c of MYTH_CATS) guideKeys.add(c.name);
 for (const k of guideKeys) keys.add(k);
 // 1.11 training catalogues: exercise names + how-to, muscle groups, equipment, tiers, plans, days, nutrients
 for (const e of EXERCISES) { keys.add(e.name); for (const h of e.how) keys.add(h); }
-for (const g of GROUPS) { keys.add('muscle: ' + g.name); keys.add(g.desc); } // muscle names use their own keys (train.js mt)
+for (const g of [...GROUPS, ...PARTS]) { keys.add('muscle: ' + g.name); keys.add(g.desc); } // muscle names use their own keys (train.js mt)
 for (const q of EQUIP) keys.add(q.name);
 for (const x of TIERS) keys.add(x.name);
 for (const l of PR.LEVELS) { keys.add(l.name); keys.add(l.desc); }
@@ -121,7 +121,7 @@ test('no stale Thai entries (keys the app no longer uses)', () => {
   assert.deepEqual(stale, [], `stale: ${JSON.stringify(stale)}`);
 });
 test('Thai text is really Thai (not English left in by mistake)', () => {
-  const ok = /^(Lv \{n\}|\{n\}|kcal|XP)$/;
+  const ok = /^(Lv \{n\}|\{n\}|= \{n\} kcal|kcal|XP)$/;
   for (const k of keys) {
     const v = TH[k]; if (typeof v !== 'string' || ok.test(k)) continue;
     if (/[a-z]{3}/i.test(k)) assert.ok(/[฀-๿]/.test(v) || /^[\w .,:%()+\-–/{}·]+$/.test(v), `no Thai letters in: ${k} → ${v}`);

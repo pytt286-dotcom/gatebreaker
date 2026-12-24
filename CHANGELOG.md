@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.17.0 — 2026-12-24
+Pytt's list: 7-Eleven and Thai food, the calorie range in real numbers, E and D ranks that look different, professional muscle badges, detailed muscles, "Food Guide", a tidier guide, and no slowing down.
+- **Food list: 1,258 → 1,496.** New first group "7-Eleven & packaged": 172 packs (EZYGO and EZY Choice boxes, toasties, buns, CP chicken and eggs, sausages, bread, noodles, snacks, milk and protein drinks) under 12 headings, shown per pack. Numbers are rounded from published labels. Plus 69 everyday Thai dishes that were missing (khao rat kaeng, kua kling, tom luead moo, tam taeng, nam tao hoo…). Typing "7-11" or "เซเว่น" opens the shelf. Fixed: a ham-and-cheese toastie had the wrong English name.
+- **Barcodes:** ready meals whose whole-box numbers were typed into Open Food Facts as "per 100 g" are corrected and the screen says so (a 430 kcal box would have been logged as over 1,100). An unknown pack offers a similar 7-Eleven food and remembers the barcode. Packs stay per client (Pytt's choice).
+- **Allowed calories (coach):** first card in Plan, with the exact lowest and highest kcal, set in kcal or %. Also on every client in the list and on Overview. The numbers shown are exactly the ones that clear a day.
+- **Rank colours:** E / Mortal is moss green (was brown), D / Warrior a deeper bronze. A test keeps every pair apart.
+- **Muscle badges:** the same ladder of shields, laurel, star, wings and crown, now modelled and rendered in 3D (`tools/badges-render.py`). Our own artwork, no outside pictures.
+- **29 muscle parts** on the body map and in Ranks (upper/mid/lower chest, front/side/rear delts, lats/upper/mid back, …). A muscle opens into its parts; its rank is its best part, so nobody's muscle rank, overall rank, level or XP changed. "Train these next" shows parts that lag; the Plan tab shows parts a plan misses; the library filters by part. Three new exercises (112).
+- **Food Guide:** renamed everywhere. The front page is four short lists instead of 15 coloured boxes; topics are plain headings and lists instead of boxes inside boxes.
+- **Speed:** numbers are worked out once per redraw and the coach's client rows are kept until that client's data changes. With 2 years of data on a slowed-down phone: client screens 78 → 42 ms, client list (41 clients) 518 → 91 ms, a client's screens about 270 → 45 ms.
+- No security-rule change.
+- Tests: 94 unit, 125 rules, 439 demo UI, 247 training UI, 77 real-backend.
+
 ## 1.16.0 — 2026-12-20
 Pytt's list: a guide people want to open, a client list the coach arranges himself, and a food list ready for nearly anything clients eat.
 - **Food list: 181 → 1,258 foods**, each with a Thai name and all ten numbers. Thai street food (224), Japanese/Korean/Chinese, Western, 7-Eleven and packaged food, fruit, vegetables, drinks, sauces, supplements.

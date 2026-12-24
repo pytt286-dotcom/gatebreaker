@@ -17,7 +17,7 @@
 // ranks never go down, like the Hunter rank. Overall = weighted average of all
 // 14 muscles (untrained muscles count 0), so a balanced body ranks highest.
 // ============================================================================
-import { exDef, knownEx, isCustomId, GROUPS, stepKg } from './exercises.js';
+import { exDef, knownEx, isCustomId, GROUPS, partsOf, stepKg } from './exercises.js';
 import { cleanCardioList, cardioKcal, activeMin, WEEK_TARGET } from './cardio.js';
 /** 1.14: own exercises and timed holds get records, never a strength rank. */
 export const rankable = (ex) => !!ex && !ex.custom && !ex.hold;
@@ -32,8 +32,8 @@ export const BASE = {
 /** The seven mythic tiers. Colours are fixed (like macro colours), always shown with the name. */
 // 1.12: Liftoff-style material ladder (Pytt's pick) — the higher, the more powerful the colour feels
 export const TIERS = [
-  { id: 'mortal', name: 'Mortal', color: '#a87552', mat: 'wood' },
-  { id: 'warrior', name: 'Warrior', color: '#e08a3c', mat: 'bronze' },
+  { id: 'mortal', name: 'Mortal', color: '#64a856', mat: 'moss' },
+  { id: 'warrior', name: 'Warrior', color: '#dd7a32', mat: 'bronze' },
   { id: 'knight', name: 'Knight', color: '#cdd6e3', mat: 'silver' },
   { id: 'hero', name: 'Hero', color: '#f2c335', mat: 'gold' },
   { id: 'legend', name: 'Legend', color: '#3fd1c0', mat: 'platinum' },
@@ -181,6 +181,7 @@ export function trainStats(workouts, sex, { bwOn = () => null, today = null, goa
     .sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : (a.at || 0) - (b.at || 0)));
   const ex = {};          // exercise id -> {v, score, set, d, bw, n (sessions)}
   const mus = {};         // group id -> {score, x, d}
+  const parts = {};       // 1.17 part id -> {score, x, d}
   let xp = 0, prs = 0, steps = 0, n = 0;
   // 1.15 cardio: totals, this week's WHO active minutes, and the best of each activity
   const cardio = { n: 0, min: 0, km: 0, active: 0, week: 0, weekMin: 0, target: WEEK_TARGET, best: {} }, cDay = {};
@@ -190,6 +191,7 @@ export function trainStats(workouts, sex, { bwOn = () => null, today = null, goa
   for (const w of list) {
     const bw = num(bwOn(w.d)) || num(w.bw) || null;
     const before = {}; for (const g of Object.keys(mus)) before[g] = tierOf(mus[g].score).idx;
+    const pBefore = {}; for (const q of Object.keys(parts)) pBefore[q] = tierOf(parts[q].score).idx;
     const pr = [];
     for (const e of w.ex) {
       const def = exDef(e.x); if (!def) continue;
@@ -206,9 +208,16 @@ export function trainStats(workouts, sex, { bwOn = () => null, today = null, goa
         const sc = best.score * f;
         if (!mus[g] || sc > mus[g].score) mus[g] = { score: sc, x: e.x, d: w.d };
       }
+      // 1.17: the same rule for every part of a group (upper chest, rear delts…); no XP, so the level stays fair
+      for (const [q, f] of [...def.pp.map((q) => [q, 1]), ...def.sp.map((q) => [q, SECONDARY])]) {
+        const sc = best.score * f;
+        if (!parts[q] || sc > parts[q].score) parts[q] = { score: sc, x: e.x, d: w.d };
+      }
     }
     const ups = [];
     for (const g of Object.keys(before)) { const now = tierOf(mus[g].score).idx; if (now > before[g]) ups.push({ g, from: before[g], to: now }); }
+    const pups = [];
+    for (const q of Object.keys(pBefore)) { const now = tierOf(parts[q].score).idx; if (now > pBefore[q]) pups.push({ q, from: pBefore[q], to: now }); }
     const sets = setCount(w);
     let wx = sets >= 3 ? XP.workout : sets > 0 ? XP.short : 0;
     wx += Math.min(pr.length, XP.prMax) * XP.pr;
@@ -228,7 +237,7 @@ export function trainStats(workouts, sex, { bwOn = () => null, today = null, goa
     wx += Math.min(stepUps, XP.stepMax) * XP.step;
     if (counts) { n++; const wk = weekOf(w.d); const o = (weeks[wk] ||= { n: 0, goal: 0 }); o.n++; o.goal = Math.max(o.goal, num(w.goal) || 0); }
     xp += wx; prs += pr.length; steps += stepUps;
-    per[w.id || w.d + '|' + (w.at || 0)] = { prs: pr, ups, xp: wx, sets, vol: volume(w, bw), cMin, cKcal, counts };
+    per[w.id || w.d + '|' + (w.at || 0)] = { prs: pr, ups, pups, xp: wx, sets, vol: volume(w, bw), cMin, cKcal, counts };
   }
   // weekly goals: +100 for every week the goal was met; streak = weeks in a row (this week counts once met)
   const thisWeek = today ? weekOf(today) : null;
@@ -250,7 +259,22 @@ export function trainStats(workouts, sex, { bwOn = () => null, today = null, goa
   for (const g of GROUPS) { const m = mus[g.id]; sum += (m ? m.score : 0) * g.w; wsum += g.w; if (m) { ranked++; top = Math.max(top, m.score); } }
   const overall = ranked ? sum / wsum : null;
   const week = thisWeek ? (weeks[thisWeek] || { n: 0, goal: 0 }) : null;
-  return { n, xp, prs, steps, ex, mus, per, overall, ranked, top: ranked ? top : null, weeksMet, streak, bestStreak, week, list, cardio };
+  return { n, xp, prs, steps, ex, mus, parts, per, overall, ranked, top: ranked ? top : null, weeksMet, streak, bestStreak, week, list, cardio };
+}
+
+/**
+ * 1.17: the parts most worth training next: ranked groups first, where one part is clearly behind the group's best
+ * (a whole tier or more) or was never trained. → [{q, g, gap, score|null}], biggest gap first.
+ */
+export function weakSpots(tr, max = 3) {
+  if (!tr) return [];
+  const out = [];
+  for (const g of GROUPS) {
+    const best = tr.mus[g.id]; const list = partsOf(g.id); if (!best || list.length < 2) continue;
+    const worst = list.map((p) => ({ q: p.id, g: g.id, score: tr.parts[p.id] ? tr.parts[p.id].score : null, gap: best.score - (tr.parts[p.id] ? tr.parts[p.id].score : 0) })).sort((a, b) => b.gap - a.gap)[0];
+    if (worst.score === null || worst.gap >= 1) out.push(worst);
+  }
+  return out.sort((a, b) => b.gap - a.gap).slice(0, max);
 }
 
 // ---------------------------------------------------------------------------

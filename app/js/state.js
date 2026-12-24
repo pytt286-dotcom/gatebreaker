@@ -42,9 +42,20 @@ export function mergeYears(docs, field) {
   return out;
 }
 
-/** Everything a screen needs about one client, computed fresh from stored data. */
+/**
+ * 1.17: while one screen is being drawn nothing can change, so the numbers are worked out once per client and shared
+ * by every card on it. Outside a redraw derive() always starts from the stored data again.
+ */
+let drawing = null;
+export function whileDrawing(fn) { if (drawing) return fn(); drawing = new Map(); try { return fn(); } finally { drawing = null; } }
+/** Everything a screen needs about one client, computed from stored data. */
 export function derive(ch, today = S.today) {
   if (!ch || !ch.profile) return null;
+  if (!drawing) return compute(ch, today);
+  const had = drawing.get(ch); if (had && had.today === today) return had.d;
+  const d = compute(ch, today); drawing.set(ch, { today, d }); return d;
+}
+function compute(ch, today) {
   const p = ch.profile, plan = ch.plan || {};
   const days = { ...(ch.summary || {}) };
   // the live day docs are the source of truth for the days we are watching

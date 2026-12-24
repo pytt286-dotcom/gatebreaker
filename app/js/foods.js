@@ -100,9 +100,9 @@ const fromRow = (r) => {
 // The big list (1.16): ~1,100 more foods in foods-more.js, loaded after the first screen.
 // ---------------------------------------------------------------------------
 /** Groups for "Browse" in the food sheet, in display order. */
-export const FOOD_CATS = [['thai', N_('Thai dishes')], ['asia', N_('Japanese, Korean, Chinese')], ['west', N_('Western & world')], ['meat', N_('Meat, fish, eggs')], ['carb', N_('Rice, noodles, bread')], ['fruit', N_('Fruit')], ['veg', N_('Vegetables')], ['dairy', N_('Dairy, nuts, beans, oils')], ['snack', N_('Snacks & sweets')], ['drink', N_('Drinks')], ['sauce', N_('Sauces & supplements')]];
+export const FOOD_CATS = [['store', N_('7-Eleven & packaged')], ['thai', N_('Thai dishes')], ['asia', N_('Japanese, Korean, Chinese')], ['west', N_('Western & world')], ['meat', N_('Meat, fish, eggs')], ['carb', N_('Rice, noodles, bread')], ['fruit', N_('Fruit')], ['veg', N_('Vegetables')], ['dairy', N_('Dairy, nuts, beans, oils')], ['snack', N_('Snacks & sweets')], ['drink', N_('Drinks')], ['sauce', N_('Sauces & supplements')]];
 /** Measures people think in: [code, name]. Thai has its own word for a piece of fruit, an egg, a fish… */
-export const UNITS = { pc: N_('Piece'), fr: N_('Each'), fi: N_('Whole fish'), sl: N_('Slice'), cup: N_('Cup'), tbsp: N_('Tbsp'), tsp: N_('Tsp'), plate: N_('Plate'), bowl: N_('Bowl'), glass: N_('Glass'), can: N_('Can'), bottle: N_('Bottle'), pack: N_('Pack'), box: N_('Box'), stick: N_('Stick'), egg: N_('Egg'), scoop: N_('Scoop'), hand: N_('Handful') };
+export const UNITS = { pc: N_('Piece'), fr: N_('Each'), fi: N_('Whole fish'), sl: N_('Slice'), cup: N_('Cup'), tbsp: N_('Tbsp'), tsp: N_('Tsp'), plate: N_('Plate'), bowl: N_('Bowl'), glass: N_('Glass'), can: N_('Can'), bottle: N_('Bottle'), pack: N_('Pack'), box: N_('Box'), bag: N_('Bag'), stick: N_('Stick'), egg: N_('Egg'), scoop: N_('Scoop'), hand: N_('Handful') };
 const META = new Map(); // lower-case English name → {cat, units:[[code, grams]], alias, est}
 const parseUnits = (s) => String(s || '').split(',').filter(Boolean).map((x) => { const [c, g] = x.split(':'); return [c, Number(g)]; }).filter(([c, g]) => UNITS[c] && g > 0);
 // groups of the first list, by the last food of each group (its order never changes)
@@ -111,6 +111,7 @@ const BASE_CATS = [['Spring rolls, fried', 'thai'], ['Moo satay', 'thai'], ['Tha
 let ROWS = FOODS.slice();   // every food a search looks at
 let KEYS = null;            // prepared search keys, made once per list
 let morePromise = null;
+const STORE = '7-11 7-eleven 7eleven seven sevens เซเว่น 7-11'; // 1.17: every packaged food is found by the shop's name
 export const foodCount = () => ROWS.length;
 /** Fetch and add the big list once. Resolves to true when it is in. Safe to call often; a failed download is tried again next time. */
 export function loadMoreFoods() {
@@ -118,7 +119,7 @@ export function loadMoreFoods() {
     for (const r of MORE) {
       const low = r[0].toLowerCase(); if (BUILTIN.has(low)) continue;
       r.more = true; BUILTIN.set(low, r); BUILTIN_TH.set(r[1], r); TH_FOOD[r[0]] = r[1];
-      META.set(low, { cat: r[2], units: parseUnits(r[14]), alias: r[15], est: !!r[16] });
+      META.set(low, { cat: r[2], units: parseUnits(r[14]), alias: r[2] === 'store' ? `${r[15]} ${STORE}` : r[15], est: !!r[16] });
       ROWS.push(r);
     }
     for (const [n, u] of Object.entries(BASE_UNITS)) { const m = META.get(n.toLowerCase()); if (m) { m.units = parseUnits(u[0]); m.alias = u[1]; } }
@@ -131,8 +132,12 @@ export function foodMeta(name) {
   const n = String(name || '').trim(), b = BUILTIN.get(n.toLowerCase()) || BUILTIN_TH.get(n);
   return b ? META.get(b[0].toLowerCase()) : null;
 }
+/** 1.17: the 7-Eleven group is long, so it keeps the shop's order (tools/foods/spec/0store.txt) under headings. First food of each. */
+export const STORE_SECS = [['American fried rice (EZYGO)', N_('Rice boxes')], ['Pad thai (EZYGO)', N_('Noodles, pasta, soups')], ['Steamed egg cup, classic / pork (CP)', N_('Eggs, chicken, sausages')], ['Dim sum: pork shumai (7-Eleven)', N_('Dim sum and buns')], ['Hot toastie, ham and cheese (7-Eleven)', N_('Toasties, sandwiches, burgers')], ['Sausage bread with mayo (EZY Bake)', N_('Bread and cakes')], ['Salad with cream dressing (EZYFRESH)', N_('Salad and fruit')], ['Mama instant noodles, tom yum (dry pack)', N_('Instant noodles, canned fish')], ['Potato chips (Lay\'s)', N_('Snacks')], ['Greek yogurt cup (Dutchie, Meiji)', N_('Milk, yogurt, protein drinks')], ['Green tea, original sweet (Oishi)', N_('Drinks')], ['Choco sticks (Pocky)', N_('Sweets and ice cream')]];
+const asItem = (r, th) => { const f = { ...fromRow(r), mine: false }; if (th && TH_FOOD[f.name]) f.name = TH_FOOD[f.name]; if (r[2] === 'store') f.pack = true; return f; };
 /** All foods of a group, A–Z (or ก–ฮ), as pickable items. */
 export function foodsIn(cat, th = isTh()) {
+  if (cat === 'store') { let sec = ''; return ROWS.filter((r) => r.more && r[2] === 'store').map((r) => { const s = STORE_SECS.find((x) => x[0] === r[0]); if (s) sec = s[1]; return { ...asItem(r, th), sec }; }); }
   return ROWS.filter((r) => (META.get(r[0].toLowerCase()) || {}).cat === cat).map((r) => { const f = { ...fromRow(r), mine: false }; if (th && TH_FOOD[f.name]) f.name = TH_FOOD[f.name]; return f; }).sort((a, b) => a.name.localeCompare(b.name, th ? 'th' : 'en'));
 }
 
@@ -208,6 +213,7 @@ export function searchFoods(q, mine = [], max = 12, opts = {}) {
   const mineF = mine.map(mineItem);
   if (!q) return mineF.map((f) => (TH_FOOD[f.name] && opts.th ? { ...f, name: TH_FOOD[f.name] } : f)).slice(0, max);
   prepKeys();
+  if (/^(7|7-?11|7[ -]?eleven|seven([ -]?eleven)?|เซเว่น(อีเลฟเว่น)?)$/.test(q)) { const st = foodsIn('store', showTh); if (st.length) return st.slice(0, max); } // the shop's name alone = its shelf
   const words = q.split(/\s+/).map((w) => SAME[w] || w);
   const loose = words.map(skel), thWords = thaiQ ? q.split(/\s+/).map(thKey).filter(Boolean) : [];
   const one = words.join(' ');
@@ -231,7 +237,7 @@ export function searchFoods(q, mine = [], max = 12, opts = {}) {
   ROWS.forEach((r, i) => {
     const sc = score(KEYS[i]); if (sc <= -1) return;
     const th = TH_FOOD[r[0]];
-    add({ ...fromRow(r), mine: false, ...(th && showTh ? { name: th } : {}) }, sc + (r.more ? 0 : 0.4));
+    add({ ...fromRow(r), mine: false, ...(r[2] === 'store' ? { pack: true } : {}), ...(th && showTh ? { name: th } : {}) }, sc + (r.more ? 0 : 0.4));
   });
   if (!out.length && !thaiQ && q.length >= 4) { // nothing at all: allow a typo or two per word
     ROWS.forEach((r, i) => {

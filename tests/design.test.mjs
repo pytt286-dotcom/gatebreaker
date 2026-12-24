@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { TIERS } from '../app/js/strength.js';
 
 const css = fs.readFileSync(new URL('../app/styles.css', import.meta.url), 'utf8');
 const root = css.slice(css.indexOf(':root {'), css.indexOf('}', css.indexOf(':root {')));
@@ -61,4 +62,14 @@ test('button and own-message text reaches 4.5:1 in every theme', () => {
       assert.ok(c >= 4.5, `${name}: text on --${k} is ${c.toFixed(2)}:1`);
     }
   }
+});
+
+// 1.17: Pytt couldn't tell E from D (brown and bronze were ΔE 31 apart).
+test('rank colours: every pair is clearly different, the same in both places, and readable as text', () => {
+  const rk = [...css.matchAll(/\.rk-([EDCBASN]) \{ color: (#[0-9a-f]{6}); \}/g)].map((m) => [m[1], m[2]]);
+  assert.equal(rk.length, 7); assert.deepEqual(rk.map((x) => x[1]), TIERS.map((x) => x.color), 'player ranks and muscle ranks share one ladder');
+  const train = fs.readFileSync(new URL('../app/js/train.js', import.meta.url), 'utf8').match(/RANK_COLOR = \{([^}]*)\}/)[1]; for (const [k, c] of rk) assert.ok(train.includes(`${k}: '${c}'`), k);
+  for (let i = 0; i < 7; i++) for (let j = i + 1; j < 7; j++) { const d = dE(rgb(rk[i][1]), rgb(rk[j][1])); assert.ok(d > 38, `${rk[i][0]} vs ${rk[j][0]}: ΔE ${d.toFixed(0)}`); }
+  assert.ok(dE(rgb(rk[0][1]), rgb(rk[1][1])) > 55, 'E vs D');
+  const L = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]); for (const [k, c] of rk) assert.ok((L(rgb(c)) + 0.05) / (L(rgb('#0b1430')) + 0.05) >= 4.5, k + ' as text');
 });

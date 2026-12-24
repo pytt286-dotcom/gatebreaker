@@ -17,8 +17,8 @@
 export const GROUPS = [
   { id: 'chest', name: 'Chest', desc: 'Pecs', w: 1 },
   { id: 'shoulders', name: 'Shoulders', desc: 'Delts (front, side, rear)', w: 1 },
-  { id: 'back', name: 'Back', desc: 'Lats and mid-back', w: 1 },
-  { id: 'traps', name: 'Traps', desc: 'Upper back and neck', w: 0.5 },
+  { id: 'back', name: 'Back', desc: 'Lats, upper and mid back', w: 1 },
+  { id: 'traps', name: 'Traps', desc: 'From the neck to the shoulders', w: 0.5 },
   { id: 'lowback', name: 'Lower back', desc: 'Spinal erectors', w: 0.6 },
   { id: 'biceps', name: 'Biceps', desc: 'Front of the upper arm', w: 0.6 },
   { id: 'triceps', name: 'Triceps', desc: 'Back of the upper arm', w: 0.6 },
@@ -30,6 +30,44 @@ export const GROUPS = [
   { id: 'calves', name: 'Calves', desc: 'Lower legs', w: 0.5 },
   { id: 'adductors', name: 'Inner thighs', desc: 'Adductors', w: 0.4 },
 ];
+
+/**
+ * 1.17: the parts of each group that can be trained separately (body map + Ranks). A group's rank is the best of
+ * its parts, exactly as before 1.17, so nobody's group or overall rank changed when the parts were added.
+ */
+export const PARTS = [
+  { id: 'uchest', g: 'chest', name: 'Upper chest', desc: 'Below the collarbone' },
+  { id: 'mchest', g: 'chest', name: 'Mid chest', desc: 'The middle of the chest' },
+  { id: 'lchest', g: 'chest', name: 'Lower chest', desc: 'The bottom line of the chest' },
+  { id: 'fdelt', g: 'shoulders', name: 'Front delts', desc: 'Front of the shoulder' },
+  { id: 'sdelt', g: 'shoulders', name: 'Side delts', desc: 'Side of the shoulder: makes you look wider' },
+  { id: 'rdelt', g: 'shoulders', name: 'Rear delts', desc: 'Back of the shoulder: good for posture' },
+  { id: 'lats', g: 'back', name: 'Lats', desc: 'The wide muscle down the sides of your back' },
+  { id: 'upback', g: 'back', name: 'Upper back', desc: 'Around and between the shoulder blades' },
+  { id: 'midback', g: 'back', name: 'Mid back', desc: 'Below the shoulder blades, next to the spine' },
+  { id: 'utrap', g: 'traps', name: 'Upper traps', desc: 'From the neck to the shoulders' },
+  { id: 'lowback', g: 'lowback', name: 'Lower back', desc: 'Spinal erectors' },
+  { id: 'bilong', g: 'biceps', name: 'Outer biceps', desc: 'Long head: gives the peak' },
+  { id: 'bishort', g: 'biceps', name: 'Inner biceps', desc: 'Short head: gives the width' },
+  { id: 'trilong', g: 'triceps', name: 'Triceps long head', desc: 'The biggest part, on the inside of the arm' },
+  { id: 'trilat', g: 'triceps', name: 'Triceps outer head', desc: 'The horseshoe shape on the outside' },
+  { id: 'fflex', g: 'forearms', name: 'Inner forearms', desc: 'Closes your hand: grip' },
+  { id: 'fext', g: 'forearms', name: 'Outer forearms', desc: 'Lifts the back of your hand' },
+  { id: 'uabs', g: 'abs', name: 'Upper abs', desc: 'Between the ribs and the belly button' },
+  { id: 'labs', g: 'abs', name: 'Lower abs', desc: 'Below the belly button' },
+  { id: 'obl', g: 'abs', name: 'Obliques', desc: 'The sides of the waist' },
+  { id: 'gmax', g: 'glutes', name: 'Main glutes', desc: 'The big muscle of the buttocks' },
+  { id: 'gmed', g: 'glutes', name: 'Side glutes', desc: 'The upper outside of the hips' },
+  { id: 'rectus', g: 'quads', name: 'Middle quads', desc: 'The long muscle down the front of the thigh' },
+  { id: 'vasti', g: 'quads', name: 'Outer and inner quads', desc: 'The outer sweep and the teardrop above the knee' },
+  { id: 'uham', g: 'hams', name: 'Upper hamstrings', desc: 'Near the hips: trained by hinging' },
+  { id: 'lham', g: 'hams', name: 'Lower hamstrings', desc: 'Near the knees: trained by leg curls' },
+  { id: 'gastroc', g: 'calves', name: 'Upper calves', desc: 'The round part: trained with straight legs' },
+  { id: 'soleus', g: 'calves', name: 'Lower calves', desc: 'The deep part: trained with bent knees' },
+  { id: 'adductors', g: 'adductors', name: 'Inner thighs', desc: 'Adductors' },
+];
+export const partById = (id) => PARTS.find((p) => p.id === id) || null;
+export const partsOf = (g) => PARTS.filter((p) => p.g === g);
 
 export const EQUIP = [
   { id: 'barbell', name: 'Barbell' }, { id: 'dumbbell', name: 'Dumbbell' }, { id: 'machine', name: 'Machine' },
@@ -167,7 +205,131 @@ export const EXERCISES = [
   E('deadhang', 'Dead hang', 'bodyweight', ['forearms'], ['back', 'shoulders'], ['Hang from a pull-up bar with straight arms.', 'Keep your shoulders active, not shrugged up to your ears.', 'Hold for as long as your grip lasts.'], { hold: true }),
   E('wallsit', 'Wall sit', 'bodyweight', ['quads'], ['glutes'], ['Back flat against a wall, slide down until your knees are bent about 90°.', 'Knees over your ankles, weight in your heels.', 'Hold, breathing steadily.'], { hold: true }),
   E('farmer', 'Farmer\'s carry', 'dumbbell', ['forearms', 'traps'], ['abs'], ['Pick up a heavy dumbbell or kettlebell in each hand.', 'Walk tall with small steps, shoulders down.', 'Walk for the time you log, then put them down with a flat back.'], { hold: true, ph: true }),
+  // ---- 1.17: one more choice for parts that had few ----
+  E('lohifly', 'Low-to-high cable fly', 'cable', ['chest'], ['shoulders'], ['Cables at the lowest setting, one handle in each hand.', 'Sweep your hands up and together to eye height, elbows slightly bent.', 'Lower slowly. Weight shown is one side.'], { std: ['bench', 0.2], ph: true, iso: true }),
+  E('hilofly', 'High-to-low cable fly', 'cable', ['chest'], [], ['Cables at the highest setting, one handle in each hand.', 'Sweep your hands down and together in front of your hips, elbows slightly bent.', 'Return slowly until your chest stretches. Weight shown is one side.'], { std: ['bench', 0.28], ph: true, iso: true }),
+  E('wristext', 'Reverse wrist curl (dumbbell)', 'dumbbell', ['forearms'], [], ['Forearm on your thigh, palm facing down.', 'Lift the back of your hand towards you, moving only the wrist.', 'Lower slowly. Start light. Do every set on both arms.'], { std: ['bench', 0.09], ph: true, iso: true }),
 ];
+
+/**
+ * 1.17: the parts each exercise trains: "main|also". Same rule as the groups: main parts get the full score,
+ * the others 85 %. A test keeps this in step with p and s, so parts and groups can never disagree.
+ */
+const EX_PARTS = {
+  bench: 'mchest|uchest lchest trilat fdelt',
+  incbench: 'uchest|mchest fdelt trilat',
+  dbbench: 'mchest|uchest lchest trilat fdelt',
+  incdb: 'uchest|mchest fdelt trilat',
+  chestpress: 'mchest|lchest trilat fdelt',
+  pecdeck: 'mchest|lchest',
+  cablefly: 'mchest|lchest fdelt',
+  dips: 'lchest trilat|mchest trilong fdelt',
+  pushup: 'mchest|lchest trilat fdelt',
+  ohp: 'fdelt|sdelt trilat trilong utrap',
+  dbpress: 'fdelt|sdelt trilat',
+  shpress: 'fdelt|sdelt trilat',
+  latraise: 'sdelt|',
+  cablelat: 'sdelt|',
+  reardelt: 'rdelt|utrap',
+  facepull: 'rdelt|sdelt utrap upback',
+  pullup: 'lats|upback midback bishort bilong fflex',
+  chinup: 'lats bishort bilong|midback fflex',
+  pulldown: 'lats|upback midback bilong bishort',
+  bbrow: 'upback lats|midback bilong bishort lowback utrap',
+  dbrow: 'lats|upback midback bilong bishort',
+  cablerow: 'midback upback|lats bilong bishort utrap',
+  mrow: 'upback midback|lats bilong bishort utrap',
+  shrug: 'utrap|fflex',
+  dbshrug: 'utrap|fflex',
+  deadlift: 'gmax uham lowback|midback upback lats utrap fflex vasti',
+  sumo: 'gmax adductors vasti|uham lowback utrap fflex',
+  rdl: 'uham gmax|lham lowback fflex',
+  backext: 'lowback|gmax uham',
+  squat: 'vasti gmax|rectus adductors lowback',
+  fsquat: 'vasti|rectus gmax uabs',
+  goblet: 'vasti gmax|rectus uabs',
+  legpress: 'vasti gmax|rectus adductors',
+  hack: 'vasti|rectus gmax',
+  bss: 'vasti gmax|rectus gmed adductors',
+  lunge: 'vasti gmax|rectus gmed uham adductors',
+  legext: 'rectus|vasti',
+  lycurl: 'lham|uham gastroc',
+  securl: 'lham|uham',
+  hipthrust: 'gmax|gmed uham',
+  abduct: 'gmed|',
+  adduct: 'adductors|',
+  calf: 'gastroc|soleus',
+  scalf: 'soleus|',
+  bbcurl: 'bishort bilong|fflex',
+  ezcurl: 'bishort bilong|fflex',
+  dbcurl: 'bilong bishort|fflex',
+  hammer: 'bilong fext|',
+  preacher: 'bishort|bilong',
+  cablecurl: 'bishort bilong|fflex',
+  pushdown: 'trilat|trilong',
+  ohext: 'trilong|trilat',
+  skull: 'trilong|trilat',
+  cgbench: 'trilat mchest|trilong lchest fdelt',
+  wristcurl: 'fflex|',
+  cablecrunch: 'uabs|labs',
+  crunchm: 'uabs|labs',
+  legraise: 'labs|uabs obl fflex',
+  abwheel: 'uabs labs|obl fdelt',
+  smbench: 'mchest|uchest lchest trilat fdelt',
+  sminc: 'uchest|mchest fdelt trilat',
+  decbench: 'lchest|mchest trilat fdelt',
+  dbfly: 'mchest|lchest fdelt',
+  incmach: 'uchest|mchest fdelt trilat',
+  smohp: 'fdelt|sdelt trilat',
+  arnold: 'fdelt|sdelt trilat',
+  frontraise: 'fdelt|',
+  uprow: 'sdelt utrap|fdelt',
+  mlatraise: 'sdelt|',
+  dbreardelt: 'rdelt|utrap',
+  kbpress: 'fdelt|sdelt trilat obl',
+  tgu: 'fdelt obl|sdelt gmax',
+  tbar: 'upback midback|lats bilong bishort utrap lowback',
+  csrow: 'upback midback|lats bilong bishort utrap',
+  sapd: 'lats|',
+  apullup: 'lats|upback midback bishort bilong fflex',
+  invrow: 'upback midback|lats bilong bishort utrap',
+  tbdl: 'gmax vasti uham|lowback utrap fflex upback',
+  tbshrug: 'utrap|fflex',
+  goodam: 'uham lowback|gmax',
+  dbrdl: 'uham gmax|lham lowback fflex',
+  kbswing: 'gmax uham|lowback fdelt fflex',
+  kbdl: 'gmax uham|lowback vasti',
+  smsquat: 'vasti gmax|rectus adductors',
+  smsplit: 'vasti gmax|rectus gmed adductors',
+  smhipthrust: 'gmax|gmed uham',
+  kbgoblet: 'vasti gmax|rectus uabs',
+  stepup: 'vasti gmax|rectus gmed uham',
+  rlunge: 'vasti gmax|rectus gmed uham adductors',
+  pendulum: 'vasti|rectus gmax',
+  gbridge: 'gmax|uham',
+  kickback: 'gmax|gmed uham',
+  lpcalf: 'gastroc|soleus',
+  incdbcurl: 'bilong|bishort',
+  conccurl: 'bishort|bilong',
+  revcurl: 'fext bilong|',
+  dbohext: 'trilong|trilat',
+  tkick: 'trilat|trilong',
+  benchdip: 'trilat|trilong lchest fdelt',
+  adip: 'lchest trilat|mchest trilong fdelt',
+  kneeraise: 'labs|uabs',
+  situp: 'uabs|labs',
+  woodchop: 'obl|fdelt',
+  pallof: 'obl|uabs',
+  plank: 'uabs labs|obl fdelt',
+  splank: 'obl|gmed',
+  deadhang: 'fflex|lats rdelt',
+  wallsit: 'vasti|rectus gmax',
+  farmer: 'fflex utrap|fext obl',
+  lohifly: 'uchest|mchest fdelt',
+  hilofly: 'lchest|mchest',
+  wristext: 'fext|',
+};
+for (const e of EXERCISES) { const [a, b] = (EX_PARTS[e.id] || '|').split('|'); e.pp = a.split(' ').filter(Boolean); e.sp = b.split(' ').filter(Boolean); }
 
 // null prototype: a stored id like "constructor" or "__proto__" is simply unknown, never a built-in object
 export const EX = Object.assign(Object.create(null), Object.fromEntries(EXERCISES.map((e) => [e.id, e])));
@@ -191,7 +353,7 @@ export function cleanCustom(id, c) {
   const p = Array.isArray(c.p) ? [...new Set(c.p.filter((g) => typeof g === 'string' && groupById(g)))].slice(0, 3) : [];
   return { n, eq: CUSTOM_EQUIP.includes(c.eq) ? c.eq : 'other', p, k: KINDS.includes(c.k) ? c.k : 'w', ...(c.del ? { del: 1 } : {}), ...(Number.isFinite(Number(c.at)) ? { at: Number(c.at) } : {}) };
 }
-const customDef = (id, c) => ({ id, name: c.n, eq: c.eq, p: c.p, s: [], how: [], custom: true, kind: c.k, hold: c.k === 't', del: !!c.del, ...(c.k === 'r' ? { bwr: true } : {}) });
+const customDef = (id, c) => ({ id, name: c.n, eq: c.eq, p: c.p, s: [], pp: c.p.flatMap((g) => partsOf(g).map((q) => q.id)), sp: [], how: [], custom: true, kind: c.k, hold: c.k === 't', del: !!c.del, ...(c.k === 'r' ? { bwr: true } : {}) });
 /** Register a client's own exercises (called whenever their meta/train arrives or changes). */
 export function registerCustom(map) {
   for (const [id, c] of Object.entries(map || {})) { const v = cleanCustom(id, c); if (v) CUSTOM[id] = customDef(id, v); }
@@ -199,7 +361,7 @@ export function registerCustom(map) {
 /** The definition for any exercise id: library, own exercise, or a stand-in for an own exercise not loaded yet. */
 export function exDef(x) {
   if (typeof x !== 'string') return null;
-  return EX[x] || CUSTOM[x] || (isCustomId(x) ? { id: x, name: 'Own exercise', eq: 'other', p: [], s: [], how: [], custom: true, kind: 'w', pending: true } : null);
+  return EX[x] || CUSTOM[x] || (isCustomId(x) ? { id: x, name: 'Own exercise', eq: 'other', p: [], s: [], pp: [], sp: [], how: [], custom: true, kind: 'w', pending: true } : null);
 }
 export const exById = exDef;
 /** Ids a stored workout or plan may use. */
@@ -249,6 +411,7 @@ export const AKA = {
   plank: 'front plank, planks', splank: 'side planks', dbfly: 'flyes, chest fly', frontraise: 'front raises', uprow: 'upright row', csrow: 'incline row, seal row',
   sapd: 'lat prayer, pullover', stepup: 'step ups', rlunge: 'reverse lunges', kneeraise: 'knee raise, vertical knee raise', situp: 'sit up, situps',
   gbridge: 'hip bridge, bridge', kickback: 'glute kickback, donkey kick', lpcalf: 'calf press', woodchop: 'wood chop', pallof: 'anti rotation',
+  lohifly: 'low to high crossover, incline cable fly', hilofly: 'high to low crossover, decline cable fly', wristext: 'wrist extension, wrist curl',
   dbrdl: 'dumbbell rdl', goodam: 'good mornings', tkick: 'kickbacks', dbohext: 'french press', revcurl: 'reverse grip curl', invrow: 'australian pull up, body row',
 };
 const SHORT = { db: 'dumbbell', bb: 'barbell', kb: 'kettlebell', bw: 'bodyweight', ez: 'ez' };
@@ -256,12 +419,12 @@ const SHORT = { db: 'dumbbell', bb: 'barbell', kb: 'kettlebell', bw: 'bodyweight
 const words = (str) => String(str || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9ก-๙]+/g, ' ').trim().split(' ').filter(Boolean)
   .map((w) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w));
 function hay(e, th) {
-  const ws = [...words(e.name), ...words(AKA[e.id] || ''), ...words(e.eq), ...e.p.flatMap((g) => words((groupById(g) || {}).name)), e.id];
+  const ws = [...words(e.name), ...words(AKA[e.id] || ''), ...words(e.eq), ...e.p.flatMap((g) => words((groupById(g) || {}).name)), ...(e.pp || []).flatMap((p) => words((partById(p) || {}).name)), e.id];
   const joined = ws.slice(0, -1).map((w, i) => w + ws[i + 1]); // "pull up" also matches "pullup"
   return { ws: [...ws, ...joined], th: th ? String(th(e.name)).replace(/\s+/g, '').toLowerCase() : '' };
 }
 /** Search by name (English, Thai, nicknames), optionally one muscle group or equipment. extra = own exercises. */
-export function searchExercises(q, { group = '', eq = '', th = null, extra = [] } = {}) {
+export function searchExercises(q, { group = '', part = '', eq = '', th = null, extra = [] } = {}) {
   const raw = String(q || '').trim().toLowerCase();
   const qs = words(raw).map((w) => SHORT[w] || w);
   const thq = raw.replace(/\s+/g, '');
@@ -269,6 +432,7 @@ export function searchExercises(q, { group = '', eq = '', th = null, extra = [] 
   const scored = [];
   for (const e of pool) {
     if (group && !e.p.includes(group) && !(e.s || []).includes(group)) continue;
+    if (part && !(e.pp || []).includes(part) && !(e.sp || []).includes(part)) continue;
     if (eq && e.eq !== eq) continue;
     let score = 0;
     if (raw) {
@@ -280,6 +444,7 @@ export function searchExercises(q, { group = '', eq = '', th = null, extra = [] 
       score = thHit ? 2 : qs.every((w) => nm.some((x) => x.startsWith(w))) ? (nm[0] && nm[0].startsWith(qs[0]) ? 3 : 2) : 1;
     }
     if (group && e.p.includes(group)) score += 0.5;
+    if (part && (e.pp || []).includes(part)) score += 0.7;
     scored.push([score, e]);
   }
   return scored.sort((a, b) => b[0] - a[0]).map((x) => x[1]);

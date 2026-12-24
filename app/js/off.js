@@ -22,6 +22,8 @@ const num = (v, max) => { const n = typeof v === 'string' && v.trim() === '' ? N
 const r1 = (v) => (v === null ? null : Math.round(v * 10) / 10);
 const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 
+const READY = /ข้าว(?!เกรียบ|โพด|ตัง|แต๋น|พอง|สาร|โอ๊ต)|ผัด|แกง|สปาเก|มักกะโร|ก๋วยเตี๋ยว|บะหมี่|เส้น|โจ๊ก|ต้ม|ซุป|\b(rice|spaghetti|macaroni|noodles?|curry|soup|basil)\b/i;
+const DRY = /กึ่งสำเร็จรูป|อบกรอบ|ทอดกรอบ|ผง|ดิบ|มาม่า|ไวไว|ยำยำ|\b(instant|dry|dried|raw|crackers?|crisps?|chips|cakes?|powder|paste|ramen|vermicelli|snack|cereal|bran)\b/i;
 /**
  * Open Food Facts product → {name, kcal100, p100 … cl100, serving, unit:'g'|'ml', ok}.
  * ok = false when there are no usable calories or the numbers contradict each other
@@ -34,11 +36,16 @@ export function fromOff(p, th = false) {
   let name = clean((th && p.product_name_th) || (!th && p.product_name_en) || p.product_name || p.product_name_th || p.product_name_en, 60);
   if (name && brand && !name.toLowerCase().includes(brand.toLowerCase())) name = `${name} (${brand})`;
   name = (name || brand).slice(0, 80);
-  const p100 = num(n.proteins_100g, 100), c100 = num(n.carbohydrates_100g, 100), f100 = num(n.fat_100g, 100), fb100 = num(n.fiber_100g, 100);
+  let p100 = num(n.proteins_100g, 100), c100 = num(n.carbohydrates_100g, 100), f100 = num(n.fat_100g, 100), fb100 = num(n.fiber_100g, 100);
   let k = num(n['energy-kcal_100g'], 950);
   if (k === null) { const kj = num(n.energy_100g, 4000); if (kj !== null) k = kj / 4.184; }
   const drink = /\bm?l\b|\bcl\b/i.test(String(p.quantity || '')) && !/\bk?g\b/i.test(String(p.quantity || ''));
   const size = num(p.serving_quantity, 2000), pack = (() => { const m = String(p.quantity || '').replace(',', '.').match(/([\d.]+)\s*(kg|g|cl|ml|l)\b/i); if (!m) return null; const x = Number(m[1]) * ({ kg: 1000, g: 1, cl: 10, ml: 1, l: 1000 })[m[2].toLowerCase()]; return x > 0 && x <= 600 ? x : null; })();
+  // 1.17: volunteers often type a ready meal's whole-box numbers as "per 100 g" (430 kcal per 100 g of rice and pork is
+  // impossible). Cooked meals stay under about 250, so such a box is spread over its weight and the screen says so.
+  const whole = k !== null && k >= 280 && pack >= 150 && pack <= 480 && num(n.sodium_100g, 40) >= 0.25 && READY.test(name) && !DRY.test(name); // plain dry pasta has no salt
+  const w = (v) => (whole && v !== null ? (v * 100) / pack : v);
+  if (whole) { k = w(k); p100 = w(p100); c100 = w(c100); f100 = w(f100); fb100 = w(fb100); }
   let ok = k !== null && !!name;
   if (ok && p100 !== null && c100 !== null && f100 !== null) {
     const est = 4 * p100 + 4 * c100 + 9 * f100;
@@ -46,12 +53,13 @@ export function fromOff(p, th = false) {
   }
   // no serving size on file: a ready meal or a drink is one pack, but nobody eats a whole jar of spread or a family bag of chips
   const one = pack && k !== null && k > 350 && pack > 100 ? 30 : pack;
-  const na = num(n.sodium_100g, 40);
+  let na = w(num(n.sodium_100g, 40));
+  if (na !== null && na > 2 && drink) na = null; // mg typed as g
   const out = {
-    name, unit: drink ? 'ml' : 'g', ok,
+    ...(whole ? { whole: true } : {}), name, unit: drink ? 'ml' : 'g', ok,
     kcal100: k === null ? null : Math.ceil(k - 1e-6), p100: r1(p100), c100: r1(c100), f100: r1(f100), fb100: r1(fb100),
-    sg100: c100 !== null ? r1(num(n.sugars_100g, c100 + 0.5)) : r1(num(n.sugars_100g, 100)), na100: na === null ? null : Math.round(na * 1000), po100: num(n.potassium_100g, 10) === null ? null : Math.round(num(n.potassium_100g, 10) * 1000),
-    sf100: f100 !== null ? r1(num(n['saturated-fat_100g'], f100 + 0.5)) : r1(num(n['saturated-fat_100g'], 100)), cl100: num(n.cholesterol_100g, 5) === null ? null : Math.round(num(n.cholesterol_100g, 5) * 1000),
+    sg100: c100 !== null ? r1(w(num(n.sugars_100g, whole ? 100 : c100 + 0.5))) : r1(num(n.sugars_100g, 100)), na100: na === null ? null : Math.round(na * 1000), po100: num(n.potassium_100g, 10) === null ? null : Math.round(num(n.potassium_100g, 10) * 1000),
+    sf100: f100 !== null ? r1(w(num(n['saturated-fat_100g'], whole ? 100 : f100 + 0.5))) : r1(num(n['saturated-fat_100g'], 100)), cl100: num(n.cholesterol_100g, 5) === null ? null : Math.round(num(n.cholesterol_100g, 5) * 1000),
     serving: Math.round((size && size >= 5 ? size : one) || 100), pack: pack ? Math.round(pack) : null,
   };
   return out;

@@ -25,7 +25,9 @@ export function parseKey(k) {
   const [y, m, d] = String(k).split('-').map(Number);
   return new Date(y, m - 1, d, 12, 0, 0); // noon avoids DST edge cases
 }
+const NEXT = new Map(); // 1.17: "the day after" is asked thousands of times per screen (every loop over a history)
 export function addDays(k, n) {
+  if (n === 1) { let v = NEXT.get(k); if (v) return v; const d = parseKey(k); d.setDate(d.getDate() + 1); v = dateKey(d); if (NEXT.size > 8000) NEXT.clear(); NEXT.set(k, v); return v; }
   const d = parseKey(k); d.setDate(d.getDate() + n); return dateKey(d);
 }
 /** Days since a client joined, today included. "Restart my forecast" moves startDate, so the join date and the first logged day count too. */
@@ -189,6 +191,20 @@ export function clearBand(plan) {
   const low = num(plan && plan.clearLow) ?? DEFAULT_CLEAR.low;
   const high = num(plan && plan.clearHigh) ?? DEFAULT_CLEAR.high;
   return { low, high };
+}
+/**
+ * 1.17: the same band in calories: the lowest and highest whole kcal that still clear a day with this limit.
+ * Worked out with the comparison dayStatus() makes, so the numbers shown are exactly the ones that count.
+ */
+export function clearRange(target, plan) {
+  const t = Math.round(num(target) || 0), b = clearBand(plan);
+  if (!(t > 0)) return { lo: 0, hi: 0, ...b };
+  return { lo: Math.ceil(t * b.low - 1e-6), hi: Math.floor(t * b.high + 1e-6), ...b };
+}
+/** The share to store when the coach types calories: rounded so that exactly this many kcal still counts. */
+export function bandShare(kcal, target, side) {
+  const r = (num(kcal) || 0) / (num(target) || 1), f = 1e5;
+  return side === 'low' ? Math.floor(r * f + 1e-9) / f : Math.ceil(r * f - 1e-9) / f;
 }
 /** 'none' | 'progress' | 'cleared' | 'under' | 'over' */
 export function dayStatus(rec, target, plan, isToday) {

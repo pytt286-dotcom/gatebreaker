@@ -1,7 +1,6 @@
 #Meat, fish, eggs
 Chicken breast, grilled, with skin|อกไก่ติดหนังย่าง|Chicken, broilers or fryers, breast, meat and skin, cooked, roasted|150|pc:150|
 Chicken breast, boiled|อกไก่ต้ม|Chicken, broilers or fryers, breast, meat only, cooked, stewed|150|pc:150|
-Chicken breast, ready-to-eat (7-Eleven type)|อกไก่พร้อมทาน (อกไก่นุ่ม)|=125,22,3,2.5,0.2,2,480,280,0.7,65|110|pack:110|CP sous vide chicken
 Chicken thigh, with skin, cooked|สะโพกไก่ติดหนัง (สุก)|Chicken, broilers or fryers, thigh, meat and skin, cooked, roasted|140|pc:140|
 Chicken thigh, skinless, raw|สะโพกไก่ไม่มีหนัง (ดิบ)|Chicken, broilers or fryers, dark meat, thigh, meat only, raw|150|pc:120|
 Chicken drumstick, with skin, cooked|น่องไก่ติดหนัง (สุก)|Chicken, broilers or fryers, drumstick, meat and skin, cooked, roasted|75|pc:75|

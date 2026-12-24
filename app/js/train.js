@@ -12,7 +12,7 @@ import { I, esc, fmtN, fmtDate, toast, sheet, confirmBox, systemAlert, lineChart
 import * as D from './data.js';
 import * as L from './looks.js';
 import { t, tn, N_, isTh, weekdaysShort } from './i18n.js';
-import { EXERCISES, exDef, GROUPS, EQUIP, CUSTOM_EQUIP, CUSTOM_MAX, groupById, searchExercises, customsOf, newCustomId, cleanCustom, restFor, nudgeStep, stepKg } from './exercises.js';
+import { EXERCISES, exDef, GROUPS, PARTS, partsOf, partById, EQUIP, CUSTOM_EQUIP, CUSTOM_MAX, groupById, searchExercises, customsOf, newCustomId, cleanCustom, restFor, nudgeStep, stepKg } from './exercises.js';
 import * as ST from './strength.js';
 import * as P from './programs.js';
 import * as CA from './cardio.js';
@@ -31,6 +31,9 @@ const exName = (x) => { const d = exDef(x); return !d ? x : d.pending ? t('Own e
 /** Muscle names have their own Thai keys ("muscle: Chest"), because "Chest" and "Back" already mean a tape measurement and the back button. */
 export const mt = (n) => { if (!isTh()) return n; const k = 'muscle: ' + n; const v = t(k); return v === k ? n : v; };
 const grpName = (g) => mt((groupById(g) || {}).name || g);
+const partName = (q) => mt((partById(q) || {}).name || q); // 1.17
+/** What an exercise mainly trains, in detail (own exercises only know their groups). */
+const mainNames = (def) => (def.custom ? def.p.map(grpName) : def.pp.map(partName)).join(', ');
 const loadingBox = () => `<div class="empty">${esc(t('Loading…'))}</div>`;
 const ready = (ch) => ch && ch.loaded.profile && ch.loaded.plan && ch.loaded.summary && ch.loaded.progress && ch.loaded.train && ch.loaded.workouts;
 const planOf = (ch) => P.cleanPlan(ch && ch.train && ch.train.plan);
@@ -48,8 +51,8 @@ const TYPE = (id) => P.TYPES.find((x) => x.id === id) || P.TYPES[0];
 // ---------------------------------------------------------------------------
 // art + tier badges
 // ---------------------------------------------------------------------------
-// 1.12 Liftoff-style ladder (same as the strength tiers): wood, bronze, silver, gold, platinum, diamond, champion
-export const RANK_COLOR = { E: '#a87552', D: '#e08a3c', C: '#cdd6e3', B: '#f2c335', A: '#3fd1c0', S: '#4d8dff', N: '#ff3b4f' };
+// 1.12 ladder (same as the strength tiers). 1.17: E is moss green; brown looked too much like D's bronze
+export const RANK_COLOR = { E: '#64a856', D: '#dd7a32', C: '#cdd6e3', B: '#f2c335', A: '#3fd1c0', S: '#4d8dff', N: '#ff3b4f' };
 /** Strength-tier badge (1.12): the tier's emblem (img/badges) with its step III / II / I. Legend and up pulse. */
 export function tierBadge(ti, size = '') {
   const tier = ti ? ti.tier : ST.TIERS[0];
@@ -96,22 +99,20 @@ function adviceFor(ch, def, e, sug, unit, started = false) {
 // ---------------------------------------------------------------------------
 // body map (male / female, front + back)
 // ---------------------------------------------------------------------------
-const SLUG_GROUP = { chest: 'chest', deltoids: 'shoulders', trapezius: 'traps', 'upper-back': 'back', 'lower-back': 'lowback', biceps: 'biceps', triceps: 'triceps', forearm: 'forearms', abs: 'abs', obliques: 'abs', gluteal: 'glutes', quadriceps: 'quads', hamstring: 'hams', calves: 'calves', tibialis: 'calves', adductors: 'adductors' };
-export function bodySvg(sex, side, fill, { tap = true, hi = null, label = '' } = {}) {
+/** fill(part id) → colour or null. 1.17: every part (upper chest, rear delts…) is its own shape and tap target. */
+export function bodySvg(sex, side, fill, { tap = true, label = '' } = {}) {
   const B = BODY[sex === 'female' ? 'female' : 'male'][side];
   let h = '';
-  for (const [slug, ds] of Object.entries(B.parts)) {
-    const g = SLUG_GROUP[slug];
-    const col = g ? fill(g) : null;
-    const paths = ds.map((d) => `<path d="${d}"/>`).join('');
-    if (!g) { h += `<g class="${slug === 'hair' ? 'hair' : 'sk'}">${paths}</g>`; continue; }
-    h += `<g class="mu${hi && hi.includes(g) ? ' hi' : ''}${col ? ' on' : ''}" ${col ? `style="--mc:${col}"` : ''} ${tap ? `data-act="muscle" data-g="${g}"` : ''}>${paths}</g>`;
+  for (const [k, ds] of Object.entries(B.sk)) h += `<path class="${k === 'hair' ? 'hair' : 'sk'}" d="${ds.join('')}"/>`;
+  for (const [q, ds] of Object.entries(B.m)) {
+    const col = fill(q);
+    h += `<path class="mu${col ? ' on' : ''}"${col ? ` style="--mc:${col}"` : ''}${tap ? ` data-act="muscle" data-g="${q}"` : ''} d="${ds.join('')}"/>`;
   }
   return `<svg viewBox="${B.vb}" class="bmap" role="img" aria-label="${esc(label || (side === 'front' ? t('Body map, front') : t('Body map, back')))}"><path class="ol" d="${B.outline}"/>${h}</svg>`;
 }
-/** Front + back side by side, coloured by each muscle's tier. */
+/** Front + back side by side, coloured by each part's tier. */
 function bodyPair(sex, tr, opts = {}) {
-  const fill = (g) => { const m = tr && tr.mus[g]; return m ? ST.tierOf(m.score).tier.color : null; };
+  const fill = (q) => { const m = tr && tr.parts[q]; return m ? ST.tierOf(m.score).tier.color : null; };
   return `<div class="bpair">${bodySvg(sex, 'front', fill, { ...opts, label: t('Body map, front: tap a muscle') })}${bodySvg(sex, 'back', fill, { ...opts, label: t('Body map, back: tap a muscle') })}</div>`;
 }
 const tierLegend = () => `<div class="tlegend">${ST.TIERS.map((x) => `<span><img src="img/badges/tier-${x.id}.webp" alt=""><b style="color:${x.color}">${esc(t(x.name))}</b></span>`).join('')}<span><i class="none"></i>${esc(t('Not trained yet'))}</span></div>`;
@@ -237,8 +238,8 @@ function heroCard(ch, tr) {
 }
 function ranksTab(ch) {
   const tr = derive(ch).tr;
-  return `<section class="win" aria-label="${esc(t('Muscle ranks'))}"><div class="win-h"><span class="tag">${esc(t('Muscle ranks'))}</span><span class="grow"></span><span class="dim small">${esc(tn(tr ? tr.ranked : 0, '{n} of 14 muscles ranked', '{n} of 14 muscles ranked'))}</span></div>
-    ${tierLegend()}${muscleList(tr)}</section>
+  return `${weakCard(tr)}<section class="win" aria-label="${esc(t('Muscle ranks'))}"><div class="win-h"><span class="tag">${esc(t('Muscle ranks'))}</span><span class="grow"></span><span class="dim small">${esc(t('{n} of {of} parts ranked', { n: tr ? Object.keys(tr.parts).length : 0, of: PARTS.length }))}</span></div>
+    ${tierLegend()}<p class="hint" style="margin:0 0 2px;text-align:center">${esc(t('Tap a muscle to open its parts.'))}</p>${muscleList(tr)}</section>
     <details class="win gsrc"><summary>${esc(t('How muscle ranks work'))}</summary>${howRanks()}</details>`;
 }
 function historyTab(ch) {
@@ -267,10 +268,18 @@ function planTab(ch) {
       <p class="hint" style="margin:10px 0 12px">${esc(t('Train the days in order whenever you come in. Missed a day? Just do the next one.'))}</p>
       ${canEdit ? `<button class="btn primary block" data-act="plan-edit">${I.edit} ${esc(t('Edit plan'))}</button><p class="hint" style="margin:6px 0 10px;text-align:center">${esc(t('Add, copy or remove days, exercises and cardio.'))}</p>` : `<p class="small" style="margin:0 0 10px">${esc(t('Want other days or exercises? Ask {coach} in the chat.', { coach: (S.coachCard && S.coachCard.name) || t('your coach') }))}</p>`}
       <button class="btn ghost block" data-act="plan-pick">${esc(t('Change to another plan'))}</button></section>
-    <section class="win" aria-label="${esc(t('Training days'))}"><div class="win-h"><span class="tag">${esc(t('Training days'))}</span></div>
+    ${missedCard(plan)}<section class="win" aria-label="${esc(t('Training days'))}"><div class="win-h"><span class="tag">${esc(t('Training days'))}</span></div>
       <button class="linkrow asbtn" data-act="plan-days">${I.notes}<span class="grow">${esc(plan.wd.map((x) => wdName(x)).join(', ') || t('No days picked'))}<small>${esc(t('Used for reminders and your weekly goal.'))}</small></span><span class="go">${esc(t('Change'))}${I.right}</span></button>
       ${canEdit && P.canVary(plan.type) ? `<label class="toggle" style="border-top:1px solid var(--line2);padding-top:10px;margin-top:4px"><span>${esc(t('Two versions of each day (A and B)'))}<br><span class="hint">${esc(t('Different exercises for the same muscles, taking turns. Good once the basics feel easy; you don\'t need it to make progress.'))}</span></span><input type="checkbox" data-ch="plan-variety" ${plan.variety ? 'checked' : ''}></label>` : ''}</section>
     ${settingsCard(ch)}`;
+}
+/** 1.17: parts no exercise in the plan trains (not even as a helper). Tap one to see what trains it. */
+function missedCard(plan) {
+  const hit = new Set(plan.cycle.flatMap((d) => d.slots.flatMap((sl) => { const e = exDef(sl.x); return e ? [...e.pp, ...e.sp] : []; })));
+  const miss = PARTS.filter((q) => !hit.has(q.id)); if (!miss.length) return '';
+  return `<section class="win" aria-label="${esc(t('Not in this plan'))}"><div class="win-h"><span class="tag">${esc(t('Not in this plan'))}</span></div>
+    <p class="dim small" style="margin:0 0 10px">${esc(t('No exercise in the plan trains these parts. That\'s fine for beginners; add one if you want them to grow. Tap one for ideas.'))}</p>
+    <div class="chips">${miss.map((q) => `<button class="chip sm" data-act="muscle" data-g="${q.id}">${esc(partName(q.id))}</button>`).join('')}</div></section>`;
 }
 const canEditPlan = (ch, plan) => isCoachSide(ch) || plan.by !== 'coach';
 INPUTS['plan-variety'] = async (el) => {
@@ -350,7 +359,7 @@ function nextCard(ch, plan, tr, live) {
   const today = plan.wd.includes(dowN(S.today));
   const doneToday = doneOn(tr, S.today);
   const hot = !!live || (today && !doneToday);
-  const gs = dayGroups(day), on = new Set(gs);
+  const gs = dayGroups(day), on = new Set(day.slots.flatMap((sl) => (exDef(sl.x) || { pp: [] }).pp));
   const fill = (g) => (on.has(g) ? 'var(--acc)' : null);
   const label = t('Muscles this workout trains');
   const name = live ? dayName(live.name) : dayName(day.name);
@@ -428,16 +437,30 @@ function settingsCard(ch) {
     <p class="hint" style="margin:6px 0 12px">${esc(t('You can still switch one exercise to the other unit while logging (e.g. a machine marked in lb).'))}</p>
     <button class="btn block" data-act="ex-library">${I.book} ${esc(t('Exercise library'))}</button></section>`;
 }
-const howRanks = () => `<p class="dim small">${esc(t('Each set is turned into an estimated one-rep max (weight × (1 + reps ÷ 30)) and compared with strength standards for your sex and body weight. Seven ranks: Mortal, Warrior, Knight, Hero, Legend, Demigod, Immortal, each with steps III, II, I. Warrior is about where a beginner starts after a few weeks of training; Demigod is the level of top competitive lifters. A muscle keeps the best rank it has ever reached, so ranks never go down. Your overall rank is the average of all 14 muscles, so training everything ranks you highest. Machines differ between gyms, so treat machine ranks as a guide.'))}</p>
+const howRanks = () => `<p class="dim small">${esc(t('Each set is turned into an estimated one-rep max (weight × (1 + reps ÷ 30)) and compared with strength standards for your sex and body weight. Seven ranks: Mortal, Warrior, Knight, Hero, Legend, Demigod, Immortal, each with steps III, II, I. Warrior is about where a beginner starts after a few weeks of training; Demigod is the level of top competitive lifters. A muscle keeps the best rank it has ever reached, so ranks never go down. Each part (like upper chest or rear delts) has its own rank, and a muscle shows the rank of its best part. Your overall rank is the average of all 14 muscles, so training everything ranks you highest. Machines differ between gyms, so treat machine ranks as a guide.'))}</p>
   <p class="dim small">${esc(t('XP: finished workout (3+ sets) +{a}, each new record +{b} (up to 5 per workout), each muscle step up +{c} (up to 5 per workout), weekly goal reached +{d}. Cardio: +{e} for 10 minutes in a day, +{f} for 20 or more. It adds to the same level as food logging.', { a: ST.XP.workout, b: ST.XP.pr, c: ST.XP.step, d: ST.XP.week, e: ST.XP.cardioS, f: ST.XP.cardioL }))}</p>
-  <p class="mute small" style="margin:8px 0 0">${esc(t('Body map: react-native-body-highlighter (MIT licence). Badges: openclipart.org (public domain).'))}</p>`;
+  <p class="mute small" style="margin:8px 0 0">${esc(t('Body map: react-native-body-highlighter (MIT licence).'))}</p>`;
 function muscleList(tr) {
   const regions = [[N_('Upper body'), ['chest', 'shoulders', 'back', 'traps', 'biceps', 'triceps', 'forearms']], [N_('Core'), ['abs', 'lowback']], [N_('Lower body'), ['glutes', 'quads', 'hams', 'adductors', 'calves']]];
-  return regions.map(([rn, gs]) => `<h4 class="regh">${esc(t(rn))}</h4><div class="mranks">${gs.map((g) => {
-    const m = tr && tr.mus[g]; const ti = m ? ST.tierOf(m.score) : null;
-    const frac = ti ? (ti.i === 6 ? 1 : ti.frac) : 0;
-    return `<button class="mr" data-act="muscle" data-g="${g}">${tierBadge(ti, 'sm')}<span class="grow"><b>${esc(grpName(g))}</b><small>${esc(ti ? tierLabel(ti) : t('Not trained yet'))}${m ? ' · ' + esc(exName(m.x)) : ''}</small></span><span class="mbar" ${ti ? `style="--tc:${ti.tier.color}"` : ''}><i style="width:${(frac * 100).toFixed(0)}%"></i></span>${I.right}</button>`;
-  }).join('')}</div>`).join('');
+  const bar = (ti) => `<span class="mbar" ${ti ? `style="--tc:${ti.tier.color}"` : ''}><i style="width:${((ti ? (ti.i === 6 ? 1 : ti.frac) : 0) * 100).toFixed(0)}%"></i></span>`;
+  const row = (q, sub) => {
+    const m = tr && tr.parts[q]; const ti = m ? ST.tierOf(m.score) : null;
+    return `<button class="mr${sub ? ' sub' : ''}" data-act="muscle" data-g="${q}">${tierBadge(ti, sub ? 'xs' : 'sm')}<span class="grow"><b>${esc(partName(q))}</b><small>${esc(ti ? tierLabel(ti) : t('Not trained yet'))}${m ? ' · ' + esc(exName(m.x)) : ''}</small></span>${bar(ti)}${I.right}</button>`;
+  };
+  // 1.17: a group with parts opens like a drawer; its little bars show each part's rank colour without opening it
+  const group = (g) => {
+    const ps = partsOf(g); if (ps.length === 1) return row(ps[0].id, false);
+    const m = tr && tr.mus[g]; const ti = m ? ST.tierOf(m.score) : null, done = ps.filter((x) => tr && tr.parts[x.id]).length;
+    return `<details class="mgrp" id="mg-${g}"><summary class="mr">${tierBadge(ti, 'sm')}<span class="grow"><b>${esc(grpName(g))}</b><small>${esc(ti ? `${tierLabel(ti)} · ${t('{n} of {of} parts trained', { n: done, of: ps.length })}` : t('Not trained yet'))}</small></span><span class="pdots" aria-hidden="true">${ps.map((x) => { const v = tr && tr.parts[x.id]; return `<i${v ? ` style="background:${ST.tierOf(v.score).tier.color}"` : ''}></i>`; }).join('')}</span>${I.down}</summary><div class="msubs">${ps.map((x) => row(x.id, true)).join('')}</div></details>`;
+  };
+  return regions.map(([rn, gs]) => `<h4 class="regh">${esc(t(rn))}</h4><div class="mranks">${gs.map(group).join('')}</div>`).join('');
+}
+/** 1.17: up to three parts that are clearly behind the rest of their muscle, so nobody has to hunt for them. */
+function weakCard(tr) {
+  const w = ST.weakSpots(tr); if (!w.length) return '';
+  return `<section class="win weak" aria-label="${esc(t('Train these next'))}"><div class="win-h"><span class="tag">${esc(t('Train these next'))}</span></div>
+    <p class="dim small" style="margin:0 0 10px">${esc(t('Parts that are behind the rest of their muscle.'))}</p>
+    <div class="mranks">${w.map((x) => { const ti = x.score === null ? null : ST.tierOf(x.score); const top = buildsFor(x.q)[0]; return `<button class="mr" data-act="muscle" data-g="${x.q}">${tierBadge(ti, 'sm')}<span class="grow"><b>${esc(partName(x.q))}</b><small>${esc(ti ? tierLabel(ti) : t('Not trained yet'))}${top ? ' · ' + esc(t('try {ex}', { ex: exName(top.id) })) : ''}</small></span>${I.right}</button>`; }).join('')}</div></section>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -568,7 +591,7 @@ function guidedWorkout(ch) {
   const howBtn = def.custom ? '' : `<button class="chip sm" data-act="ex-info" data-x="${esc(e.x)}">${I.book} ${esc(t('How to do it'))}</button>`;
   return `${head}${strip}${tip}
     <section class="win gwcard" aria-label="${esc(exName(e.x))}">
-      <div class="wkhd"><div class="gwh"><b class="gwname">${esc(exName(e.x))}</b><small>${esc(def.p.map(grpName).join(', '))}</small></div><button class="iconbtn" data-act="wk-exmenu" data-i="${i}" aria-label="${esc(t('Options for {ex}', { ex: exName(e.x) }))}">${I.dots}</button></div>
+      <div class="wkhd"><div class="gwh"><b class="gwname">${esc(exName(e.x))}</b><small>${esc(mainNames(def))}</small></div><button class="iconbtn" data-act="wk-exmenu" data-i="${i}" aria-label="${esc(t('Options for {ex}', { ex: exName(e.x) }))}">${I.dots}</button></div>
       <div class="gwhow">${howBtn}<a class="chip sm" href="${esc(yt)}" target="_blank" rel="noopener noreferrer">${esc(t('Watch a video'))} ↗</a></div>
       ${adv ? `<p class="wktip small ${sug.why}">${esc(adv)}</p>` : ''}
       ${card}
@@ -649,7 +672,7 @@ export function workoutView(ch) {
     const tip = adviceFor(ch, def, e, sug, unit);
     const done = e.s.filter((s) => s.done && !s.wu).length;
     return `<section class="win wkex ${done && done >= e.s.filter((s) => !s.wu).length ? 'complete' : ''}" aria-label="${esc(exName(e.x))}">
-      <div class="wkhd"><button class="exn" data-act="ex-info" data-x="${esc(e.x)}"><b>${esc(exName(e.x))}</b><small>${esc(def.p.map(grpName).join(', '))}${def.ph ? ' · ' + esc(t('weight = one dumbbell')) : ''}${def.custom ? ' · ' + esc(t('your own exercise')) : ''}</small></button>
+      <div class="wkhd"><button class="exn" data-act="ex-info" data-x="${esc(e.x)}"><b>${esc(exName(e.x))}</b><small>${esc(mainNames(def))}${def.ph ? ' · ' + esc(t('weight = one dumbbell')) : ''}${def.custom ? ' · ' + esc(t('your own exercise')) : ''}</small></button>
         <button class="iconbtn" data-act="wk-exmenu" data-i="${ei}" aria-label="${esc(t('Options for {ex}', { ex: exName(e.x) }))}">${I.dots}</button></div>
       <p class="wkmeta small">${e.lo ? esc(K.hold ? t('Target {sets} × {lo}–{hi} s', { sets: e.sets || e.s.length, lo: e.lo, hi: e.hi }) : t('Target {sets} × {lo}–{hi} reps', { sets: e.sets || e.s.length, lo: e.lo, hi: e.hi })) : ''}${last ? `${e.lo ? ' · ' : ''}${esc(t('Last time ({date}): {sets}', { date: fmtDate(last.d, { rel: true }), sets: last.sets.map((s) => setTxt(def, s, unit)).join(', ') }))}` : ''}</p>
       ${tip ? `<p class="wktip small ${sug.why}">${esc(tip)}</p>` : ''}
@@ -960,6 +983,8 @@ ACTIONS['wk-finish'] = async () => {
   const lines = [];
   if (per.prs.length) lines.push(`<div class="cel-h">${I.trophy} ${esc(tn(per.prs.length, '{n} new record', '{n} new records'))}</div><div class="cel-l">${per.prs.map((x) => `<span>${esc(exName(x))}: ${esc(setTxt(exDef(x), after.ex[x].set, unitOf(ch)))}</span>`).join('')}</div>`);
   if (ups.length) lines.push(`<div class="cel-h">${esc(t('Rank up'))}</div><div class="cel-l">${ups.map((u) => { const ti = ST.tierOf(after.mus[u.g].score); return `<span>${tierBadge(ti, 'xs')} ${esc(grpName(u.g))}: <b style="color:${ti.tier.color}">${esc(tierLabel(ti))}</b></span>`; }).join('')}</div>`);
+  const pups = (per.pups || []).filter((u) => !ups.some((x) => x.g === partById(u.q).g));
+  if (pups.length) lines.push(`<div class="cel-h">${esc(t('Catching up'))}</div><div class="cel-l">${pups.slice(0, 4).map((u) => { const ti = ST.tierOf(after.parts[u.q].score); return `<span>${tierBadge(ti, 'xs')} ${esc(partName(u.q))}: <b style="color:${ti.tier.color}">${esc(tierLabel(ti))}</b></span>`; }).join('')}</div>`);
   const firstRanks = Object.keys(after.mus).filter((g) => !(prevStats && prevStats.mus[g]));
   if (firstRanks.length) lines.push(`<div class="cel-h">${esc(tn(firstRanks.length, '{n} muscle ranked for the first time', '{n} muscles ranked for the first time'))}</div><div class="cel-l">${firstRanks.slice(0, 6).map((g) => { const ti = ST.tierOf(after.mus[g].score); return `<span>${tierBadge(ti, 'xs')} ${esc(grpName(g))}: <b style="color:${ti.tier.color}">${esc(tierLabel(ti))}</b></span>`; }).join('')}${firstRanks.length > 6 ? `<span class="dim">${esc(t('+{n} more', { n: firstRanks.length - 6 }))}</span>` : ''}</div>`);
   const ov = after.overall !== null ? ST.tierOf(after.overall) : null;
@@ -1027,8 +1052,8 @@ export function exSheet(ch, x) {
   sheet({
     title: exName(x),
     html: `<div class="stack exs">
-      <div class="exhero"><div class="exmap">${bodySvg(sex, 'front', (g) => (def.p.includes(g) ? 'var(--acc)' : def.s.includes(g) ? 'rgba(var(--acc-rgb),.38)' : null), { tap: false })}${bodySvg(sex, 'back', (g) => (def.p.includes(g) ? 'var(--acc)' : def.s.includes(g) ? 'rgba(var(--acc-rgb),.38)' : null), { tap: false })}</div>
-      <div class="exmus"><span class="dim small">${esc(t((EQUIP.find((q) => q.id === def.eq) || {}).name || ''))}</span><b>${esc(def.p.map(grpName).join(', '))}</b>${def.s.length ? `<span class="dim small">${esc(t('Also: {list}', { list: def.s.map(grpName).join(', ') }))}</span>` : ''}${def.ph ? `<span class="hint">${esc(t('Log the weight of ONE dumbbell (or one cable side).'))}</span>` : ''}${def.bw ? `<span class="hint">${esc(t('Log extra weight (a belt or vest) as plus, machine help as minus. Body weight is counted for you.'))}</span>` : ''}</div></div>
+      <div class="exhero"><div class="exmap">${bodySvg(sex, 'front', (q) => (def.pp.includes(q) ? 'var(--acc)' : def.sp.includes(q) ? 'rgba(var(--acc-rgb),.38)' : null), { tap: false })}${bodySvg(sex, 'back', (q) => (def.pp.includes(q) ? 'var(--acc)' : def.sp.includes(q) ? 'rgba(var(--acc-rgb),.38)' : null), { tap: false })}</div>
+      <div class="exmus"><span class="dim small">${esc(t((EQUIP.find((q) => q.id === def.eq) || {}).name || ''))}</span><b>${esc(mainNames(def))}</b>${def.sp.length ? `<span class="dim small">${esc(t('Also: {list}', { list: def.sp.map(partName).join(', ') }))}</span>` : ''}${def.ph ? `<span class="hint">${esc(t('Log the weight of ONE dumbbell (or one cable side).'))}</span>` : ''}${def.bw ? `<span class="hint">${esc(t('Log extra weight (a belt or vest) as plus, machine help as minus. Body weight is counted for you.'))}</span>` : ''}</div></div>
       ${def.how.length ? `<div><h4 class="regh">${esc(t('How to do it'))}</h4><ol class="how">${def.how.map((h) => `<li>${esc(t(h))}</li>`).join('')}</ol></div>` : ''}
       ${def.hold ? `<p class="hint" style="margin:0">${esc(t('A timed hold: log the seconds. It gets records, not a strength rank.'))}</p>` : ''}
       ${own ? `<div class="ownex"><p class="hint" style="margin:0">${esc(t('Your own exercise. It gets records from your own best, not a strength rank.'))}</p><div class="grid2"><button class="btn" id="ox-edit">${I.edit} ${esc(t('Edit'))}</button><button class="btn ghost" id="ox-del">${I.trash} ${esc(t('Remove'))}</button></div></div>` : ''}
@@ -1050,24 +1075,30 @@ export function exSheet(ch, x) {
   });
 }
 ACTIONS.muscle = (el) => muscleSheet(S.ch, el.dataset.g);
-function muscleSheet(ch, g) {
-  if (!ch || !groupById(g)) return;
-  const d = derive(ch), tr = d.tr, sex = sexOf(ch), unit = unitOf(ch);
-  const m = tr && tr.mus[g]; const ti = m ? ST.tierOf(m.score) : null;
-  const next = ti && ti.i < 6 ? ST.tierOf(ST.nextStepScore(m.score) + 1e-9) : null;
-  const best = m ? tr.ex[m.x] : null;
-  const builds = EXERCISES.filter((e) => e.p.includes(g) && ST.rankable(e)).slice(0, 8);
-  sheet({
-    title: grpName(g),
-    html: `<div class="stack">
-      <div class="mhero">${tierBadge(ti, 'md')}<div class="grow"><span class="dim small">${esc(t((groupById(g) || {}).desc || ''))}</span><b class="tname" style="color:${ti ? ti.tier.color : 'var(--dim)'}">${esc(tierLabel(ti))}</b>
+/** Exercises that mainly train a part, the most direct ones first. */
+const buildsFor = (q) => EXERCISES.filter((e) => e.pp.includes(q) && ST.rankable(e)).sort((a, b) => a.pp.length - b.pp.length);
+/** One part: its rank, where it sits, and what trains it. The chips switch to the other parts of the same muscle. */
+function muscleSheet(ch, id) {
+  const P0 = partById(id) || partsOf(id)[0]; if (!ch || !P0) return;
+  const sib = partsOf(P0.g), tr = derive(ch).tr, sex = sexOf(ch), unit = unitOf(ch);
+  const body = (q) => {
+    const m = tr && tr.parts[q]; const ti = m ? ST.tierOf(m.score) : null, col = ti ? ti.tier.color : 'var(--acc)';
+    const next = ti && ti.i < 6 ? ST.tierOf(ST.nextStepScore(m.score) + 1e-9) : null;
+    const best = m ? tr.ex[m.x] : null;
+    const main = buildsFor(q).slice(0, 8);
+    const side = ['front', 'back'].filter((v) => BODY[sex][v].m[q]);
+    return `${sib.length > 1 ? `<div class="chips" role="tablist" aria-label="${esc(grpName(P0.g))}">${sib.map((x) => `<button type="button" role="tab" aria-selected="${x.id === q}" class="chip sm ${x.id === q ? 'on' : ''}" data-q="${x.id}">${esc(partName(x.id))}</button>`).join('')}</div>` : ''}
+      <div class="mhero">${tierBadge(ti, 'md')}<div class="grow"><span class="dim small">${esc(t(partById(q).desc))}</span><b class="tname" style="color:${ti ? ti.tier.color : 'var(--dim)'}">${esc(tierLabel(ti))}</b>
         ${ti && next ? `<span class="meter tm" style="--tc:${ti.tier.color}"><i style="width:${Math.round(ti.frac * 100)}%"></i></span><span class="dim small">${esc(t('{pct}% of the way to {next}', { pct: Math.round(ti.frac * 100), next: tierLabel(next) }))}</span>` : ''}
-        ${best ? `<span class="small">${esc(t('From {ex}: {set}', { ex: exName(m.x), set: setTxt(exDef(m.x), best.set, unit) }))}${exDef(m.x).p.includes(g) ? '' : ' ' + esc(t('(helper muscle: 85% of that lift\'s score)'))}</span>` : `<span class="dim small">${esc(t('Do any exercise below to get a rank.'))}</span>`}</div></div>
-      <div class="exmap sm">${bodySvg(sex, 'front', (x) => (x === g ? (ti ? ti.tier.color : 'var(--acc)') : null), { tap: false })}${bodySvg(sex, 'back', (x) => (x === g ? (ti ? ti.tier.color : 'var(--acc)') : null), { tap: false })}</div>
-      <h4 class="regh">${esc(t('Exercises that build it'))}</h4>
-      ${builds.map((e) => { const b = tr && tr.ex[e.id]; const et = b ? ST.tierOf(b.score) : null; return `<button class="rec" data-x="${esc(e.id)}">${tierBadge(et, 'xs')}<span class="grow"><b>${esc(exName(e.id))}</b><small>${esc(b ? t('Best: {set}', { set: setTxt(e, b.set, unit) }) : t((EQUIP.find((q) => q.id === e.eq) || {}).name || ''))}</small></span>${I.right}</button>`; }).join('')}
-    </div>`,
-    onMount(sb) { sb.onclick = (e) => { const b = e.target.closest('[data-x]'); if (b) exSheet(ch, b.dataset.x); }; },
+        ${best ? `<span class="small">${esc(t('From {ex}: {set}', { ex: exName(m.x), set: setTxt(exDef(m.x), best.set, unit) }))}${exDef(m.x).pp.includes(q) ? '' : ' ' + esc(t('(helper muscle: 85% of that lift\'s score)'))}</span>` : `<span class="dim small">${esc(t('Do any exercise below to get a rank.'))}</span>`}</div></div>
+      <div class="exmap sm">${side.map((v) => bodySvg(sex, v, (x) => (x === q ? col : null), { tap: false })).join('')}</div>
+      <h4 class="regh">${esc(t('Best exercises for it'))}</h4>
+      ${main.map((e) => { const b = tr && tr.ex[e.id]; const et = b ? ST.tierOf(b.score) : null; return `<button class="rec" data-x="${esc(e.id)}">${tierBadge(et, 'xs')}<span class="grow"><b>${esc(exName(e.id))}</b><small>${esc(b ? t('Best: {set}', { set: setTxt(e, b.set, unit) }) : t((EQUIP.find((x) => x.id === e.eq) || {}).name || ''))}</small></span>${I.right}</button>`; }).join('')}`;
+  };
+  sheet({
+    title: sib.length > 1 ? grpName(P0.g) : partName(P0.id),
+    html: `<div class="stack" id="ms-b">${body(P0.id)}</div>`,
+    onMount(sb) { sb.onclick = (e) => { const c = e.target.closest('[data-q]'); if (c) { $('#ms-b', sb).innerHTML = body(c.dataset.q); return; } const b = e.target.closest('[data-x]'); if (b) exSheet(ch, b.dataset.x); }; },
   });
 }
 /**
@@ -1122,28 +1153,30 @@ export function ownExSheet(ch, { id = null, name = '', group = '', onSaved = nul
 }
 /** Search + muscle filter. browse = library (tap opens info); otherwise tap picks. */
 export function exPicker(ch, { title, group = '', exclude = '', onPick, browse = false }) {
-  const st = { q: '', g: group };
+  const st = { q: '', g: group, p: '' };
   const s = sheet({
     title,
     html: `<div class="stack"><input class="in" id="xp-q" placeholder="${esc(t('Search exercises'))}" autocomplete="off">
       <div class="chips xpg" id="xp-g"><button class="chip sm ${!st.g ? 'on' : ''}" data-g="">${esc(t('All'))}</button>${GROUPS.map((x) => `<button class="chip sm ${st.g === x.id ? 'on' : ''}" data-g="${x.id}">${esc(mt(x.name))}</button>`).join('')}</div>
-      <div id="xp-list" class="xplist"></div></div>`,
+      <div class="chips xpg xpp hide" id="xp-p"></div><div id="xp-list" class="xplist"></div></div>`,
     onMount(sb, api) {
       const list = $('#xp-list', sb);
+      const drawP = () => { const ps = st.g ? partsOf(st.g) : [], el = $('#xp-p', sb); el.classList.toggle('hide', ps.length < 2); el.innerHTML = ps.length < 2 ? '' : [{ id: '' }, ...ps].map((x) => `<button class="chip sm ${st.p === x.id ? 'on' : ''}" data-p="${x.id}">${esc(x.id ? partName(x.id) : t('All parts'))}</button>`).join(''); };
+      $('#xp-p', sb).onclick = (e) => { const b = e.target.closest('[data-p]'); if (!b) return; st.p = b.dataset.p; drawP(); draw(); };
       const draw = () => {
         const own = customsOf(ch && ch.train && ch.train.custom);
-        const rows = searchExercises(st.q, { group: st.g, th: isTh() ? (n) => t(n) : null, extra: own }).filter((e) => e.id !== exclude);
+        const rows = searchExercises(st.q, { group: st.g, part: st.p, th: isTh() ? (n) => t(n) : null, extra: own }).filter((e) => e.id !== exclude);
         const tr = ch && ch.profile ? derive(ch).tr : null;
-        list.innerHTML = rows.map((e) => { const b = tr && tr.ex[e.id]; return `<button class="rec" data-x="${esc(e.id)}"><span class="eqi eq-${esc(e.eq)}" aria-hidden="true">${e.hold ? I.timer : I.dumbbell}</span><span class="grow"><b>${esc(exName(e.id))}</b><small>${e.custom ? `<span class="owntag">${esc(t('Yours'))}</span> ` : ''}${esc(e.p.map(grpName).join(', '))}${e.s.length ? ' · ' + esc(t('also {list}', { list: e.s.map(grpName).join(', ') })) : ''}${e.hold ? ' · ' + esc(t('timed hold')) : ''}</small></span>${b && ST.rankable(e) ? tierBadge(ST.tierOf(b.score), 'xs') : ''}${browse ? I.right : I.plus}</button>`; }).join('') || `<div class="empty">${esc(t('No exercise found.'))}</div>`;
+        list.innerHTML = rows.map((e) => { const b = tr && tr.ex[e.id]; return `<button class="rec" data-x="${esc(e.id)}"><span class="eqi eq-${esc(e.eq)}" aria-hidden="true">${e.hold ? I.timer : I.dumbbell}</span><span class="grow"><b>${esc(exName(e.id))}</b><small>${e.custom ? `<span class="owntag">${esc(t('Yours'))}</span> ` : ''}${esc(mainNames(e))}${e.s.length ? ' · ' + esc(t('also {list}', { list: e.s.map(grpName).join(', ') })) : ''}${e.hold ? ' · ' + esc(t('timed hold')) : ''}</small></span>${b && ST.rankable(e) ? tierBadge(ST.tierOf(b.score), 'xs') : ''}${browse ? I.right : I.plus}</button>`; }).join('') || `<div class="empty">${esc(t('No exercise found.'))}</div>`;
         list.insertAdjacentHTML('beforeend', `<button class="wkmode" data-own="1" style="margin-top:10px">${I.plus}<span>${esc(st.q.trim() && !rows.length ? t('Can\'t find it? Add "{name}" as your own exercise', { name: st.q.trim().slice(0, 40) }) : t('Can\'t find it? Add your own exercise'))}</span>${I.right}</button>`);
       };
       $('#xp-q', sb).oninput = (e) => { st.q = e.target.value; draw(); };
-      $('#xp-g', sb).onclick = (e) => { const b = e.target.closest('[data-g]'); if (!b) return; st.g = b.dataset.g; $$('#xp-g .chip', sb).forEach((x) => x.classList.toggle('on', x === b)); draw(); };
+      $('#xp-g', sb).onclick = (e) => { const b = e.target.closest('[data-g]'); if (!b) return; st.g = b.dataset.g; st.p = ''; drawP(); $$('#xp-g .chip', sb).forEach((x) => x.classList.toggle('on', x === b)); draw(); };
       list.onclick = (e) => {
         if (e.target.closest('[data-own]')) { const none = !list.querySelector('[data-x]'); api.close(); ownExSheet(ch, { name: none ? st.q.trim() : '', group: st.g, onSaved: (x) => (browse ? exSheet(ch, x) : onPick(x)) }); return; }
         const b = e.target.closest('[data-x]'); if (!b) return; if (!browse) api.close(); onPick(b.dataset.x);
       };
-      draw();
+      drawP(); draw();
     },
   });
   return s;

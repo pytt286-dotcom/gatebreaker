@@ -416,7 +416,7 @@ input[type=range] { width: 100%; accent-color: var(--acc); height: 32px; }
 .rankb.sm { width: 38px; height: 38px; } .rankb.sm b { font-size: 16px; }
 .rankb.lg { width: 120px; height: 120px; } .rankb.lg b { font-size: 52px; }
 /* 1.12 Liftoff-style ladder: wood, bronze, silver, gold, platinum, diamond, champion */
-.rk-E { color: #a87552; } .rk-D { color: #e08a3c; } .rk-C { color: #cdd6e3; } .rk-B { color: #f2c335; } .rk-A { color: #3fd1c0; } .rk-S { color: #4d8dff; } .rk-N { color: #ff3b4f; }
+.rk-E { color: #64a856; } .rk-D { color: #dd7a32; } .rk-C { color: #cdd6e3; } .rk-B { color: #f2c335; } .rk-A { color: #3fd1c0; } .rk-S { color: #4d8dff; } .rk-N { color: #ff3b4f; }
 
 /* ---------- quests / lists ---------- */
 .quest { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line2); }
@@ -1308,7 +1308,7 @@ html:lang(th) .quest .t small { margin-top: 1px; }
    always shown with the tier name. Everything else uses the theme variables.
    ============================================================================ */
 /* tier badge (1.12): rendered emblem per tier (img/badges) + its step III / II / I underneath */
-.tb { --tc: #a87552; position: relative; display: inline-grid; justify-items: center; flex: none; width: 40px; }
+.tb { --tc: #64a856; position: relative; display: inline-grid; justify-items: center; flex: none; width: 40px; }
 .tb img { width: 40px; height: 40px; display: block; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)); }
 .tb b { margin-top: -5px; min-width: 22px; padding: 0 4px; border-radius: 7px; font: 700 10px/14px var(--f-d); text-align: center; letter-spacing: .03em; color: #0b0f18; background: var(--tc); position: relative; }
 .tb.sm, .tb.sm img { width: 34px; } .tb.sm img { height: 34px; } .tb.sm b { font-size: 9.5px; line-height: 13px; }
@@ -1323,15 +1323,15 @@ html:lang(th) .quest .t small { margin-top: 1px; }
 .bpair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 340px; margin: 14px auto 6px; }
 .bmap { width: 100%; height: auto; display: block; overflow: visible; }
 .bmap .ol { fill: none; stroke: rgba(var(--acc-rgb), .35); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-.bmap .sk path { fill: rgba(255, 255, 255, .06); }
+.bmap .sk { fill: rgba(255, 255, 255, .06); }
 /* 1.12: hair is drawn as hair (dark, solid, outlined), not as a pale ghost over the head */
-.bmap .hair path { fill: #251d2e; stroke: rgba(var(--acc-rgb), .4); stroke-width: 1.2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
-.bmap .mu path { fill: rgba(255, 255, 255, .11); stroke: rgba(4, 8, 18, .55); stroke-width: 1; vector-effect: non-scaling-stroke; transition: fill .2s; }
-.bmap .mu.on path { fill: var(--mc); fill: color-mix(in srgb, var(--mc) 72%, #101c38); }
+.bmap .hair { fill: #251d2e; stroke: rgba(var(--acc-rgb), .4); stroke-width: 1.2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.bmap .mu { fill: rgba(255, 255, 255, .11); stroke: rgba(4, 8, 18, .55); stroke-width: 1; vector-effect: non-scaling-stroke; transition: fill .2s; }
+.bmap .mu.on { fill: var(--mc); fill: color-mix(in srgb, var(--mc) 72%, #101c38); }
 /* 1.15 (Pytt's pick): on the rank map and the Today card muscles are dark with a thin line in the rank colour */
-.bpair .bmap .mu.on path, .nwfig .bmap .mu.on path { fill: color-mix(in srgb, var(--mc) 27%, #13213f); stroke: var(--mc); stroke: color-mix(in srgb, var(--mc) 78%, transparent); stroke-width: 1; }
+.bpair .bmap .mu.on, .nwfig .bmap .mu.on { fill: color-mix(in srgb, var(--mc) 27%, #13213f); stroke: var(--mc); stroke: color-mix(in srgb, var(--mc) 78%, transparent); stroke-width: 1; }
 .bmap .mu[data-act] { cursor: pointer; }
-.bmap .mu[data-act]:active path { opacity: .75; }
+.bmap .mu[data-act]:active { opacity: .75; }
 .tlegend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; font-size: 12px; color: var(--dim); }
 .tlegend span { display: inline-flex; align-items: center; gap: 5px; }
 .tlegend i { width: 10px; height: 10px; border-radius: 3px; background: var(--tc); } .tlegend i.none { background: rgba(255, 255, 255, .14); }
@@ -1468,7 +1468,7 @@ html:lang(th) .quest .t small { margin-top: 1px; }
 .tabs { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 html:lang(th) :is(.regh, .shtxt .kick, .sh span, .restbar .rl, .pc-rec, .cel-h) { letter-spacing: .01em; }
 html:lang(th) :is(.mr small, .rec small, .cycle li small, .nwlist, .wktip, .how) { line-height: 1.5; }
-@media (prefers-reduced-motion: reduce) { .rbar i, .mic-go svg, .mr5 .b, .bmap .mu path { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .rbar i, .mic-go svg, .mr5 .b, .bmap .mu { transition: none; } }
 .wkstat .chip { white-space: nowrap; flex: none; } .wkstat .chip svg { width: 14px; height: 14px; }
 .nav a .badge { left: calc(50% + 3px); top: 5px; min-width: 20px; height: 20px; padding: 0 5px; font-size: 11px; line-height: 20px; }
 html:lang(th) .tabs a { font-size: 10.5px; letter-spacing: 0; } html:lang(th) .tabs { padding: 0 4px 6px; gap: 1px; }
@@ -1547,9 +1547,9 @@ html:lang(th) :is(.gwset, .pwq) { letter-spacing: .01em; } html:lang(th) .gwtip 
 .nwbody > .grow { display: grid; gap: 5px; min-width: 0; }
 .nwfig { flex: 0 0 104px; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
 .nwfig .bmap .ol { stroke: rgba(var(--acc-rgb), .25); }
-.nwfig .bmap .mu path { fill: rgba(255, 255, 255, .06); }
-.nwfig .bmap .mu.on path { fill: color-mix(in srgb, var(--acc) 46%, #13213f); }
-.nwfig .bmap .hair path { stroke-width: 1; }
+.nwfig .bmap .mu { fill: rgba(255, 255, 255, .06); }
+.nwfig .bmap .mu.on { fill: color-mix(in srgb, var(--acc) 46%, #13213f); }
+.nwfig .bmap .hair { stroke-width: 1; }
 .nwname { font: 700 24px var(--f-d); line-height: 1.15; }
 .nwmeta { display: flex; gap: 6px; flex-wrap: wrap; }
 .nwmeta > span { border: 1px solid var(--line2); border-radius: 999px; padding: 2px 10px; font-size: 13px; color: var(--dim); display: inline-flex; gap: 5px; align-items: center; }
@@ -1690,21 +1690,16 @@ html:lang(th) :is(.qz-h, .qz-h b) { letter-spacing: 0; } html:lang(th) :is(.qz-q
 
 /* ---------- 1.16 Guide front page ---------- */
 .gyou { display: grid; gap: 6px; padding: 16px; border-radius: 16px; text-decoration: none; color: var(--ink); border: 1px solid var(--gc); background: radial-gradient(110% 160% at 100% 0, rgba(var(--acc-rgb), .2), transparent 70%), var(--panel); background: radial-gradient(110% 160% at 100% 0, color-mix(in srgb, var(--gc) 30%, transparent), transparent 70%), var(--panel); }
-.gyou small, .gask small { font: 600 12px/1.3 var(--f-d); letter-spacing: .07em; text-transform: uppercase; color: var(--gc); } .gyou b { font: 600 21px/1.3 var(--f-b); overflow-wrap: anywhere; } .gyou span { color: var(--body-ink); font-size: 15px; } .gyou i { font-style: normal; color: var(--acc); }
-.gask-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 6px 2px -4px; } .gask-h h2 { margin: 0; font: 600 18px/1.3 var(--f-b); letter-spacing: 0; text-transform: none; color: var(--ink); } .gask-h small { color: var(--dim); font-size: 13px; white-space: nowrap; }
-.gasks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.gask { display: grid; grid-template-rows: auto 1fr auto; gap: 6px; min-height: 138px; padding: 13px 14px 11px; border-radius: 15px; text-decoration: none; color: var(--ink); border: 1px solid var(--gc); border-color: color-mix(in srgb, var(--gc) 55%, transparent);
-  background: radial-gradient(120% 120% at 100% 0, rgba(var(--acc-rgb), .14), transparent 65%), var(--panel); background: radial-gradient(120% 120% at 100% 0, color-mix(in srgb, var(--gc) 24%, transparent), transparent 65%), var(--panel); }
-.gask b { font: 600 17px/1.3 var(--f-b); overflow-wrap: anywhere; } .gask em { font: 600 13px var(--f-b); font-style: normal; color: var(--dim); } .gask .rdk { color: var(--green); }
-.gask.wide { grid-column: 1 / -1; min-height: 0; } .gask.wide b { font-size: 19px; } .gask:active, .gyou:active { transform: scale(.985); }
-.gask:focus-visible, .gyou:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.gyou small { font: 600 12px/1.3 var(--f-d); letter-spacing: .07em; text-transform: uppercase; color: var(--gc); } .gyou b { font: 600 21px/1.3 var(--f-b); overflow-wrap: anywhere; } .gyou span { color: var(--body-ink); font-size: 15px; } .gyou i { font-style: normal; color: var(--acc); }
+.gyou:active { transform: scale(.985); }
+.gyou:focus-visible, .gr:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 .gq { margin: 0 0 8px; font: 600 23px/1.25 var(--f-b); letter-spacing: 0; text-transform: none; color: var(--ink); }
 .gquick { margin: 0 0 12px; padding: 11px 13px; border-radius: 12px; font-weight: 600; line-height: 1.45; background: rgba(var(--acc-rgb), .1); background: color-mix(in srgb, var(--gc) 13%, transparent); border-left: 3px solid var(--gc); }
 .gfold { padding: 0 12px; } .gfold summary { list-style: none; cursor: pointer; min-height: 46px; display: flex; align-items: center; } .gfold summary::-webkit-details-marker { display: none; } .gfold summary h3 { flex: 1; margin: 0; align-items: center; } .gfold summary h3 .gt { padding: 8px 0; }
 .gcount { font: 600 13px var(--f-d); color: var(--dim); display: inline-flex; align-items: center; gap: 8px; } .gcount::after { content: ""; width: 8px; height: 8px; border: solid var(--acc); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform .15s; } .gfold[open] .gcount::after { transform: translateY(2px) rotate(225deg); }
 .gfold ul { padding-bottom: 12px; } .gfold summary:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; border-radius: 8px; }
-html:lang(th) :is(.gyou small, .gask small) { letter-spacing: 0; } html:lang(th) :is(.gq, .gyou b, .gask b, .gquick, .gask-h h2) { line-height: 1.5; }
-@media (max-width: 350px) { .gask b { font-size: 16px; } .gasks { gap: 9px; } .qz-two.duel { gap: 5px; } .duel .qz-b { padding: 8px 6px; } .duel .qz-b b { font-size: 14.5px; } .qz-q { font-size: 18px; } }
+html:lang(th) .gyou small { letter-spacing: 0; } html:lang(th) :is(.gq, .gyou b, .gr b, .gquick) { line-height: 1.5; }
+@media (max-width: 350px) { .qz-two.duel { gap: 5px; } .duel .qz-b { padding: 8px 6px; } .duel .qz-b b { font-size: 14.5px; } .qz-q { font-size: 18px; } }
 
 /* ---------- 1.16 food search, units, barcode ---------- */
 .fs-s { gap: 8px; flex-wrap: nowrap; } .fs-s .in { min-width: 0; } .btn.scanb { flex: none; width: 62px; min-height: 50px; padding: 4px 0; display: grid; place-items: center; align-content: center; gap: 1px; border-color: rgba(var(--acc-rgb), .7); color: var(--acc); } .scanb svg { width: 24px; height: 24px; } .scanb span { font: 600 12px/1.1 var(--f-b); letter-spacing: 0; }
@@ -1736,3 +1731,37 @@ html:lang(th) :is(.gyou small, .gask small) { letter-spacing: 0; } html:lang(th)
 .sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .grid3.r3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } @media (max-width: 350px) { .r3 > .win { padding: 10px 6px !important; } }
 .qz-b small { color: var(--body-ink); } .rk-t { overflow-wrap: anywhere; }
+
+/* ===================== 1.17 muscle parts ===================== */
+.mgrp { border: 1px solid var(--line2); border-radius: 10px; } .mgrp > summary { border: 0; list-style: none; } .mgrp > summary::-webkit-details-marker { display: none; }
+.mgrp[open] { background: rgba(var(--acc-rgb), .05); border-color: rgba(var(--acc-rgb), .4); } .mgrp > summary > svg { transition: transform .15s; } .mgrp[open] > summary > svg { transform: rotate(180deg); }
+.mgrp > summary:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; border-radius: 10px; }
+.msubs { padding: 0 8px 8px; display: grid; gap: 2px; } .mr.sub { border: 0; border-top: 1px solid var(--line2); border-radius: 0; padding: 8px 4px; } .mr.sub b { font-size: 14.5px; }
+.pdots { display: inline-flex; gap: 3px; flex: none; } .pdots i { width: 14px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .12); }
+.xpp:not(.hide) { margin-top: -4px; }
+
+/* 1.17 allowed calories (coach) */
+.clr-n { margin: 0 0 2px; color: var(--dim); } .clr-n b { font: 700 27px var(--f-d); color: var(--ink); white-space: nowrap; }
+.clr-u { width: 118px; } .clr-u button { min-height: 36px; padding: 0 6px; }
+.clr-bar { position: relative; height: 12px; border-radius: 6px; background: rgba(255, 255, 255, .08); } .clr-bar i { position: absolute; top: 0; bottom: 0; background: var(--st-cleared); border-radius: 4px; } .clr-bar u { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--st-limit); border-radius: 1px; }
+.clr-l { display: flex; justify-content: space-between; margin-top: 6px; color: var(--dim); }
+.cl .alw { color: var(--ink); }
+.alwrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 44px; margin: 10px 0 12px; padding: 8px 12px; border: 1px solid var(--line2); border-radius: 10px; color: var(--ink); text-decoration: none; } .alwrow span { color: var(--dim); font-size: 14px; } .alwrow b { margin-left: auto; font: 600 16px var(--f-d); } .alwrow em { font-style: normal; font-size: 13.5px; color: var(--acc); }
+.exmap.sm > .bmap:only-child { max-width: 130px; margin: 0 auto; }
+
+/* 1.17 Food Guide: one quiet list style instead of a wall of coloured boxes */
+.glist { padding-bottom: 4px; } .glist .win-h { margin-bottom: 2px; }
+.gr { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 0; color: var(--ink); text-decoration: none; border-top: 1px solid var(--line2); } .glist .win-h + .gr { border-top: 0; }
+.gr > span { flex: 1; min-width: 0; display: grid; gap: 3px; } .gr b { font: 600 16.5px/1.3 var(--f-b); overflow-wrap: anywhere; } .gr small { color: var(--dim); font-size: 13.5px; }
+.gr em { font: 700 13px var(--f-b); font-style: normal; color: var(--green); } .gr.rd b { color: var(--body-ink); font-weight: 500; }
+.chv { width: 8px; height: 8px; border: solid var(--mute); border-width: 2px 2px 0 0; transform: rotate(45deg); margin-right: 3px; flex: none; } .gr:active { opacity: .7; }
+.gyou { border-color: var(--line2); border-left: 3px solid var(--gc); }
+/* a topic: headings and lists on one surface, no boxes inside boxes */
+.gsec .gblock, .gsec .ggoal .gblock { border: 0; border-radius: 0; background: none; padding: 0; margin-top: 16px; } .gsec .ggoal { border-width: 1px 0; border-radius: 0; background: none; padding: 16px 0; margin: 18px 0 0; border-color: var(--line2); }
+.gsec .gblock.gfold { margin-top: 0; border-bottom: 1px solid var(--line2); } .gsec .gblock.gfold:last-child { border-bottom: 0; } .gsec .gfold summary { min-height: 54px; }
+.gsec .gblock ul { list-style: none; padding: 0; gap: 9px; } .gsec .gblock li { position: relative; padding-left: 28px; color: var(--body-ink); } .gsec .gblock ul li::before { content: ""; position: absolute; left: 7px; top: .56em; width: 6px; height: 6px; border-radius: 50%; background: var(--mute); }
+.gsec .g-good li::before { background: var(--green) !important; } .gsec .g-limit li::before { background: var(--amber) !important; }
+.gsec .gfold ul { padding-bottom: 16px; }
+.gsec .grank li { padding-left: 0 !important; } .gsec .gblock h3 { margin-bottom: 10px; } .gsec .gfold summary h3 { margin-bottom: 0; }
+.sugg .bsec { position: sticky; top: 0; z-index: 1; padding: 8px 12px; font: 600 13px var(--f-d); letter-spacing: .04em; color: var(--acc); background: var(--sheet-a); border-top: 1px solid var(--line2); }
+.sugg .browse { grid-template-columns: auto minmax(0, 1fr); align-items: center; padding: 8px 0 8px 12px; border-bottom: 1px solid var(--line2); } .sugg .browse .chips { flex-wrap: nowrap; overflow-x: auto; padding-right: 12px; scrollbar-width: none; } .sugg .browse .chips::-webkit-scrollbar { display: none; } .sugg .browse .chip { white-space: nowrap; flex: none; }

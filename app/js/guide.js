@@ -937,23 +937,30 @@ function mythsView(o) {
 
 /**
  * 1.16: every topic is opened by the question people really ask, with a short answer first.
- * The order is the order on the front page: the things people wonder about most come first.
+ * The order is the order on the front page (ASK_GROUPS) and of the "next question" at the end of a topic.
  */
 export const ASK = [
   ['basics', N_('What should I eat to reach my goal?'), N_('Stay near your daily calorie limit, hit your protein, and keep most of your food simple: lean meat, fish, eggs, rice, fruit and vegetables.')],
-  ['satiety', N_('Why am I hungry again after 2 hours?'), N_('The same calories can keep you full for hours, or hardly at all. Protein, fibre and watery foods win. Pastries, sweets and sweet drinks lose.')],
-  ['carbs', N_('Do I have to stop eating rice?'), N_('No. Rice doesn\'t make you fat; too many calories do. Keep a normal portion and put more protein and vegetables next to it.')],
-  ['out', N_('What should I grab at 7-Eleven?'), N_('Boiled eggs, unsweetened milk or soy milk, fruit, or a ready meal with plenty of meat or fish. The sweet drink is the first thing to skip.')],
-  ['salt', N_('Why did I gain 1 kg overnight?'), N_('It\'s water, not fat. A salty dinner, a big meal or hard training can add 0.5–1 kg, and it goes away again in a few days.')],
+  ['groups', N_('What should I eat more of, and less of?'), N_('Nothing is banned. Build your plate from lean protein, vegetables and a normal portion of rice, and keep fried and sweet things small.')],
   ['protein', N_('How do I get enough protein?'), N_('Put some in every meal: eggs in the morning, meat, fish or tofu at lunch and dinner, and yogurt or milk in between.')],
+  ['carbs', N_('Do I have to stop eating rice?'), N_('No. Rice doesn\'t make you fat; too many calories do. Keep a normal portion and put more protein and vegetables next to it.')],
+  ['fat', N_('Is fat bad for me?'), N_('No, your body needs some. But it has more than twice the calories of protein or carbs, so oil and fried food add up fast.')],
+  ['fibre', N_('What keeps me full and regular?'), N_('Fibre: fruit, vegetables, beans and oats. Add it little by little and drink enough water.')],
+  ['out', N_('What should I grab at 7-Eleven?'), N_('Boiled eggs, unsweetened milk or soy milk, fruit, or a ready meal with plenty of meat or fish. The sweet drink is the first thing to skip.')],
   ['drinks', N_('How many calories am I drinking?'), N_('Often more than you think. One sweet iced tea or bubble tea can equal a small meal, and it doesn\'t fill you up.')],
-  ['insulin', N_('Does insulin make me fat?'), N_('Not by itself. Eating more than you burn does. Training, walking, good sleep and losing extra fat help your body use insulin well.')],
+  ['labels', N_('How do I read a label in 10 seconds?'), N_('Check three things: how many servings are in the pack, the calories per serving, and the protein.')],
+  ['satiety', N_('Why am I hungry again after 2 hours?'), N_('The same calories can keep you full for hours, or hardly at all. Protein, fibre and watery foods win. Pastries, sweets and sweet drinks lose.')],
+  ['salt', N_('Why did I gain 1 kg overnight?'), N_('It\'s water, not fat. A salty dinner, a big meal or hard training can add 0.5–1 kg, and it goes away again in a few days.')],
   ['fodmap', N_('Why is my stomach bloated?'), N_('Often it\'s certain carbs that gut bacteria ferment, like those in garlic, onion, beans and some fruit. Cut them only if they really bother you.')],
   ['gi', N_('Why am I sleepy after lunch?'), N_('A big plate of white rice or something sweet raises blood sugar fast. Eat a bit less of it, add protein and vegetables, and walk for 10 minutes after.')],
-  ['labels', N_('How do I read a label in 10 seconds?'), N_('Check three things: how many servings are in the pack, the calories per serving, and the protein.')],
-  ['fibre', N_('What keeps me full and regular?'), N_('Fibre: fruit, vegetables, beans and oats. Add it little by little and drink enough water.')],
-  ['fat', N_('Is fat bad for me?'), N_('No, your body needs some. But it has more than twice the calories of protein or carbs, so oil and fried food add up fast.')],
-  ['groups', N_('What should I eat more of, and less of?'), N_('Nothing is banned. Build your plate from lean protein, vegetables and a normal portion of rice, and keep fried and sweet things small.')],
+  ['insulin', N_('Does insulin make me fat?'), N_('Not by itself. Eating more than you burn does. Training, walking, good sleep and losing extra fat help your body use insulin well.')],
+];
+/** 1.17: the front page is a few short lists, so it can be scanned: where to start, what food is made of, buying food, feeling off. */
+export const ASK_GROUPS = [
+  [N_('Start here'), ['basics', 'groups']],
+  [N_('Protein, carbs, fat and fibre'), ['protein', 'carbs', 'fat', 'fibre']],
+  [N_('Eating out and buying food'), ['out', 'drinks', 'labels']],
+  [N_('When something feels off'), ['satiety', 'salt', 'fodmap', 'gi', 'insulin']],
 ];
 /** Short names for the cards (the full title is on the topic's own page). */
 const SHORT = { out: N_('Eating out'), satiety: N_('Satiety index'), fodmap: N_('Bloating'), gi: N_('Blood sugar'), salt: N_('Salt & water') };
@@ -1008,16 +1015,15 @@ export function quizCard(o) {
     <a class="qz-more" href="${link[0]}">${esc(link[1])} <span aria-hidden="true">›</span></a></section>`;
 }
 
-/** Front page of the guide: what helps today, the question of the day, then the questions people ask most. */
+/** Front page of the guide: what helps today, the question of the day, then every question in four short lists. */
 function frontView(o) {
   const read = new Set(o.read || []), n = ASK.filter(([id]) => read.has(id)).length;
   const g = Object.keys(o.guesses || {}).length;
-  const card = ([id, q], i) => { const s = topicOf(id), rd = read.has(id);
-    return `<a class="gask ${i && i < ASK.length - 1 ? '' : 'wide'} ${rd ? 'rd' : ''}" href="#guide/${id}" style="--gc:${s.color}"><small>${esc(t(SHORT[id] || s.title))}</small><b>${esc(t(q))}</b><em>${rd ? `<span class="rdk">${esc(t('✓ Read'))}</span>` : esc(t('{n} min', { n: readMins(s) }))}</em></a>`; };
+  const row = (href, title, sub, rd) => `<a class="gr${rd ? ' rd' : ''}" href="${href}"><span><b>${esc(title)}</b><small>${esc(sub)}</small></span>${rd ? `<em role="img" aria-label="${esc(t('Read'))}">✓</em>` : ''}<i class="chv" aria-hidden="true"></i></a>`;
+  const topic = (id) => { const s = topicOf(id); return row(`#guide/${id}`, t(askOf(id)[1]), `${t(SHORT[id] || s.title)} · ${t('{n} min', { n: readMins(s) })}`, read.has(id)); };
   return `${o.forYou || ''}${o.qz ? quizCard(o) : ''}
-    <div class="gask-h"><h2>${esc(t('What people ask most'))}</h2><small>${esc(n ? t('{n} of {of} read', { n, of: ASK.length }) : t('{n} short reads', { n: ASK.length }))}</small></div>
-    <nav class="gasks" aria-label="${esc(t('Guide topics'))}">${ASK.map(card).join('')}
-      <a class="gask wide myb" href="#guide/myths" style="--gc:var(--alt)"><small>${esc(t('Myth buster'))}</small><b>${esc(t('True or myth? Test what you know about fitness'))}</b><em>${esc(g ? t('{a} of {b} checked', { a: g, b: MYTHS.length }) : t('{n} things people say', { n: MYTHS.length }))}</em></a></nav>`;
+    ${ASK_GROUPS.map(([h, ids], i) => `<section class="win glist" aria-label="${esc(t(h))}"><div class="win-h"><span class="tag">${esc(t(h))}</span><span class="grow"></span>${i ? '' : `<span class="dim small">${esc(n ? t('{n} of {of} read', { n, of: ASK.length }) : t('{n} short reads', { n: ASK.length }))}</span>`}</div>${ids.map(topic).join('')}</section>`).join('')}
+    <section class="win glist" aria-label="${esc(t('Myth buster'))}"><div class="win-h"><span class="tag">${esc(t('Myth buster'))}</span></div>${row('#guide/myths', t('True or myth? Test what you know about fitness'), g ? t('{a} of {b} checked', { a: g, b: MYTHS.length }) : t('{n} things people say', { n: MYTHS.length }), g >= MYTHS.length)}</section>`;
 }
 /** A long list folded away under its heading (the open ones stay open when the screen redraws, see app.js). */
 function fold(b, s, i) {
@@ -1035,7 +1041,7 @@ function topicView(cur, o) {
     <section class="win gsec" aria-label="${esc(t(cur.title))}" style="--gc:${cur.color}"><div class="win-h"><span class="tag">${esc(t(cur.title))}</span><span class="grow"></span><span class="gtier ${cur.tier}">${esc(t('{n} min', { n: readMins(cur) }))}</span></div>
       <h2 class="gq">${esc(t(q))}</h2><p class="gquick">${esc(t(quick))}</p>
       <p class="gintro">${esc(t(cur.intro))}</p>${goalCard(cur, goal, mine)}${cur.blocks.map((b, i) => fold(b, cur, i)).join('')}</section>
-    <a class="gask wide gnext" href="#guide/${nx[0]}" style="--gc:${ns.color}"><small>${esc(t('Next question'))}</small><b>${esc(t(nx[1]))}</b><em>${esc(t('{n} min', { n: readMins(ns) }))}</em></a>`;
+    <section class="win glist gnext"><div class="win-h"><span class="tag">${esc(t('Next question'))}</span></div><a class="gr" href="#guide/${nx[0]}"><span><b>${esc(t(nx[1]))}</b><small>${esc(`${t(SHORT[nx[0]] || ns.title)} · ${t('{n} min', { n: readMins(ns) })}`)}</small></span><i class="chv" aria-hidden="true"></i></a></section>`;
 }
 
 /**

@@ -289,10 +289,16 @@ export function openCoach() {
 }
 export function closeCoach() { if (!S.coach) return; S.coach.unsubs.forEach((u) => u()); S.coach = null; }
 
-/** Lightweight derived numbers for a roster row. */
+/** Lightweight derived numbers for a roster row. 1.17: kept until that client's own data (or the day) changes, so a long client list stays quick. */
 export function rosterRow(cl) {
   const c = S.coach;
   const stt = c.status[cl.id] || {};
+  const key = [cl, c.plans[cl.id], c.summary[cl.id], c.progress[cl.id], S.today, JSON.stringify(stt)];
+  const had = (c.rows ||= new Map()).get(cl.id);
+  if (had && had.key.every((x, i) => x === key[i])) return had.row;
+  const row = freshRow(cl, c, stt); c.rows.set(cl.id, { key, row }); return row;
+}
+function freshRow(cl, c, stt) {
   const ch = { profile: cl, status: stt, plan: c.plans[cl.id] || {}, summary: c.summary[cl.id] || {}, items: c.progress[cl.id] || [], dayDocs: {}, wk: stt.client && stt.client.wk };
   const d = derive(ch);
   const unread = stt.chat && stt.chat.lastFrom === 'client' && (stt.chat.lastAt || 0) > ((stt.coach && stt.coach.chatReadAt) || 0);

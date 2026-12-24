@@ -4,6 +4,10 @@ HERE=os.path.dirname(os.path.abspath(__file__)); APP=HERE+'/../../app/js'; sys.p
 from match import find
 K=['k','p','c','f','fb','sg','na','po','sf','cl']
 def raw(q):
+    if q[0]=='@': # 1.17 a pack's label: @grams:kcal,protein,carbs,fat,fibre,sugar,sodium,cholesterol for the whole pack
+        g,v=q[1:].split(':'); g=float(g); v=[float(x) for x in v.split(',')]; assert len(v)==8,q
+        k,p,c,f,fb,sg,na,cl=(x*100/g for x in v); drink=k<100 and p+c+f<20
+        return dict(k=k,p=p,c=c,f=f,fb=fb,sg=sg,na=na,po=max(60 if drink else 90,p*(30 if drink else 14)) if k>8 else 15,sf=f*.33,cl=cl),'l'
     if q[0]=='=':
         v=[float(x) for x in q[1:].split(',')]; assert len(v)==10,q; return dict(zip(K,v)),'e'
     f,_=find(q); n=f['n']; d={k:float(n.get(k) or 0) for k in K}
@@ -16,6 +20,7 @@ for l in open(HERE+'/ingredients.txt'):
 def up(v,m=1): return v*m
 def fin(d,mode):
     if mode=='e': m=dict(k=1,p=1,c=1,f=1,fb=1,sg=1,na=1,po=1,sf=1,cl=1)
+    elif mode=='l': m=dict(k=1.02,p=.97,c=1,f=1,fb=.95,sg=1,na=1.02,po=.9,sf=1.05,cl=1)
     elif mode=='u': m=dict(k=1.05,p=.95,c=1,f=1.03,fb=.92,sg=1.04,na=1.05,po=.92,sf=1.04,cl=1.05)
     else: m=dict(k=1.07,p=.95,c=1.02,f=1.06,fb=.9,sg=1.05,na=1.08,po=.9,sf=1.05,cl=1.05)
     o={k:d[k]*m[k] for k in K}
@@ -68,9 +73,9 @@ if __name__=='__main__':
             if k in seen: print('DUP',k)
             seen[k]=1
         if r['en'] in base: print('BASE DUP',r['en'])
-    print('\n'.join(probs)); print(len(rows), {m:sum(r['m']==m for r in rows) for m in 'uer'})
-    CATS=['thai','asia','west','meat','carb','fruit','veg','dairy','snack','drink','sauce']
-    CM={'Thai dishes':'thai','Japanese, Korean, Chinese':'asia','Western, Indian, world':'west','Meat, fish, eggs':'meat','Rice, noodles, bread':'carb','Fruit':'fruit','Vegetables':'veg','Dairy, nuts, beans, oils':'dairy','Snacks and sweets':'snack','Drinks':'drink','Sauces and supplements':'sauce'}
+    print('\n'.join(probs)); print(len(rows), {m:sum(r['m']==m for r in rows) for m in 'luer'})
+    CATS=['store','thai','asia','west','meat','carb','fruit','veg','dairy','snack','drink','sauce']
+    CM={'7-Eleven and packaged':'store','Thai dishes':'thai','Japanese, Korean, Chinese':'asia','Western, Indian, world':'west','Meat, fish, eggs':'meat','Rice, noodles, bread':'carb','Fruit':'fruit','Vegetables':'veg','Dairy, nuts, beans, oils':'dairy','Snacks and sweets':'snack','Drinks':'drink','Sauces and supplements':'sauce'}
     f=lambda v:(str(int(v)) if v==int(v) else str(v).lstrip('0') if 0<v<1 else str(v))
     q=lambda s:json.dumps(s,ensure_ascii=False)
     for r in rows:
@@ -93,6 +98,7 @@ if __name__=='__main__':
 //       measures ("cup:140" = one cup weighs 140 g), other words people search for,
 //       0 = single food from USDA FoodData Central (public domain), 1 = our estimate:
 //       a dish worked out from its ingredients, or typical published/label values].
+// Group 'store' (1.17): what is printed on 7-Eleven and supermarket packs, rounded; recipes change, a scan is exact.
 // Same rule as foods.js: calories, sugar, sodium, saturated fat and cholesterol on the
 // high side; protein, fibre and potassium on the low side (coach's rule).
 // Loaded after the first screen, so it never slows the start (foods.js loadMoreFoods).

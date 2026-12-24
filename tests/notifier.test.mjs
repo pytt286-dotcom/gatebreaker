@@ -136,7 +136,7 @@ test('food search forgives Thai spellings, and exact spellings still rank first'
   assert.deepEqual(top('zzqx'), []);
 });
 
-test('guide front page (1.16): every topic is a question card with a short answer and a reading time', async () => {
+test('guide front page (1.16): every topic is a question with a short answer and a reading time', async () => {
   const { ASK, GUIDE, readMins, guideView: gv } = await import('../app/js/guide.js');
   for (const [id, q, quick] of ASK) {
     assert.ok(/\?$/.test(q) && q.length < 50, id); assert.ok(quick.length > 40 && quick.length < 190, `${id}: ${quick.length}`);
@@ -144,9 +144,9 @@ test('guide front page (1.16): every topic is a question card with a short answe
     const page = gv(id, '', {}); assert.ok(page.includes('class="gq"') && page.includes('class="gquick"') && page.includes('Next question'), id);
   }
   const html = gv(undefined, '', { read: ['out'], today: '2026-12-20' });
-  assert.equal((html.match(/class="gask /g) || []).length, ASK.length + 1, 'all topics + Myth buster');
-  assert.equal((html.match(/✓ Read/g) || []).length, 1); assert.ok(html.includes('1 of 14 read'));
-  assert.ok(!gv('basics', '', { read: ASK.slice(0, 5).map((a) => a[0]) }).includes('gnext" href="#guide/carbs'), 'the next question is one they have not read');
+  assert.equal((html.match(/class="gr[ "]/g) || []).length, ASK.length + 1, 'all topics + Myth buster');
+  assert.equal((html.match(/<em role="img"/g) || []).length, 1); assert.ok(html.includes('1 of 14 read'));
+  assert.ok(!gv('basics', '', { read: ASK.slice(0, 5).map((a) => a[0]) }).includes('class="gr" href="#guide/carbs'), 'the next question is one they have not read');
 });
 
 test('the notification job checks out every app file the notifier imports (1.11: was broken since 1.10)', async () => {

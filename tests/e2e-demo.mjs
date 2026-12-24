@@ -547,7 +547,7 @@ await fp.click('[data-act=add-food][data-meal=snack]'); await wait(fp, 400);
 await fp.fill('#fs-name', 'Chia pudding homemade'); await fp.fill('#fs-k', '210'); await fp.fill('#fs-fb', '300');
 await fp.click('#fs-save'); await wait(fp, 200);
 ok((await fp.locator('#fs-err').innerText()).includes('Fibre must be 0–200 g'), 'fibre over 200 g is refused with a clear message');
-await fp.fill('#fs-fb', '10'); await fp.click('#fs-save'); await wait(fp, 600);
+await fp.fill('#fs-fb', '10'); await fp.click('#fs-save'); await wait(fp, 600); await clearAlerts(fp); // today's sample numbers can cross the 30% alert here
 ok(Math.abs((await fibreOf()) - fb0 - 14.5) < 0.51, `fibre typed by hand counts (${fb0} → ${await fibreOf()})`);
 await fp.click('[data-act=add-food][data-meal=snack]'); await wait(fp, 400);
 await fp.fill('#fs-name', 'chia'); await wait(fp, 250);
@@ -593,8 +593,8 @@ ok(/full and regular\?/.test(await fp.locator('.gq').innerText()) && (await fp.l
 await fp.click('header a[aria-label=Back]'); await wait(fp, 400);
 ok((await fp.evaluate(() => location.hash)) === '#home', 'Back returns to where the guide was opened');
 await fp.goto(B + '#food'); await wait(fp, 400);
-await fp.click('header a[aria-label^="Guide"]'); await wait(fp, 400);
-ok((await fp.evaluate(() => location.hash)) === '#guide' && await fp.locator('.gask').count() === 15, 'Food log has a guide button; the front page has 14 questions and the Myth buster');
+await fp.click('header a[aria-label^="Food Guide"]'); await wait(fp, 400);
+ok((await fp.evaluate(() => location.hash)) === '#guide' && await fp.locator('.gr').count() === 15, 'Food log has a guide button; the front page has 14 questions and the Myth buster');
 ok(await fp.locator('nav a.on', { hasText: 'Food' }).count() === 1, 'guide sits under the Food tab');
 for (const id of ['basics', 'protein', 'carbs', 'fat', 'fibre', 'groups', 'insulin', 'out', 'drinks', 'labels', 'fodmap', 'gi', 'salt']) {
   await fp.goto(B + '#guide/' + id); await wait(fp, 250);
@@ -621,7 +621,7 @@ await fp.fill('#fs-name', 'chicken breast, cooked'); await wait(fp, 200); await 
 ok(/high in protein/.test(await fp.locator('#fs-per').innerText()), 'chicken breast is tagged "high in protein"');
 await fp.click('[data-x]'); await wait(fp, 200);
 await fco.goto(B + '#settings'); await wait(fco, 400);
-await fco.click('section[aria-label="Guide"] a'); await wait(fco, 400);
+await fco.click('section[aria-label="Food Guide"] a'); await wait(fco, 400);
 ok((await fco.evaluate(() => location.hash)) === '#guide' && /What your clients see/.test(await txt(fco)), 'coach can open the same guide from Settings');
 await fco.click('header a[aria-label=Back]'); await wait(fco, 300);
 ok((await fco.evaluate(() => location.hash)) === '#settings', 'coach Back returns to Settings');
@@ -925,9 +925,9 @@ ok(Math.abs((await sp2.locator('.ranges').nth(1).evaluate((e) => e.scrollLeft)) 
 await sp2.goto(B + '#guide/salt'); await wait(sp2, 500);
 ok(/1 kg overnight/.test(await sp2.locator('.gq').innerText()) && await sp2.locator('.gnext').count() === 1, 'a topic shows its question and offers the next one');
 await sp2.click('.mback'); await wait(sp2, 400);
-ok(await sp2.locator('.gask.rd', { hasText: '1 kg overnight' }).count() === 1 && /^1 of 14 read$|^\d+ of 14 read$/.test(await sp2.locator('.gask-h small').innerText()), 'the question you read gets a tick on the front page');
-ok(await sp2.evaluate(() => [...document.querySelectorAll('.gask')].every((t) => { const r = t.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && t.scrollWidth <= t.clientWidth + 1; })), 'every question card fits');
-await sp2.click('.gask[href="#guide/salt"]'); await wait(sp2, 300); await sp2.click('header a[aria-label=Back]'); await wait(sp2, 300); ok((await sp2.evaluate(() => location.hash)) === '#guide', 'Back from a topic returns to the questions');
+ok(await sp2.locator('.gr.rd', { hasText: '1 kg overnight' }).count() === 1 && /^1 of 14 read$|^\d+ of 14 read$/.test(await sp2.locator('.glist .win-h .small').first().innerText()), 'the question you read gets a tick on the front page');
+ok(await sp2.evaluate(() => [...document.querySelectorAll('.gr')].every((t) => { const r = t.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && t.scrollWidth <= t.clientWidth + 1; })), 'every question row fits');
+await sp2.click('.gr[href="#guide/salt"]'); await wait(sp2, 300); await sp2.click('header a[aria-label=Back]'); await wait(sp2, 300); ok((await sp2.evaluate(() => location.hash)) === '#guide', 'Back from a topic returns to the questions');
 await sp2.goto(B + '#guide/carbs'); await wait(sp2, 400);
 const mode = await sp2.evaluate(() => JSON.parse(localStorage.getItem('pt-demo-db-v6'))['clients/ton'].mode || 'lose');
 ok(await sp2.locator(`.gseg button.on[data-g="${mode}"]`).count() === 1 && await sp2.locator('.gseg .gmine').count() === 1, 'goal picks open on the client\'s own goal, marked with a star');
@@ -1137,8 +1137,8 @@ console.log('1.16 Big food list, measures, barcode, question of the day, client 
   await p.fill('#fs-g', '50'); await wait(p, 100); ok(await p.locator('#fs-units .chip.on', { hasText: 'Grams' }).count() === 1 && Number(await val('k')) < 50, 'typing grams goes back to grams');
   await p.fill('#fs-name', 'my own cake'); await wait(p, 150); ok(await val('k') === '' && await val('sg') === '' && await p.locator('#fs-units').isHidden(), 'typing another name clears the numbers of the last food');
   await p.fill('#fs-k', '321'); await p.fill('#fs-name', 'my own pie'); ok(await val('k') === '321', 'numbers typed by hand stay');
-  await p.fill('#fs-k', ''); await p.fill('#fs-name', ''); await wait(p, 200); ok(await p.locator('.browse [data-cat]').count() === 11, 'an empty search offers 11 groups to browse');
-  for (let i = 0; i < 11; i++) { await p.locator('.browse [data-cat]').nth(i).click(); await wait(p, 60); const n = await p.locator('#fs-sugg [data-i]').count(); if (n < 40) ok(false, `group ${i} has only ${n}`); await p.click('.bh button'); await wait(p, 60); } ok(true, 'every group opens and goes back');
+  await p.fill('#fs-k', ''); await p.fill('#fs-name', ''); await wait(p, 200); ok(await p.locator('.browse [data-cat]').count() === 12 && /7-Eleven/.test(await p.locator('.browse [data-cat]').first().innerText()), 'an empty search offers 12 groups to browse, 7-Eleven first');
+  for (let i = 0; i < 12; i++) { await p.locator('.browse [data-cat]').nth(i).click(); await wait(p, 60); const n = await p.locator('#fs-sugg [data-i]').count(); if (n < 40) ok(false, `group ${i} has only ${n}`); await p.click('.bh button'); await wait(p, 60); } ok(true, 'every group opens and goes back');
   await p.fill('#fs-name', 'chiken brest'); await wait(p, 200); ok(/Did you mean/.test(await p.locator('#fs-sugg').innerText()) && /Chicken breast, cooked/.test(await p.locator('#fs-sugg [data-i]').first().innerText()), 'a typo still finds it');
   // edit an old entry: measures appear, numbers stay
   await p.fill('#fs-name', 'boiled egg'); await wait(p, 200); await p.locator('#fs-sugg [data-i]').first().click(); await p.click('#fs-save'); await wait(p, 600); await clearAlerts(p);
@@ -1165,6 +1165,25 @@ console.log('1.16 Big food list, measures, barcode, question of the day, client 
   await scan('', 'none'); await wait(p, 400); await p.setInputFiles('#sc-p', new URL('./food.jpg', import.meta.url).pathname); await wait(p, 5000); ok(/No barcode found/.test(await p.locator('#sc-m').innerText()), 'a photo without a barcode says so'); await p.locator('.ov [data-x]').last().click(); await wait(p, 200);
   ok(await p.locator('#fs-name').count() === 1, 'closing the scanner keeps the food form open'); await p.locator('.ov [data-x]').last().click(); await wait(p, 200);
   await scan('', '').catch(() => {}); await p.goto(B + '#home'); await wait(p, 300);
+  // ---------- 1.17 ----------
+  await login('ton'); await add(); await p.click('.browse [data-cat=store]'); await wait(p, 300);
+  ok(await p.locator('#fs-sugg .bsec').count() === 12 && /Rice boxes/i.test(await p.locator('#fs-sugg .bsec').first().innerText()), 'the 7-Eleven shelf opens under 12 headings');
+  ok(/kcal · \d+ g/.test(await p.locator('#fs-sugg [data-i]').first().innerText()), 'packs show the calories of the whole pack');
+  await p.locator('#fs-sugg [data-i]', { hasText: 'Basil chicken rice + fried egg' }).click(); await wait(p, 200); ok(await val('g') === '270' && Number(await val('k')) > 440 && Number(await val('k')) < 520 && /Box/.test(await p.locator('#fs-units').innerText()) && /scan yours/.test(await p.locator('#fs-per').innerText()), `a 7-Eleven box fills itself in (${await val('k')} kcal)`);
+  await scan('8851351388888', 'deny'); await wait(p, 400); await p.fill('#sc-c', '8850124003850'); await p.click('#sc-go'); await wait(p, 600); ok(await p.locator('#fs-like').count() === 1, 'unknown pack: offers a similar 7-Eleven food');
+  await p.click('#fs-like'); await wait(p, 300); await p.locator('#fs-sugg [data-i]', { hasText: 'Onigiri, salmon' }).click(); await wait(p, 200); await p.click('#fs-save'); await wait(p, 600); await clearAlerts(p);
+  await add(); await scan('8850124003850', 'deny'); await wait(p, 400); await p.fill('#sc-c', '8850124003850'); await p.click('#sc-go'); await wait(p, 600); ok(/Onigiri, salmon/.test(await val('name')) && /before/.test(await p.locator('#fs-src').innerText()), 'and that barcode is remembered as the food you picked'); await p.locator('.ov .hd [data-x]').first().click(); await wait(p, 200);
+  await login('coach'); ok(/Allowed 1,541–2,022 kcal/.test(await p.locator('.cl', { hasText: 'Ton' }).innerText()), 'the client list shows the calories each client may eat');
+  await p.goto(B + '#c/ton/overview'); await wait(p, 500); ok(/1,541 – 2,022 kcal/.test(await p.locator('.alwrow').innerText()), 'so does the overview');
+  await p.click('.alwrow'); await wait(p, 500); ok(await p.inputValue('[data-f=clearLow]') === '1541' && await p.inputValue('[data-f=clearHigh]') === '2022', 'Plan opens on the range, in calories');
+  const setR = async (f, v) => { await p.fill(`[data-f=${f}]`, v); await p.locator(`[data-f=${f}]`).blur(); await wait(p, 350); };
+  await setR('clearLow', '1700'); await setR('clearHigh', '2100'); ok(/1,700 – 2,100/.test(await p.locator('.clr-n').innerText()), 'typing calories sets exactly those calories');
+  await p.click('[data-act=plan-cu][data-v=pct]'); await wait(p, 300); ok(await p.inputValue('[data-f=clearLow]') === '88.3' && /= 1,700 kcal/.test(await p.locator('#plan-range').innerText()), 'the same range in %, with the calories next to it');
+  await setR('clearHigh', '110'); ok(/1,700 – 2,118/.test(await p.locator('.clr-n').innerText()), '% works as before'); await p.click('[data-act=plan-cu][data-v=kcal]'); await wait(p, 300);
+  await setR('clearLow', '500'); await p.click('[data-act=plan-save]'); await wait(p, 300); ok(/Lowest must be 963–1,926 kcal/.test(await p.locator('#toasts').innerText()), 'a range that makes no sense is refused, in calories'); await setR('clearLow', '1700');
+  await p.fill('[data-f=targetOverride]', '2200'); await p.locator('[data-f=targetOverride]').blur(); await wait(p, 350); ok(/1,942 – 2,420/.test(await p.locator('.clr-n').innerText()), `another limit moves the range before saving (${await p.locator('.clr-n').innerText()})`); await p.fill('[data-f=targetOverride]', ''); await p.locator('[data-f=targetOverride]').blur(); await wait(p, 350);
+  await p.click('[data-act=plan-save]'); await wait(p, 600); ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Plan fits');
+  await login('ton'); await p.goto(B + '#home'); await wait(p, 400); ok(/Eat 1,700–2,118 kcal today/.test(await txt(p)), 'the client sees the same numbers in the quest'); await login('coach'); await p.goto(B + '#clients'); await wait(p, 300);
   // the coach's order
   await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('pt-demo-db-v6')); for (const n of ['Anong', 'Bank', 'Chai', 'Dao']) { d['clients/x' + n] = { ...d['clients/ton'], name: n, uid: 'x' + n, id: undefined }; d['plans/x' + n] = { ...d['plans/ton'] }; } localStorage.setItem('pt-demo-db-v6', JSON.stringify(d)); }); await p.goto(B); await p.reload(); await wait(p, 900); await clearAlerts(p); await login('coach');
   const names = async () => (await p.locator('#app .cl .t > b').allInnerTexts()).map((x) => x.trim()), arr = async () => (await p.locator('#arr .ar b').allInnerTexts()).join(' ');

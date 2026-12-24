@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EXERCISES, EX, GROUPS, EQUIP, searchExercises, stepKg, restFor, nudgeStep, AKA, exDef, isCustomId, cleanCustom, registerCustom, customsOf, newCustomId, knownEx, CUSTOM_EQUIP } from '../app/js/exercises.js';
+import { EXERCISES, EX, GROUPS, PARTS, partsOf, partById, EQUIP, searchExercises, stepKg, restFor, nudgeStep, AKA, exDef, isCustomId, cleanCustom, registerCustom, customsOf, newCustomId, knownEx, CUSTOM_EQUIP } from '../app/js/exercises.js';
 import * as ST from '../app/js/strength.js';
 import * as P from '../app/js/programs.js';
 import { BODY } from '../app/js/bodymap.js';
@@ -205,15 +205,14 @@ test('More nutrients: every built-in food has believable numbers', () => {
 });
 
 test('body map: male and female, front and back, every muscle group is drawn', () => {
-  const slugGroups = { chest: 'chest', deltoids: 'shoulders', trapezius: 'traps', 'upper-back': 'back', 'lower-back': 'lowback', biceps: 'biceps', triceps: 'triceps', forearm: 'forearms', abs: 'abs', obliques: 'abs', gluteal: 'glutes', quadriceps: 'quads', hamstring: 'hams', calves: 'calves', tibialis: 'calves', adductors: 'adductors' };
   for (const sex of ['male', 'female']) {
     const seen = new Set();
     for (const side of ['front', 'back']) {
       const b = BODY[sex][side];
       assert.match(b.vb, /^-?\d+ -?\d+ \d+ \d+$/); assert.ok(b.outline.length > 100);
-      for (const [slug, paths] of Object.entries(b.parts)) {
+      for (const [slug, paths] of Object.entries({ ...b.sk, ...b.m })) {
         for (const d of paths) assert.match(d, /^[Mm][\d\s.,a-zA-Z-]+$/, `${sex} ${side} ${slug}`);
-        if (slugGroups[slug]) seen.add(slugGroups[slug]);
+        if (partById(slug)) seen.add(partById(slug).g);
       }
     }
     for (const g of gids) assert.ok(seen.has(g), `${sex} body map shows ${g}`);
@@ -443,4 +442,37 @@ test('Myth buster (1.15): complete, sourced, some true, guesses are cleaned', ()
   assert.deepEqual(cleanGuesses({ spot: 'm', nope: 't', eggs: 'x' }), { spot: 'm' }); assert.deepEqual(cleanGuesses('x'), {});
   assert.ok(guessedRight(MYTHS.find((m) => m.id === 'spot'), 'm') && guessedRight(MYTHS.find((m) => m.id === 'sleep'), 't'));
   assert.ok(searchGuide('insulin').length >= 5 && searchGuide('creatine').some((h) => h.s.id === 'myths'), 'search finds insulin and myths');
+});
+
+// ---------- 1.17: muscle parts ----------
+test('muscle parts: every exercise\'s parts agree with its groups, so a group\'s rank is always its best part\'s rank', () => {
+  assert.equal(new Set(PARTS.map((p) => p.id)).size, PARTS.length);
+  for (const g of GROUPS) assert.ok(partsOf(g.id).length >= 1, g.id);
+  const groups = (l) => new Set(l.map((q) => { assert.ok(partById(q), q); return partById(q).g; }));
+  for (const e of EXERCISES) {
+    assert.ok(e.pp.length, e.id + ' has a main part');
+    assert.ok(!e.pp.some((q) => e.sp.includes(q)), e.id + ' part listed twice');
+    const a = groups(e.pp), b = groups(e.sp);
+    assert.deepEqual([...a].sort(), [...e.p].sort(), e.id + ' main');
+    assert.deepEqual([...b].filter((g) => !e.p.includes(g)).sort(), [...e.s].sort(), e.id + ' helpers');
+  }
+  for (const p of PARTS) assert.ok(EXERCISES.some((e) => e.pp.includes(p.id) && ST.rankable(e)), p.id + ' can be ranked');
+});
+test('muscle parts: ranks follow the sets, groups and XP are untouched by them', () => {
+  const w = (d, x, kg, r) => ({ id: d + x, d, at: Date.parse(d), ex: [{ x, s: [{ w: kg, r }, { w: kg, r }, { w: kg, r }] }] });
+  const tr = ST.trainStats([w('2026-12-01', 'latraise', 10, 12), w('2026-12-03', 'ohp', 60, 5), w('2026-12-05', 'incbench', 80, 5)], 'male', { bwOn: () => 80, today: '2026-12-06' });
+  assert.ok(tr.parts.sdelt && tr.parts.fdelt && !tr.parts.rdelt, 'rear delts were not trained');
+  assert.ok(tr.parts.uchest.score > tr.parts.mchest.score && !tr.parts.lchest, 'incline press: upper chest first');
+  for (const g of GROUPS) { const ps = partsOf(g.id).map((p) => tr.parts[p.id]).filter(Boolean); assert.equal(ps.length ? Math.max(...ps.map((x) => x.score)) : null, tr.mus[g.id] ? tr.mus[g.id].score : null, g.id); }
+  const weak = ST.weakSpots(tr); assert.ok(weak.some((x) => x.q === 'rdelt' && x.score === null)); assert.ok(weak.length <= 3);
+  assert.deepEqual(ST.weakSpots(null), []);
+  assert.equal(tr.xp, 3 * ST.XP.workout + tr.steps * ST.XP.step + tr.prs * ST.XP.pr, 'parts give no XP');
+});
+test('body map: every part is drawn for men and women, and nothing unknown is', () => {
+  for (const s of ['male', 'female']) { const on = new Set([...Object.keys(BODY[s].front.m), ...Object.keys(BODY[s].back.m)]); assert.deepEqual([...on].sort(), PARTS.map((p) => p.id).sort(), s); for (const v of ['front', 'back']) for (const ds of Object.values({ ...BODY[s][v].m, ...BODY[s][v].sk })) for (const d of ds) assert.match(d, /^M[-\d]/); }
+  for (const [s, v, q] of [['male', 'front', 'uchest'], ['female', 'front', 'uchest'], ['male', 'back', 'rdelt'], ['female', 'back', 'rdelt']]) assert.equal(BODY[s][v].m[q].length, 2, `${s} ${q}: left and right`);
+});
+test('exercise search finds parts and filters by them', () => {
+  assert.ok(searchExercises('upper chest').some((e) => e.id === 'incbench')); assert.ok(searchExercises('rear delt').some((e) => e.id === 'facepull'));
+  assert.ok(searchExercises('', { group: 'shoulders', part: 'rdelt' }).every((e) => e.pp.includes('rdelt') || e.sp.includes('rdelt')));
 });

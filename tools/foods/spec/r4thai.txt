@@ -1,0 +1,70 @@
+#Thai dishes
+Rice with fried egg (khao khai dao)|ข้าวไข่ดาว|270|plate:270||rice:210,fegg:55,oil:4,soy:4
+Rice with fried chicken|ข้าวไก่ทอด|330|plate:330||rice:210,fchick:110,cuc:15
+Rice with deep-fried pork|ข้าวหน้าหมูทอด (ไทย)|330|plate:330||rice:210,pork:95,oil:10,soy:6,cuc:15
+Rice with stir-fried squid and basil|ข้าวกะเพราปลาหมึก|350|plate:350|ผัดกะเพราปลาหมึก krapow|rice:200,squid:90,basil:12,bean:15,garlic:6,chili:5,oil:13,fs:7,oys:7,sugar:3
+Rice with mackerel and shrimp-paste dip|ข้าวคลุกปลาทู|330|plate:330|pla too|rice:210,ffish:65,kapi:7,chili:5,lime:10,sugar:5,cuc:30
+Railway fried rice (red, with pork)|ข้าวผัดรถไฟ|370|plate:370||rice:220,pork:60,fegg:35,kale:25,oil:17,soy:6,dsoy:4,sugar:3
+Fried rice with salted fish and kale|ข้าวผัดปลาเค็ม|370|plate:370||rice:225,ffish:35,egg:30,kale:45,oil:20,soy:6,oys:5
+Fried rice with naem (fermented pork)|ข้าวผัดแหนม|350|plate:350|naem|rice:220,sausage:55,egg:35,oil:16,soy:5,shallot:8,cuc:10
+Creamy egg rice with shrimp (khai khon)|ข้าวไข่ข้นกุ้ง|360|plate:360||rice:210,egg:85,shrimp:40,milk:10,butter:6,oil:7,soy:4
+Curry rice stall: 1 stir-fry + rice|ข้าวราดแกง 1 อย่าง (ผัด)|330|plate:330|khao gaeng khao rat kaeng|rice:210,pork:50,veg:45,oil:13,oys:7,fs:3,sugar:3
+Curry rice stall: 1 coconut curry + rice|ข้าวราดแกง 1 อย่าง (แกงกะทิ)|350|plate:350|khao gaeng khao rat kaeng|rice:210,thigh:45,cmilk:60,paste:8,eggp:20,psugar:3,fs:3
+Curry rice stall: 2 toppings + rice|ข้าวราดแกง 2 อย่าง|430|plate:430|khao gaeng khao rat kaeng|rice:220,pork:50,thigh:40,cmilk:45,veg:45,oil:12,paste:7,oys:6,sugar:4
+Kua kling pork (dry southern curry)|คั่วกลิ้งหมู|150|plate:150|คั่วกลิ้งไก่ khua kling|mpork:115,paste:20,oil:7,fs:4,sugar:2
+Kua kling with rice|ข้าวคั่วกลิ้งหมู|320|plate:320|khua kling|rice:210,mpork:85,paste:15,oil:5,fs:3,sugar:2
+Stir-fried stink beans with shrimp (sato)|สะตอผัดกุ้ง|200|plate:200|สะตอผัดกะปิ sator|shrimp:65,chickpea:85,kapi:6,oil:14,chili:8,garlic:6,sugar:4,fs:3,water:10
+Stir-fried melinjo leaves with egg|ใบเหลียงผัดไข่|180|plate:180|bai liang|kale:105,egg:50,oil:16,garlic:4,oys:5
+Phuket braised pork belly (moo hong)|หมูฮ้อง|180|plate:180|moo hong|belly:75,pork:45,dsoy:8,psugar:8,garlic:5,soy:5,water:34
+Southern fried chicken (Hat Yai)|ไก่ทอดหาดใหญ่|150|plate:150|gai tod hat yai|fchick:143,shallot:7
+Stir-fried pork with shrimp paste|หมูผัดกะปิ|160|plate:160||pork:110,kapi:8,shallot:12,chili:6,oil:11,sugar:7,lime:6
+Stir-fried pork with ginger|หมูผัดขิง|200|plate:200||pork:90,mush:25,onion:35,veg:20,oil:12,oys:8,tj:5,sugar:3
+Spicy stir-fry with curry paste (pad phet)|ผัดเผ็ดหมูป่า / ผัดเผ็ดหมู|200|plate:200|pad ped ผัดเผ็ดไก่|pork:95,paste:16,eggp:35,oil:14,fs:5,psugar:4,chili:6,water:25
+Pad cha seafood / fish|ผัดฉ่าทะเล / ปลาผัดฉ่า|200|plate:200|pad cha|squid:50,fish:55,shrimp:25,chili:10,garlic:7,bean:15,oil:14,oys:8,fs:5,sugar:3
+Crispy pork with red curry paste|ผัดพริกแกงหมูกรอบ|190|plate:190|พริกแกงหมูกรอบ|crispy:95,paste:16,bean:45,oil:10,fs:4,psugar:6,water:14
+Stir-fried bean sprouts|ผัดถั่วงอก|180|plate:180||sprout:155,oil:12,garlic:4,oys:7,soy:3
+Stir-fried pumpkin with egg|ผัดฟักทองใส่ไข่|200|plate:200||pumpkin:145,egg:38,oil:11,garlic:3,oys:5
+Stir-fried bitter melon with egg|ผัดมะระใส่ไข่|180|plate:180||veg:115,egg:48,oil:12,garlic:2,oys:5
+Stir-fried instant noodles (pad mama)|มาม่าผัด|350|plate:350|ผัดมาม่า pad mama|instn:210,pork:45,egg:40,veg:35,oil:15,oys:8,soy:4
+Instant noodles in soup with egg and pork|มาม่าต้มใส่ไข่หมูสับ|500|bowl:500|มาม่าต้มทรงเครื่อง tom mama|instn:200,mpork:40,egg:50,veg:30,stock:175,salt:1.6
+Pad thai with fresh shrimp|ผัดไทยกุ้งสด|350|plate:350|padthai|ricen:180,shrimp:50,egg:35,ftofu:18,sprout:25,oil:22,psugar:12,tam:8,fs:8,peanut:7
+Rice noodles in coconut sauce (mee kati)|หมี่กะทิ|300|plate:300||ricen:180,coco:32,egg:20,ftofu:15,mpork:15,tj:6,psugar:9,tam:5,sprout:18
+Clear noodle soup, small rice noodles|เส้นเล็กน้ำใส|500|bowl:500|ก๋วยเตี๋ยวน้ำใส ก๋วยเตี๋ยวหมูน้ำใส sen lek nam sai|ricen:150,pork:35,balls:35,sprout:25,oil:4,stock:250,salt:1
+Dry egg noodles with pork|บะหมี่แห้งหมู|280|bowl:280|bamee haeng|eggn:165,redpork:45,balls:20,kale:25,oil:9,soy:5,sugar:5,garlic:3
+Khanom jeen with jungle fish curry (no coconut)|ขนมจีนน้ำยาป่า|400|plate:400|nam ya pa|ricen:200,fish:45,paste:14,plara:8,veg:45,water:88
+Pork blood soup (tom luead moo)|ต้มเลือดหมู|400|bowl:400|tom luead moo|blood:70,pork:45,balls:20,kale:35,stock:228,garlic:2,salt:0.8
+Lemon-steamed sea bass|ปลากะพงนึ่งมะนาว|350|plate:350|pla kapong neung manao|fish:220,lime:35,garlic:12,chili:8,fs:12,sugar:6,stock:57
+Grilled tilapia with salt|ปลานิลเผาเกลือ|250|plate:250|ปลานิลเผา pla pao|fish:247,salt:1.5
+Spicy catfish salad (larb pla duk)|ลาบปลาดุก|170|plate:170||ffish:55,fish:65,shallot:15,lime:12,fs:7,chili:4,sticky:6,veg:8
+Spicy bamboo shoot salad (sup nor mai)|ซุปหน่อไม้|200|plate:200|soop nor mai|bam:155,plara:12,shallot:8,lime:7,chili:4,sesame:3,veg:8,fs:4
+Spicy pork liver salad (tub wan)|ตับหวาน|160|plate:160|tub waan|lpork:115,shallot:14,lime:12,fs:7,chili:4,sticky:5,veg:5
+Som tam cucumber|ตำแตง|220|plate:220|tam taeng|cuc:160,tom:20,plara:10,fs:4,lime:10,psugar:6,chili:4,dshrimp:3,garlic:3
+Som tam long bean|ตำถั่ว|200|plate:200|tam thua|bean:140,tom:20,plara:10,fs:4,lime:10,psugar:7,chili:4,peanut:3,garlic:3
+Shrimp in fish sauce (raw, spicy)|กุ้งแช่น้ำปลา|180|plate:180|goong chae nam pla กุ้งดอง|shrimp:115,lime:18,fs:12,garlic:10,chili:8,cab:15,sugar:2
+Soy-marinated salmon (salmon dong)|แซลมอนดองซีอิ๊ว|150|plate:150|salmon dong|salmon:112,soy:20,sugar:5,garlic:3,water:10
+Grilled sticky rice with egg (khao ji)|ข้าวจี่|120|pc:120|khao jee|sticky:105,egg:14,salt:0.4,oil:1
+Fried meatballs with sauce|ลูกชิ้นทอด|130|plate:130,pc:12|look chin tod|balls:100,oil:10,sugar:8,ket:12
+Fried spring rolls (por pia tod)|เปาะเปี๊ยะทอด|120|pc:30|ปอเปี๊ยะทอด|wrap:45,glass:20,cab:20,mpork:12,oil:18,carrot:5
+Crab and pork rolls, fried (hoi jo)|ฮ่อยจ๊อ / หอยจ๊อ|120|pc:20|ไก่จ๊อ hoi jor|mpork:50,crab:25,belly:8,starch:10,veg:10,oil:13,sugar:2,soy:3
+Fried chicken drumstick|น่องไก่ทอด|90|pc:90|nong gai tod|fchick:90
+Fried chicken cartilage|เอ็นไก่ทอด|100|plate:100|en gai tod|chick:45,starch:18,flour:8,oil:17,water:11,salt:0.8
+Deep-fried pork belly (3-layer)|หมูสามชั้นทอดน้ำปลา|130|plate:130|หมูสามชั้นทอด moo sam chan|belly:90,pork:30,fs:6,oil:4
+Chinese five-spice duck (ped palo)|เป็ดพะโล้|150|plate:150||duck:115,dsoy:6,soy:6,sugar:3,water:20
+Sour-sweet pork belly curry with morning glory|แกงเทโพ|300|bowl:300|kaeng thepo|belly:45,pork:25,cmilk:110,coco:8,paste:14,veg:65,tam:6,psugar:8,fs:6,water:13
+Cassia leaf curry (kaeng khi lek)|แกงขี้เหล็กหมูย่าง|300|bowl:300|แกงขี้เหล็ก|pork:60,cmilk:110,paste:15,kale:80,fs:6,plara:4,psugar:3,water:22
+Mushroom curry, clear Isan style|แกงเห็ดรวม|300|bowl:300|แกงเห็ด kaeng het|mush:130,pumpkin:25,paste:8,plara:8,veg:20,water:109
+Crab and wild betel coconut curry (kaeng khua)|แกงคั่วสับปะรด / แกงคั่วหอย|300|bowl:300|kaeng khua|mussel:70,cmilk:115,paste:14,pine:55,psugar:6,fs:5,water:35
+Baked mussels with basil (hoi ob)|หอยแมลงภู่อบหม้อดิน|200|plate:200|หอยแมลงภู่อบ|mussel:180,basil:8,garlic:5,water:7
+Isan hot pot, pork (moo jum)|หมูจุ่ม|450|bowl:450|จิ้มจุ่มหมู moo joom|pork:95,egg:20,veg:85,glass:45,stock:190,fs:5,sugar:4,chili:4
+Thai stuffed omelette (kai yat sai)|ไข่ยัดไส้|180|plate:180|kai yad sai|egg:85,mpork:42,onion:15,tom:15,oil:12,ket:5,soy:4,sugar:3
+Grilled eggs (khai ping)|ไข่ปิ้ง|50|pc:50|kai ping|egg:49.5,salt:0.4
+Grilled sweet potato|มันเผา / มันปิ้ง|150|pc:150|มันหวานเผา|pumpkin:75,potato:60,sugar:9,water:1
+Korean-style fried chicken (BonChon type)|ไก่บอนชอน / ไก่ทอดเกาหลี|150|plate:150,pc:40|bonchon|fchick:120,gochu:6,sugar:8,soy:9,garlic:4,starch:3
+Shark-fin style soup, crab and chicken|หูฉลามน้ำแดง (เทียม)|400|bowl:400|หูฉลาม|chick:35,crab:20,mush:25,starch:16,egg:10,glass:20,soy:8,stock:266
+Black beans in coconut milk with sticky rice|ข้าวเหนียวถั่วดำ|250|bowl:250|khao niao thua dam|sticky:60,kbean:60,cmilk:85,psugar:22,water:23,salt:0.3
+Mung bean dumplings (thua paep)|ถั่วแปบ|90|pc:30|thua paep|sticky:45,lentil:15,coco:12,sugar:11,sesame:2,water:5
+Grass jelly with fresh milk|เฉาก๊วยนมสด|300|bowl:300|chao kuai nom sot|milk:150,sugar:20,starch:6,water:124
+Fresh soy milk with sugar (street, nam tao hoo)|น้ำเต้าหู้ใส่น้ำตาล|300|bag:300,glass:300|น้ำเต้าหู้ tao hoo|tofu:95,sugar:18,water:187
+Fresh soy milk, no sugar (street)|น้ำเต้าหู้ไม่ใส่น้ำตาล|300|bag:300,glass:300|tao hoo|tofu:95,water:205
+Soy milk with toppings (song khrueang)|น้ำเต้าหู้ทรงเครื่อง|350|bag:350,bowl:350|tao hoo song khrueang|tofu:90,sugar:20,lentil:15,sticky:15,starch:5,water:205
+Grilled pork with sticky rice and jaew|ข้าวเหนียวหมูย่าง|280|plate:280|moo yang|sticky:150,pork:105,fs:4,sugar:6,oys:5,garlic:4,lime:6

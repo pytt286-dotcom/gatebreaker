@@ -1,0 +1,173 @@
+#7-Eleven and packaged
+American fried rice (EZYGO)|ข้าวผัดอเมริกัน (อีซี่โก)|@215:430,14,60,15,2,9,1240,90|215|box:215|
+Basil chicken rice + fried egg (EZYGO)|ข้าวกะเพราไก่ไข่ดาว (อีซี่โก)|@270:475,21.5,64,14,3,3,780,170|270|box:270|kra pao krapow
+Basil chicken rice, no egg (EZYGO)|ข้าวกะเพราไก่คั่ว (อีซี่โก)|@320:550,23,93,9,3,5,1280,45|320|box:320|kra pao krapow
+Basil pork rice (EZYGO)|ข้าวกะเพราหมู (อีซี่โก)|@250:465,16.5,71,12,2,4,700,40|250|box:250|kra pao krapow
+Basil pork rice, big box (EZYGO)|ข้าวผัดกะเพราหมู กล่องใหญ่ (อีซี่โก)|@280:530,18,85,13,3,6,970,45|280|box:280|kra pao krapow
+Basil shrimp rice (EZYGO)|ข้าวกะเพรากุ้ง (อีซี่โก)|@200:310,9,56,5,1,4,610,55|200|box:200|kra pao krapow
+Basil rice, vegetarian (EZYGO)|ข้าวกะเพรามังสวิรัติ (อีซี่โก)|@210:372,13,54,11,5,6,970,0|210|box:210|kra pao krapow jay vegan
+Basil chicken breast with red rice (EZYGO)|ข้าวหอมมันปูกะเพราอกไก่ (อีซี่โก)|@270:460,28,66,9,4,4,690,55|270|box:270|kra pao krapow clean high protein
+Grilled chicken breast with jaew, red rice (EZYGO)|ข้าวหอมมันปูอกไก่ย่างจิ้มแจ่ว (อีซี่โก)|@250:380,25,58,4.5,4,4,650,50|250|box:250|clean high protein
+Larb chicken breast with riceberry (EZYGO)|ข้าวไรซ์เบอร์รี่ลาบอกไก่ (อีซี่โก)|@260:450,26,64,9.5,4,4,720,50|260|box:260|clean high protein
+Fried rice with pork (EZYGO)|ข้าวผัดหมู (อีซี่โก)|@210:410,13,59,14,2,2,710,70|210|box:210|
+Fried rice with chicken (EZYGO)|ข้าวผัดไก่ (อีซี่โก)|@305:630,28,100,13,3,7,830,110|305|box:305|
+Fried rice with crab (EZYGO)|ข้าวผัดปู (อีซี่โก)|@210:460,12,66,17,2,2,900,90|210|box:210|
+Fried rice with shrimp (EZYGO)|ข้าวผัดกุ้ง (อีซี่โก)|@205:450,13,56,19,1,3,880,100|205|box:205|
+Fried rice with kale and shrimp (EZYGO)|ข้าวผัดคะน้ากุ้ง (อีซี่โก)|@220:440,12,57,18,2,4,890,95|220|box:220|
+Fried rice with kale and salted fish (EZYGO)|ข้าวผัดคะน้าปลาเค็ม (อีซี่โก)|@210:420,12,59,15,2,3,1280,75|210|box:210|
+Korean chicken rice (EZYGO)|ข้าวผัดไก่เกาหลี (อีซี่โก)|@250:500,20,62,19,5,8,890,70|250|box:250|
+Teriyaki chicken fried rice (EZYGO)|ข้าวผัดไก่เทอริยากิ (อีซี่โก)|@200:380,15,51,13,1,6,960,55|200|box:200|
+Garlic pork rice (EZYGO)|ข้าวหมูกระเทียม (อีซี่โก)|@215:365,16,66,4.5,2,1.5,480,35|215|box:215|
+Garlic chicken rice (EZYGO)|ข้าวไก่กระเทียม (อีซี่โก)|@215:360,15,63,5,3,3,510,40|215|box:215|
+Garlic chicken rice, big box (EZYGO)|ข้าวไก่กระเทียม กล่องใหญ่ (อีซี่โก)|@320:570,24,98,10,4,5,840,60|320|box:320|im khum
+Chicken rice, steamed (khao man gai, EZYGO)|ข้าวมันไก่ (อีซี่โก)|@250:430,18,60,13,2,3,900,55|250|box:250|hainanese
+Pork on chicken-fat rice (EZYGO)|ข้าวหมูมันไก่พร้อมน้ำจิ้ม (อีซี่โก)|@320:530,20,84,13,3,4,1550,55|320|box:320|
+Charcoal-grilled chicken rice (EZYGO)|ข้าวไก่ย่างถ่าน (อีซี่โก)|@205:320,15,56,4.5,1,8,640,45|205|box:205|
+Chicken biryani rice (khao mok gai, EZYGO)|ข้าวหมกไก่ (อีซี่โก)|@280:540,19,83,15,3,14,1380,65|280|box:280|
+Minced shrimp omelette rice (EZYGO)|ข้าวไข่เจียวกุ้ง (อีซี่โก)|@240:470,15,60,19,1,1,580,230|240|box:240|
+Omelette rice with toppings (EZYGO)|ข้าวไข่เจียวทรงเครื่อง (อีซี่โก)|@235:400,15,57,12,2,1,410,220|235|box:235|
+Green curry omelette rice (EZYGO)|ข้าวแกงเขียวหวานไข่เจียว (อีซี่โก)|@300:400,20,54,12,2,5,900,190|300|box:300|
+Panang pork omelette rice (EZYGO)|ข้าวพะแนงหมูไข่เจียว (อีซี่โก)|@220:410,13,56,14,3,4,640,170|220|box:220|
+Panang chicken breast and fish cake rice (EZY Choice)|ข้าวพะแนงอกไก่และทอดมัน (อีซี่ช้อยส์)|@275:430,18,64,12,3,6,890,55|275|box:275|
+Soy-sauce pork omelette rice (EZYGO)|ข้าวหมูซีอิ๊วไข่เจียว (อีซี่โก)|@255:470,22,63,14,1,5,760,200|255|box:255|
+Minced pork and salted egg rice (EZYGO)|ข้าวหมูสับผัดไข่เค็ม (อีซี่โก)|@236:385,17,63,7,2,1,690,140|236|box:236|
+Oyakodon, chicken and egg rice (EZYGO)|โอยาโกะด้ง (อีซี่โก)|@350:460,25,73,7,2,4,820,210|350|box:350|
+Fish in chilli sauce rice (EZYGO)|ข้าวปลาผัดพริกสด (อีซี่โก)|@230:400,17,61,10,2,3,720,45|230|box:230|pla rad prik
+Grilled mackerel (saba) rice (EZYGO)|ข้าวปลาซาบะย่างซีอิ๊ว (อีซี่โก)|@215:450,14,57,18,1,4,490,45|215|box:215|saba
+Grilled salmon rice (EZY Choice)|ข้าวปลาแซลมอนย่างซีอิ๊ว (อีซี่ช้อยส์)|@230:460,18,60,16,1,5,650,45|230|box:230|
+Spicy nam tok chicken rice (EZY Choice)|ข้าวน้ำตกไก่ (อีซี่ช้อยส์)|@200:300,19,53,1.5,1,3,770,45|200|box:200|clean low fat
+Sticky rice with fried pork (EZYGO)|ข้าวเหนียวหมูทอด (อีซี่โก)|@125:270,12,44,5,1,2,440,35|125|pack:125|khao niao moo tod
+Sticky rice with fried chicken (EZYGO)|ข้าวเหนียวไก่ทอด (อีซี่โก)|@115:260,11,43,4.5,1,3,355,35|115|pack:115|khao niao gai tod
+Sticky rice with grilled pork (EZYGO)|ข้าวเหนียวหมูปิ้ง (อีซี่โก)|@170:430,15,54,17,1,8,560,45|170|pack:170|moo ping
+Sticky rice with grilled chicken and jaew (EZYGO)|ข้าวเหนียวไก่ย่างน้ำจิ้มแจ่ว (อีซี่โก)|@195:390,20,56,10,3,1,590,65|195|box:195|gai yang
+Sticky rice with double garlic pork (7-Fresh)|ข้าวเหนียวดับเบิ้ลหมูกระเทียม (เซเว่นเฟรช)|@149:390,16,49,14,1,6,845,50|149|pack:149|
+Plain steamed rice, ready to eat (EZYGO)|ข้าวสวยพร้อมทาน (อีซี่โก)|@280:410,6,95,0.5,1,0,20,0|280|box:280,box:140|khao plao
+Stir-fried pork with curry paste rice (EZYGO)|ข้าวผัดพริกแกงหมู (อีซี่โก)|@240:440,16,63,13,3,4,900,45|240|box:240|prik gaeng
+Pad thai (EZYGO)|ผัดไทย (อีซี่โก)|@250:500,14,63,21,3,24,1280,110|250|box:250|
+Pad see ew pork (EZYGO)|ผัดซีอิ๊วหมู (อีซี่โก)|@250:490,12,68,18,2,15,1250,55|250|box:250|
+Shrimp with glass noodles (EZYGO)|กุ้งอบวุ้นเส้น (อีซี่โก)|@200:330,8,48,12,2,2,1030,60|200|box:200|goong ob woonsen
+Suki, dry-fried chicken (EZY Choice)|สุกี้ไก่ขลุกขลิก (อีซี่ช้อยส์)|@250:270,13,33,9,3,8,1220,95|250|box:250|sukiyaki
+Macaroni with chicken (EZY Choice)|ผัดมักกะโรนีไก่ (อีซี่ช้อยส์)|@225:410,14,52,16,2,5,880,70|225|box:225|
+Spaghetti kee mao, chicken (EZYGO)|สปาเกตตีขี้เมาไก่ (อีซี่โก)|@250:440,17,62,14,4,10,1230,45|250|box:250|drunken
+Spaghetti kee mao, pork (EZYGO)|สปาเกตตีขี้เมาหมู (อีซี่โก)|@180:300,12,40,10,3,6,1080,35|180|box:180|drunken
+Spaghetti carbonara (EZYGO)|สปาเกตตีคาโบนารา (อีซี่โก)|@210:415,11,38,24,2,4,650,75|210|box:210|
+Spaghetti with minced chicken sauce (CP)|สปาเกตตีไก่สับ (ซีพี)|@250:295,13,43,7,4,11,1010,40|250|box:250|bolognese
+Khao soi chicken (EZYGO)|ข้าวซอยไก่ (อีซี่โก)|@415:440,25,51,15,4,6,1680,75|415|bowl:415|
+Egg noodles, wonton and red pork (EZYGO)|บะหมี่เกี๊ยวหมูแดง (อีซี่โก)|@260:430,20,57,14,3,6,720,70|260|box:260|
+Vietnamese-style guay jub (EZYGO)|ก๋วยจั๊บญวน (อีซี่โก)|@390:480,18,72,12,2,4,1700,60|390|bowl:390|
+Yen ta fo noodles (EZYGO)|ก๋วยเตี๋ยวเย็นตาโฟทรงเครื่อง (อีซี่โก)|@490:515,19,80,13,4,16,2100,60|490|bowl:490|
+Shrimp wonton soup (CP)|เกี๊ยวกุ้ง (ซีพี)|@145:125,9,14,3.5,1,2,900,60|145|bowl:145|giew goong wonton dumpling
+Wonton soup with red pork (CP)|เกี๊ยวน้ำหมูแดง (ซีพี)|@310:235,17,24,8,1,4,1450,70|310|bowl:310|
+Rice porridge with pork (jok, ready to eat)|โจ๊กหมูพร้อมทาน|@300:200,9,26,7,1,1,850,55|300|bowl:300|congee joke
+Boiled rice soup with pork (EZYGO)|ข้าวต้มหมู (อีซี่โก)|@350:230,11,36,5,1,3,920,40|350|bowl:350|khao tom
+Instant porridge cup (Knorr / Mama)|โจ๊กคัพ (คนอร์ / มาม่า)|@35:132,3,29,0.6,0.5,1,720,5|35|cup:35|jok congee joke
+Shabu soup, black broth (EZYGO)|ชาบูน้ำดำ (อีซี่โก)|@280:75,9,6,1.5,1,4,1080,25|280|bowl:280|
+Steamed egg cup, classic / pork (CP)|ไข่ตุ๋นคัพ (ซีพี)|@150:85,6,4,4.8,0,1,640,250|150|cup:150|kai toon
+Fluffy omelette with minced pork (CP)|ไข่เจียวหมูสับ (ซีพี)|@100:230,10,3,20,0,0,450,290|100|pack:100|
+Boiled eggs, 2 pack (7-Eleven)|ไข่ต้มพร้อมทาน 2 ฟอง|@100:140,12,1,10,0,0,300,380|100|pack:100,pc:50|onsen soft boiled
+Egg whites, ready to eat (CP)|ไข่ขาวพร้อมทาน (ซีพี)|@100:38,7,2,0,0,0,220,0|100|pack:100|
+Egg tofu tube|เต้าหู้ไข่ไก่ (หลอด)|@120:72,7,2,3.6,0,0,255,140|120|pack:120|tao hoo kai
+Chicken breast, ready-to-eat (7-Eleven type)|อกไก่พร้อมทาน (อกไก่นุ่ม)|@80:85,17.5,1.5,1.2,0,0.5,360,50|80|pack:80|CP sous vide tender aok gai num
+Chicken breast, spicy / basil / garlic (7-Eleven type)|อกไก่นุ่ม รสกะเพรา / กระเทียม / พริก|@80:92,17,3,1.4,0,1.2,420,50|80|pack:80|CP tender
+Chicken breast slices (CP)|อกไก่สไลซ์ (ซีพี)|@80:90,13,6,1.5,0,1,550,40|80|pack:80|
+Chicken bar (CP)|ชิคเก้นบาร์ อกไก่แท่ง (ซีพี)|@60:70,13,1.5,1.2,0,1,300,30|60|pc:60|
+Chicken wrapped in seaweed (CP)|ไก่ห่อสาหร่าย (ซีพี)|@90:172,14.5,11,8.2,1,0.5,500,45|90|pack:90,pc:18|
+Teriyaki chicken, ready to eat (CP)|ไก่อบเทอริยากิ (ซีพี)|@80:122,14,5,5,0,5,480,50|80|pack:80|
+Charcoal chicken steak, black pepper (CP)|สเต็กไก่พริกไทยดำ (ซีพี)|@90:155,14,10,6.5,0.5,5,500,50|90|pack:90|
+Cheese chicken nuggets (CP)|นักเก็ตไก่ชีส (ซีพี)|@160:370,20,21,23,1,3,740,70|160|pack:160,pc:20|
+Chicken rings / popcorn chicken (CP)|ชิคเก้นริง / ไก่ป๊อป (ซีพี)|@100:205,15.5,11,11.5,1,1,560,45|100|pack:100|karaage
+Mexican chicken wings (CP)|ปีกไก่เม็กซิกัน (ซีพี)|@100:215,19.5,4.5,13.5,0,1,560,95|100|pack:200,pc:35|new orleans
+Chicken frank, 7-Eleven grill|ไส้กรอกไก่แฟรงค์ (เตาเซเว่น)|@75:185,9,3,15.5,0,1.5,560,50|75|pc:75|chicken frank sausage sai krok
+Pork frank with crispy skin, 7-Eleven grill|ไส้กรอกหมูแฟรงค์หนังกรอบ (เตาเซเว่น)|@60:170,7,1.5,15,0,1,390,40|60|pc:60|sausage sai krok
+Cheese frankfurt, 7-Eleven grill|ไส้กรอกแฟรงค์ชีส (เตาเซเว่น)|@75:200,9.5,4,16,0,1.5,560,50|75|pc:75|cheese sausage sai krok
+Smoked sausage (CP)|ไส้กรอกรมควัน (ซีพี)|@120:350,14,2,31,0,1,650,75|120|pack:120|sausage
+Bologna, chicken chilli|โบโลญ่าไก่พริก|@100:195,11,6,14,0,2,850,50|100|pack:100,sl:15|ham
+Grilled fermented pork (naem, CP)|แหนมหมูย่าง|@80:190,13,3,14,0.5,2,800,50|80|pack:80|naem
+Dim sum: pork shumai (7-Eleven)|ขนมจีบหมู (เซเว่น)|@80:165,7,15,8.5,0.5,3,480,30|80|pc:16,pack:80|shumai khanom jeeb dimsum
+Dim sum: shrimp shumai (7-Eleven)|ขนมจีบกุ้ง (เซเว่น)|@80:150,7.5,14,7,0.5,3,500,35|80|pc:16,pack:80|shumai khanom jeeb dimsum
+Jumbo steamed bun, minced pork (7-Eleven)|ซาลาเปาจัมโบ้บิ๊กเปาหมูสับ|@120:340,9,45,13,1.5,13,400,40|120|pc:120|big pao salapao bao
+Jumbo steamed bun, red pork (7-Eleven)|ซาลาเปาจัมโบ้บิ๊กเปาหมูแดง|@120:320,9.5,54,7,1.5,17,540,20|120|pc:120|big pao salapao bao
+Steamed bun, custard / salted-egg lava (7-Eleven)|ซาลาเปาไส้ครีม / ลาวาไข่เค็ม|@80:245,5.5,40,7,1,16,180,60|80|pc:80|salapao bao lava
+Steamed bun, pork, small (7-Eleven)|ซาลาเปาหมูสับลูกเล็ก|@80:215,7,30,7.5,1,7,300,25|80|pc:80|salapao bao
+Hot toastie, ham and cheese (7-Eleven)|แซนด์วิชอบร้อนแฮมชีส (โทสตี้)|@90:270,10.5,26,13.5,1.2,4,650,32|90|pc:90|toastie ezy taste hot sandwich
+Hot toastie, sausage and cheese (7-Eleven)|แซนด์วิชอบร้อนไส้กรอกชีส|@87:275,9.7,21,17,1.2,2.2,540,35|87|pc:87|toastie ezy taste hot sandwich
+Hot toastie, spinach and cheese (7-Eleven)|แซนด์วิชอบร้อนผักโขมชีส|@85:260,8,27.5,12.5,1.5,7,230,28|85|pc:85|toastie ezy taste hot sandwich
+Double toastie, spinach and cheese (7-Eleven)|ดับเบิ้ลแซนด์วิชผักโขมชีส|@111:400,8,34,25,2,7,570,45|111|pc:111|toastie ezy taste hot sandwich
+Croissant toastie, sausage and cheese (7-Eleven)|แซนด์วิชครัวซองต์ไส้กรอกชีส|@109:370,12,29,22.5,1.5,2,555,45|109|pc:109|toastie hot sandwich
+Hot sandwich, pan-egg style (7-Eleven)|แซนด์วิชไข่กระทะ|@90:255,9,28,12,1.5,6,520,110|90|pc:90|toastie
+Tuna sandwich, whole wheat (Le Pan)|แซนด์วิชทูน่าโฮลวีต (เลอแปง)|@80:240,8,27,11,3,7,210,20|80|pc:80|
+Egg salad sandwich (7-Eleven)|แซนด์วิชไข่สลัด (เซเว่น)|@80:225,7.5,23,11.5,1.2,4,360,130|80|pc:80|
+Double sandwich, ham mayo and pork floss (Le Pan)|ดับเบิ้ลแซนด์วิชแฮมมายองเนสและหมูหยอง (เลอแปง)|@100:270,8,36,10.5,1.5,6,550,25|100|pc:100|moo yong
+Ham, cheese and chicken breast sandwich (EZYGO)|แซนด์วิชแฮมชีสอกไก่สลัด (อีซี่โก)|@90:240,14,21.5,11.5,1.5,6,540,40|90|pc:90|
+Burrito, ham cheese / Hawaiian (EZYGO)|เบอร์ริโต้แฮมชีส / ฮาวายเอี้ยน (อีซี่โก)|@56:130,5,21,2.7,1,4,290,12|56|pc:56|wrap
+Pork burger (7-Eleven)|เบอร์เกอร์หมู (เซเว่น)|@93:255,10.5,27,11.5,1.5,5,500,35|93|pc:93|
+Double chicken cheeseburger (CP)|ดับเบิ้ลเบอร์เกอร์ไก่ชีส (ซีพี)|@149:355,19.5,33,16,2,9,910,60|149|pc:149|
+Shrimp burger (7-Eleven)|เบอร์เกอร์กุ้ง (เซเว่น)|@95:215,10,28.5,6,1.5,5,580,40|95|pc:95|
+Sticky rice burger, larb (7-Eleven)|เบอร์เกอร์ข้าวเหนียวลาบ|@135:305,10,52,5.5,1.5,3,500,30|135|pc:135|
+Onigiri, tuna mayo (7-Eleven)|โอนิกิริทูน่ามายองเนส (เซเว่น)|@110:215,5.5,36,5.5,1,2,380,12|110|pc:110|rice ball
+Onigiri, salmon (7-Eleven)|โอนิกิริแซลมอน (เซเว่น)|@110:190,5.5,37,2.2,1,1.5,380,10|110|pc:110|rice ball
+Hot gimbap roll, pork and kimchi (EZYGO)|คิมบับอบร้อนหมูกิมจิ (อีซี่โก)|@150:350,7,66,5.5,2,4,650,20|150|pc:150|kimbap
+Sausage bread with mayo (EZY Bake)|ขนมปังไส้กรอกมายองเนส (อีซี่เบค)|@120:375,12,42,17,2,10,520,45|120|pc:120|
+Sausage bread, parmesan (EZY Bake)|ขนมปังไส้กรอกพาร์เมซานชีส (อีซี่เบค)|@85:275,9.5,25,14.5,1.5,4,425,35|85|pc:85|
+Corn pie (EZY Bake)|พายไส้ข้าวโพด (อีซี่เบค)|@85:305,4,32,17.5,1.5,9,215,20|85|pc:85|
+Butter bun with sugar filling (EZY Bake)|บัตเตอร์บันไส้เนยน้ำตาล (อีซี่เบค)|@80:315,5,36,16.5,1,12,290,30|80|pc:80|
+Taro / pandan custard bread (Farmhouse, Le Pan)|ขนมปังไส้เผือก / สังขยา (ฟาร์มเฮ้าส์ เลอแปง)|@90:310,6,53,8,1.8,20,260,15|90|pc:90|sweet bun
+Hawaiian pizza bread (Farmhouse, Le Pan)|ขนมปังพิซซ่าฮาวายเอี้ยน (ฟาร์มเฮ้าส์ เลอแปง)|@75:230,5.5,33.5,8,1.5,9,370,15|75|pc:75|
+Filled doughnut cake (Farmhouse)|โดนัทเค้กสอดไส้ (ฟาร์มเฮ้าส์)|@60:205,3,30,8.2,0.8,15,175,25|60|pc:60|
+Cream roll cake (Farmhouse, Le Pan)|เค้กโรลครีม (ฟาร์มเฮ้าส์ เลอแปง)|@60:220,3.5,28,11,0.6,20,165,50|60|pc:60|
+Small custard cake (Euro)|ยูโร่คัสตาร์ดเค้ก|@17:72,1,8.5,3.6,0.1,5,26,15|17|pc:17|euro cake
+Dorayaki with cream filling (EZY Sweet)|โดรายากิไส้ครีม (อีซี่สวีท)|@65:195,4,27,8,0.8,12,125,40|65|pc:65|
+Choux cream mochi (7-Fresh)|โมจิชูครีม (เซเว่นเฟรช)|@64:165,2,20.5,8.2,0.4,10,142,25|64|pack:64|
+Blueberry cheese pie (EZY Sweet)|บลูเบอร์รี่ชีสพาย (อีซี่สวีท)|@75:245,3,22.5,15.5,0.6,11,170,35|75|cup:75|
+Chocolate lava cake (7-Fresh)|ช็อกโกแลตลาวาเค้ก (เซเว่นเฟรช)|@75:350,4,36,20.5,1.5,20,60,80|75|pc:75|
+Salad with cream dressing (EZYFRESH)|สลัดธัญพืชน้ำสลัดครีม (อีซี่เฟรช)|@150:225,3,18,15.5,3,7,310,10|150|box:150|
+Salad mix, no dressing (EZYFRESH)|ผักสลัดรวม ไม่ใส่น้ำสลัด (อีซี่เฟรช)|@100:20,1,3.8,0.2,1.7,2,15,0|100|pack:100,pack:60|
+Sweet corn cup (7-Eleven)|ข้าวโพดหวานถ้วย (เซเว่น)|@120:125,3.8,24,1.8,3,9,180,0|120|cup:120|
+Banana, single pack (7-Eleven)|กล้วยหอมเซเว่น (1 ลูก)|@100:95,1,22.5,0.3,2,13,1,0|100|pc:100|kluai hom
+Mama instant noodles, tom yum (dry pack)|มาม่ารสต้มยำกุ้ง (แห้ง ทั้งซอง)|@55:255,5,34,11,1.5,3,1400,2|55|pack:55|
+Mama instant noodles, minced pork (dry pack)|มาม่ารสหมูสับ (แห้ง ทั้งซอง)|@60:285,6,37,12.5,1.5,3,1450,2|60|pack:60|
+Mama cup, tom yum / minced pork|มาม่าคัพ (ต้มยำ / หมูสับ)|@60:285,5.5,37,12.5,1.5,3,1600,2|60|cup:60|
+Wai Wai instant noodles, original|ไวไวปรุงสำเร็จ|@55:282,6,34,13,1.5,2,1300,2|55|pack:55|
+Nissin cup noodles|นิสชินคัพนูดเดิล|@71:335,6.5,46,13.5,2,3,1450,3|71|cup:71|
+Korean spicy instant noodles (Samyang, Buldak)|บะหมี่เผ็ดเกาหลี (ซัมยัง บูลดัก)|@140:555,12,85,17,4,7,1500,2|140|pack:140|ramen ramyeon
+Tuna steak in mineral water, can (Sealect)|ทูน่าสเต็กในน้ำแร่ กระป๋อง (ซีเล็ค)|@140:155,35,0,1,0,0,400,60|140|can:140|nautilus
+Potato chips (Lay's)|เลย์ (มันฝรั่งทอดกรอบ)|@48:262,3,26,16,2,1.5,190,0|48|pack:48,hand:20|crisps lays
+Potato chips, stacked (Pringles, Lay's Stax)|พริงเกิลส์ / เลย์สแตคส์|@42:225,1.8,24.5,12.5,1.2,1,190,0|42|can:42,hand:20|crisps
+Fried seaweed (Tao Kae Noi)|สาหร่ายทอดกรอบ (เถ้าแก่น้อย)|@32:185,4,12,13.5,2,1,340,0|32|pack:32|nori snack
+Grilled seaweed (Masita, Tao Kae Noi)|สาหร่ายอบกรอบ (มาชิตะ เถ้าแก่น้อย)|@5:16,1.4,1.4,0.8,0.5,0,48,0|5|pack:5|nori snack
+Konjac noodle snack, mala|เส้นบุกหม่าล่า|@18:17,0,2.6,0.6,1.5,0.8,215,0|18|pack:18|konjac
+Konjac jelly drink, no sugar (Jele Beautie)|เจเล่บิวตี้ ไม่มีน้ำตาล|@150:12,0,3,0,1,0,12,0|150|pack:150|jelly
+Greek yogurt cup (Dutchie, Meiji)|กรีกโยเกิร์ตถ้วย (ดัชชี่ เมจิ)|@120:125,6,13,5,0,10,60,15|120|cup:120|
+Fruit yogurt cup (Dutchie, Meiji)|โยเกิร์ตผลไม้ถ้วย (ดัชชี่ เมจิ)|@135:135,4,24,2.5,0.5,20,65,8|135|cup:135|
+Protein yogurt cup (Dutchie, Hooray)|โยเกิร์ตโปรตีนสูงถ้วย (ดัชชี่ ฮูเร่)|@135:142,10.5,17,3,0.5,11,110,12|135|cup:135|
+Drinking yogurt 4 in 1 (Dutch Mill)|นมเปรี้ยวดัชมิลล์ 4 in 1|@180:125,2.8,24,2,0,21.5,60,6|180|box:180|yoghurt drink
+Probiotic drink (Betagen)|บีทาเก้น|@85:68,1,14,0.8,0,12.5,40,3|85|bottle:85,bottle:400|yakult
+Probiotic drink (Yakult)|ยาคูลท์|@80:62,1,14.4,0,0,14,15,0|80|bottle:80|
+High-protein milk (Meiji)|เมจิ ไฮโปรตีน|@350:180,28,13,1.5,0,6,175,15|350|bottle:350|protein shake
+High-protein whey milk (Dutch Mill)|ดัชมิลล์ ไฮโปรตีน เวย์พลัส|@350:200,29,14.5,2.4,0,10,175,20|350|bottle:350|protein shake
+Protein shake bottle (Hooray!)|ฮูเร่ โปรตีนเชค|@340:240,32,20,3.5,1,6,140,20|340|bottle:340|protein
+Plant protein drink (Goodmate, DNA)|เครื่องดื่มโปรตีนจากพืช (กู๊ดเมท ดีน่า)|@330:165,25,9,3,2,3,290,0|330|bottle:330|protein vegan
+Fresh milk, whole (Meiji)|นมสดเมจิ รสจืด|@200:140,6.5,10,8,0,10,85,25|200|bottle:200,bottle:450|
+Fresh milk, 0% fat (Meiji, Dutch Mill)|นมจืดไขมัน 0% (เมจิ ดัชมิลล์)|@200:72,6.6,11,0,0,10.5,100,5|200|bottle:200,bottle:450|skim
+Chocolate milk, low fat (Meiji, Dutch Mill)|นมช็อกโกแลตพร่องมันเนย (เมจิ ดัชมิลล์)|@200:145,6,21,4,0.5,19.5,105,12|200|bottle:200,bottle:450|
+Soy milk, original (Lactasoy, Vitamilk)|นมถั่วเหลืองสูตรดั้งเดิม (แลคตาซอย ไวตามิ้ลค์)|@300:220,8.5,25,9,1.5,20,145,0|300|box:300,bottle:300,box:125|soya
+Soy milk, no added sugar (Lactasoy)|นมถั่วเหลืองไม่เติมน้ำตาล (แลคตาซอย)|@300:142,9,6.5,8.8,2,2.5,120,0|300|box:300,box:125|soya
+Soy milk, high protein (Vitamilk Hi-Pro)|ไวตามิ้ลค์ ไฮโปร|@300:135,17.5,8.5,3.6,2,5,170,0|300|bottle:300,bottle:500|soya
+Sesame soy milk (DNA)|ดีน่า งาดำ|@180:82,5,9.5,2.6,1.5,4,65,0|180|box:180|soya
+Almond milk, no sugar (137 Degrees)|นมอัลมอนด์ไม่มีน้ำตาล (137 ดีกรี)|@180:62,2,2,5,0.8,0,15,0|180|box:180|
+Green tea, original sweet (Oishi)|โออิชิ กรีนที รสต้นตำรับ|@380:140,0,35,0,0,32,40,0|380|bottle:380|cha khiao
+Lychee drink with nata (Mogu Mogu)|โมกุ โมกุ|@320:155,0,38,0,0.5,35,55,0|320|bottle:320|
+Canned coffee (Birdy Robusta)|เบอร์ดี้ โรบัสต้า|@180:112,1.6,21,2.3,0,17,115,4|180|can:180|
+Canned coffee, no sugar (Birdy Black Zero)|เบอร์ดี้ แบล็คซีโร่|@180:10,0,2,0,0,0,45,0|180|can:180|
+Iced coffee, All Cafe (7-Eleven), sweet|กาแฟเย็นออลคาเฟ่ (เซเว่น)|@450:260,4,42,8.5,0,36,120,15|450|cup:450|all cafe es-yen
+Iced americano, All Cafe (7-Eleven), no syrup|อเมริกาโน่เย็นออลคาเฟ่ ไม่ใส่น้ำเชื่อม|@450:12,0.5,2,0,0,0,10,0|450|cup:450|all cafe
+Iced Thai tea, All Cafe (7-Eleven)|ชาไทยเย็นออลคาเฟ่ (เซเว่น)|@450:290,3.5,48,9,0,43,110,15|450|cup:450|all cafe cha yen
+Iced cocoa, All Cafe (7-Eleven)|โกโก้เย็นออลคาเฟ่ (เซเว่น)|@450:310,6,50,9.5,2,42,140,15|450|cup:450|all cafe
+Energy drink (M-150)|เอ็ม-150|@150:100,0.5,24.5,0,0,24,80,0|150|bottle:150|
+Energy drink (Krating Daeng)|กระทิงแดง|@150:95,1,23,0,0,20,130,0|150|bottle:150|red bull
+Electrolyte drink, original (Sponsor)|สปอนเซอร์ รสออริจินัล|@250:122,0,29.5,0,0,26,220,0|250|bottle:250|
+Vitamin C drink (C-Vitt)|ซี-วิต|@140:37,0,9.3,0,0,7.2,95,0|140|bottle:140|c-vitt cvitt
+Choco sticks (Pocky)|ป๊อกกี้ กล่อง|@43:212,3.4,28.5,9.3,1.2,14.5,90,3|43|box:43|
+Ice cream cone, cookies and cream (Cornetto)|คอร์นเนตโต้ คุกกี้แอนด์ครีม|@67:205,3,29.5,8.2,0.8,17.5,85,10|67|pc:67|walls
+Ice cream bar, almond (Magnum)|แม็กนั่ม อัลมอนด์|@70:250,4,25,15.2,1,20.5,45,15|70|pc:70|walls
+Slurpee, cola (7-Eleven)|สเลอปี้ (เซเว่น)|@400:200,0,50,0,0,50,30,0|400|cup:400|slush

@@ -183,3 +183,15 @@ test('chart date labels: calendar-aware, never crowded, year shown when needed',
   const line = [{ x: '2026-01-01', y: 100 }, { x: '2026-01-11', y: 90 }];
   assert.equal(valueAt(line, '2026-01-06'), 95); assert.equal(valueAt(line, '2025-12-31'), null);
 });
+
+test('allowed calories: the numbers shown are exactly the ones that clear a day (1.17)', () => {
+  for (const t of [1200, 1444, 1634, 1926, 2333, 3101]) for (const plan of [{}, { clearLow: 0.85, clearHigh: 1.1 }, { clearLow: 0.8307, clearHigh: 1.0384 }]) {
+    const r = C.clearRange(t, plan), st = (k) => C.dayStatus({ n: 1, k, t }, t, plan, false);
+    assert.equal(st(r.lo), 'cleared'); assert.equal(st(r.hi), 'cleared'); assert.equal(st(r.lo - 1), 'under'); assert.equal(st(r.hi + 1), 'over');
+  }
+  for (const t of [1444, 1926, 2333]) for (let k = Math.ceil(t * 0.5); k <= t; k += 37) { const lo = C.bandShare(k, t, 'low'), hi = C.bandShare(t + (t - k) % Math.floor(t * 0.29), t, 'high'); const r = C.clearRange(t, { clearLow: lo, clearHigh: hi }); assert.equal(r.lo, k); assert.equal(r.hi, t + (t - k) % Math.floor(t * 0.29)); }
+  assert.deepEqual([C.clearRange(0, {}).lo, C.clearRange(null, {}).hi], [0, 0]);
+});
+test('the next day is right across months, years and leap days, also from the quick list (1.17)', () => {
+  for (let i = 0; i < 2; i++) for (const [a, b] of [['2026-12-31', '2027-01-01'], ['2028-02-28', '2028-02-29'], ['2028-02-29', '2028-03-01'], ['2026-02-28', '2026-03-01']]) { assert.equal(C.addDays(a, 1), b); assert.equal(C.addDays(b, -1), a); }
+});

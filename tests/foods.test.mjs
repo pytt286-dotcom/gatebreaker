@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { MORE, BASE_UNITS } from '../app/js/foods-more.js';
-import { FOODS, FOOD_CATS, UNITS, loadMoreFoods, searchFoods, foodsIn, foodMeta, foodCount, mineItem } from '../app/js/foods.js';
+import { FOODS, FOOD_CATS, UNITS, loadMoreFoods, searchFoods, foodsIn, foodMeta, foodCount, mineItem, STORE_SECS } from '../app/js/foods.js';
 import { TH_FOOD } from '../app/js/foods-th.js';
 import { cleanCode, sameCode, fromOff, lookupCode } from '../app/js/off.js';
 import { DUELS, dailyQuiz, quizRight, quizAnswerOk, cleanQuiz, quizXp, quizById } from '../app/js/quiz.js';
@@ -108,4 +108,28 @@ test('client order: pins first, new clients next, nobody moves by themselves', (
 test('offline: every app file is in the service worker list', () => {
   const sw = readFileSync('app/sw.js', 'utf8'), walk = (d) => readdirSync(`app/${d}`, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]));
   for (const f of walk('js')) if (f.endsWith('.js')) assert.ok(sw.includes(`'${f}'`), f);
+});
+
+// ---------- 1.17: 7-Eleven, packaged and everyday Thai food ----------
+test('7-Eleven shelf: big enough, in order under headings, believable packs', () => {
+  const st = foodsIn('store', false); assert.ok(st.length >= 160, String(st.length)); assert.ok(st.every((f) => f.sec && f.pack));
+  assert.deepEqual([...new Set(st.map((f) => f.sec))], STORE_SECS.map((x) => x[1]), 'every heading used once, in order');
+  for (const f of st) { const k = f.kcal100 * f.serving / 100; assert.ok(k <= 700, `${f.name}: ${k} kcal a pack`); assert.ok(foodMeta(f.name).units.length, f.name); }
+  for (const q of ['7-11', '7-Eleven', '7 eleven', 'seven', 'เซเว่น']) assert.equal(searchFoods(q, [], 8, {}).length, 8, q);
+  for (const q of ['ezygo', 'อีซี่โก', 'toastie', 'ซาลาเปา', 'ขนมจีบ', 'big pao', 'meiji', 'dutch mill', 'mama', 'lays', 'hooray', 'yakult', 'birdy', 'pocky']) assert.ok(searchFoods(q, [], 25, {}).some((f) => f.pack), q);
+});
+test('everyday Thai dishes are in the list under the name people type', () => {
+  const L = 'ข้าวไข่ดาว|ข้าวไก่ทอด|ข้าวราดแกง|คั่วกลิ้ง|ต้มเลือดหมู|ใบเหลียงผัดไข่|หมูฮ้อง|สะตอผัดกุ้ง|ผัดฉ่า|ผัดเผ็ด|พริกแกงหมูกรอบ|หมูผัดกะปิ|ผัดถั่วงอก|มาม่าผัด|ผัดไทยกุ้งสด|หมี่กะทิ|เส้นเล็กน้ำใส|บะหมี่แห้ง|ขนมจีนน้ำยาป่า|ปลากะพงนึ่งมะนาว|ปลานิลเผา|ลาบปลาดุก|ซุปหน่อไม้|ตับหวาน|ตำแตง|ตำถั่ว|กุ้งแช่น้ำปลา|แซลมอนดอง|ข้าวจี่|ลูกชิ้นทอด|เปาะเปี๊ยะทอด|หอยจ๊อ|แกงเทโพ|แกงขี้เหล็ก|แกงเห็ด|หมูจุ่ม|ไข่ยัดไส้|มันปิ้ง|ข้าวเหนียวถั่วดำ|เฉาก๊วยนมสด|น้ำเต้าหู้|ข้าวผัดรถไฟ|ข้าวมันไก่|ข้าวขาหมู|ส้มตำไทย|ข้าวซอยไก่'.split('|');
+  for (const q of L) { const r = searchFoods(q, [], 3, { th: true })[0]; assert.ok(r && !r.typo, q); }
+});
+test('Open Food Facts: whole-box numbers typed as "per 100 g" are spread over the box', () => {
+  const p = (name, quantity, n) => ({ product_name: name, quantity, nutriments: n });
+  const a = fromOff(p('ข้าวหมูกระเทียม', '260 g', { 'energy-kcal_100g': 430, proteins_100g: 21, carbohydrates_100g: 68, fat_100g: 8, sodium_100g: 0.97 }));
+  assert.ok(a.ok && a.whole); assert.equal(a.kcal100, 166); assert.equal(a.p100, 8.1); assert.equal(a.na100, 373); assert.equal(a.serving, 260);
+  const same = fromOff(p('ข้าวผัดปู', '210 g', { 'energy-kcal_100g': 219, proteins_100g: 5.7, carbohydrates_100g: 31.4, fat_100g: 8.1, sodium_100g: 0.43 })); assert.ok(!same.whole && same.kcal100 === 219);
+  for (const [n, q, k] of [['Spaghetti no. 5', '400 g', { 'energy-kcal_100g': 360, proteins_100g: 12, carbohydrates_100g: 73, fat_100g: 1.5, sodium_100g: 0.01 }], ['มาม่า บะหมี่กึ่งสำเร็จรูป', '180 g', { 'energy-kcal_100g': 466, proteins_100g: 10, carbohydrates_100g: 62, fat_100g: 18, sodium_100g: 2.4 }], ['Rice crackers', '200 g', { 'energy-kcal_100g': 440, proteins_100g: 7, carbohydrates_100g: 80, fat_100g: 10, sodium_100g: 0.6 }]]) assert.ok(!fromOff(p(n, q, k)).whole, n);
+});
+test('Food Guide: every question sits in one of the four lists', async () => {
+  const { ASK, ASK_GROUPS, GUIDE } = await import('../app/js/guide.js');
+  assert.deepEqual(ASK_GROUPS.flatMap((g) => g[1]), ASK.map((a) => a[0])); assert.equal(ASK.length, GUIDE.length);
 });

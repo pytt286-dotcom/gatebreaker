@@ -145,11 +145,13 @@ function rosterItem(r) {
   if (d.j.streak >= 3) flags.push(`<span class="flag green">${esc(t('{n}-day streak', { n: d.j.streak }))}</span>`);
   const lastAct = r.st.client && r.st.client.lastActive;
   const pct = Math.min(100, d.bud.pctUsed);
+  const rg = C.clearRange(d.ep.target, d.plan);
   const tl = T.rosterTrainLine(r.st.client && r.st.client.wk);
   const pin = isPinned(S.coach.settings, cl.id), need = hasOrder(S.coach.settings) && needScore(r) > 0;
   return `<button class="cl ${need ? 'need' : ''}" data-act="open-client" data-id="${esc(cl.id)}"><span class="avrk">${avatar(cl.id, cl.name, cl.av, 42)}${rankBadge(d.j.rank.id, 'xs')}</span>
     <span class="t"><b>${esc(cl.name || t('Client'))}${pin ? `<i class="pinm" role="img" aria-label="${esc(t('Pinned'))}">${I.pin}</i>` : ''}</b>
     <small>${esc(t('{a} / {b} kcal today · Lv {lv} · last seen {ago}', { a: fmtN(d.bud.used), b: fmtN(d.ep.target), lv: d.j.level, ago: ago(lastAct) }))}</small>
+    <small class="alw">${esc(t('Allowed {a}–{b} kcal', { a: fmtN(rg.lo), b: fmtN(rg.hi) }))}</small>
     <span class="meter ${d.bud.level === 'over' ? 'red' : pct >= 80 ? 'amber' : ''}"><i style="width:${pct.toFixed(1)}%"></i></span>
     ${tl ? `<small class="trl">${I.dumbbell}${esc(tl)}</small>` : ''}
     ${flags.length ? `<span class="row" style="gap:6px">${flags.join('')}</span>` : ''}</span></button>`;
@@ -243,7 +245,7 @@ export function settingsView() {
     <p class="dim small" style="margin:0 0 10px">${esc(t('One tap in chat. One per line.'))}</p>
     <textarea class="in" id="cs-qr" data-keep style="min-height:140px">${esc((st.quickReplies || []).join('\n'))}</textarea>
     <button class="btn primary block" data-act="save-qr" style="margin-top:10px">${esc(t('Save quick replies'))}</button></section>
-  <section class="win" aria-label="${esc(t('Guide'))}"><div class="win-h"><span class="tag">${esc(t('Guide'))}</span></div>
+  <section class="win" aria-label="${esc(t('Food Guide'))}"><div class="win-h"><span class="tag">${esc(t('Food Guide'))}</span></div>
     <p class="dim small" style="margin:0 0 10px">${esc(t('The guide your clients see: what to eat for protein, carbs, fat and fibre, food groups, bloating (FODMAP), blood sugar (GI) and salt. Clients open it from the Guide button in their Food log, from Profile, or by tapping a nutrient.'))}</p>
     <a class="btn block" href="#guide">${I.book} ${esc(t('Open the food guide'))}</a></section>
   <section class="win" aria-label="${esc(t('Appearance'))}"><div class="win-h"><span class="tag">${esc(t('Appearance'))}</span></div>
@@ -342,6 +344,7 @@ function overviewView(ch) {
   <section class="win"><div class="win-h"><span class="tag">${esc(t('Today'))}</span><span class="grow"></span><a href="#c/${esc(ch.uid)}/food">${esc(t('Food log'))}</a></div>
     ${gauge(d.bud, { small: true })}
     <div class="kpis"><div><b class="num">${fmtN(d.bud.used)}</b><span>${esc(t('Eaten'))}</span></div><div><b class="num">${fmtN(ep.target)}</b><span>${esc(t('Daily limit'))}</span></div><div><b class="num">${d.today.n || 0}</b><span>${esc(t('Foods logged'))}</span></div></div>
+    ${(() => { const r = C.clearRange(ep.target, d.plan); return `<a class="alwrow" href="#c/${esc(ch.uid)}/plan"><span>${esc(t('Allowed today'))}</span><b class="num">${fmtN(r.lo)} – ${fmtN(r.hi)} kcal</b><em>${esc(t('Change'))}</em></a>`; })()}
     ${macroRow(d.today, ep)}</section>
   ${T.overviewTrainCard(ch)}
   ${pend.length ? `<section class="win warn" aria-label="${esc(t('Waiting for your estimate'))}"><div class="win-h"><span class="tag">${esc(t('Estimate'))}</span></div>
@@ -406,6 +409,7 @@ function planView(ch) {
       : m.freq === 'monthly' ? `<span class="unit" data-u="${esc(t('day'))}"><input class="in" type="number" min="1" max="28" data-ch="plan-f" data-i="${i}" data-f="dom" value="${esc(m.dom || 1)}" aria-label="${esc(t('Day of month'))}"></span>` : '<span></span>'}</div></div>`;
   return `
   ${pl._new ? `<section class="win warn"><p style="margin:0">${esc(t('{name} has no plan yet, so they see no check-ins. Review the basis below and save.', { name: d ? d.p.name : t('This client') }))}</p></section>` : ''}
+  ${rangeCard(d, pl)}
   <section class="win"><div class="win-h"><span class="tag">${esc(t('What they track'))}</span></div>
     <p class="dim small" style="margin:0 0 12px">${esc(t('What this client checks in and how often. Only you can change this.'))}</p>
     <div class="stack">${pl.metrics.map(mrow).join('') || `<p class="dim" style="margin:0">${esc(t('Nothing tracked yet. Add a metric below.'))}</p>`}</div>
@@ -424,10 +428,7 @@ function planView(ch) {
     <label class="f"><span>${esc(t('Sugar limit per day (blank = automatic, {n} g)', { n: d ? C.microTargets(C.energyPlan(d.p, pl, d.weight, S.today).target, {}).sg.max : '–' }))}</span><span class="unit" data-u="g"><input class="in" type="number" inputmode="numeric" min="10" max="200" data-ch="plan-top" data-f="sgMax" value="${esc(pl.sgMax ?? '')}"></span></label></div>
     <p class="hint" style="margin:-4px 0 0">${esc(t('Shown under "More nutrients" in their Food log (no alerts, no XP). Lower sodium for clients with high blood pressure, as their doctor advises.'))}</p>
     <div class="f"><span>${esc(t('Add cardio calories to their daily limit?'))}</span><div class="seg" role="radiogroup" aria-label="${esc(t('Add cardio calories to their daily limit?'))}">${[[0, t('No')], [0.5, t('Half')], [1, t('All')]].map(([v, n]) => `<button type="button" role="radio" aria-checked="${cardioShare(pl) === v}" class="${cardioShare(pl) === v ? 'on' : ''}" data-act="plan-cardio" data-v="${v}">${esc(n)}</button>`).join('')}</div></div>
-    <p class="hint" style="margin:-4px 0 0">${esc(t('No suits most people: their activity level already covers normal training. Choose Half for long or extra cardio. The client sees the estimate either way.'))}</p>
-    <div class="grid2"><label class="f"><span>${esc(t('Day counts as cleared from'))}</span><span class="unit" data-u="%"><input class="in" type="number" min="50" max="100" data-ch="plan-top" data-f="clearLow" data-pct="1" value="${Math.round((pl.clearLow ?? C.DEFAULT_CLEAR.low) * 100)}"></span></label>
-    <label class="f"><span>${esc(t('…to (% of daily limit)'))}</span><span class="unit" data-u="%"><input class="in" type="number" min="100" max="130" data-ch="plan-top" data-f="clearHigh" data-pct="1" value="${Math.round((pl.clearHigh ?? C.DEFAULT_CLEAR.high) * 100)}"></span></label></div>
-    <p class="hint" style="margin:-4px 0 0">${esc(t('A day is "cleared" (earns XP and streak) when intake is inside this % of the daily limit.'))}</p></div></section>
+    <p class="hint" style="margin:-4px 0 0">${esc(t('No suits most people: their activity level already covers normal training. Choose Half for long or extra cardio. The client sees the estimate either way.'))}</p></div></section>
   <section class="win"><div class="win-h"><span class="tag">${esc(t('Status'))}</span></div>
     <label class="toggle"><span>${esc(t('Archive this client'))}<br><span class="hint">${esc(t('Hides them from your roster. Their data is kept.'))}</span></span><input type="checkbox" data-ch="plan-top" data-f="archived" ${pl.archived ? 'checked' : ''}></label>
     <button class="btn danger block" data-act="delete-client" style="margin-top:12px">${I.trash} ${esc(t('Delete all of this client\'s data'))}</button>
@@ -435,6 +436,32 @@ function planView(ch) {
   <div class="savebar">
     <button class="btn ghost" data-act="plan-reset" ${dirty ? '' : 'disabled'}>${esc(t('Discard'))}</button><button class="btn primary" data-act="plan-save" ${dirty || pl._new ? '' : 'disabled'}>${esc(t('Save plan'))}</button></div>`;
 }
+/** 1.17: which unit the coach types the margin in (remembered on this device). */
+const clearUnit = () => { try { return localStorage.getItem('pt-clear-unit') === 'pct' ? 'pct' : 'kcal'; } catch (e) { return 'kcal'; } };
+ACTIONS['plan-cu'] = (el) => { try { localStorage.setItem('pt-clear-unit', el.dataset.v); } catch (e) { /* private mode */ } S.ui.clearUnit = el.dataset.v; rerender(); };
+const planLimit = (d, pl) => C.energyPlan(d.p, pl, d.weight, S.today).target;
+/** The calories this client must land between to clear a day, in real numbers, first thing on the Plan tab. */
+function rangeCard(d, pl) {
+  if (!d) return '';
+  const T0 = planLimit(d, pl), r = C.clearRange(T0, pl), u = S.ui.clearUnit || clearUnit(), kc = u === 'kcal', name = d.p.name || t('This client');
+  const at = (x) => Math.max(0, Math.min(100, ((x - 0.5) / 0.8) * 100)).toFixed(1); // the bar runs from 50% to 130% of the limit
+  const pc = (x) => Math.round(x * 1000) / 10;
+  const box = (f, label, share, kcal, min, max) => `<label class="f"><span>${esc(label)}</span><span class="unit" data-u="${kc ? 'kcal' : '%'}"><input class="in" type="number" inputmode="${kc ? 'numeric' : 'decimal'}" data-ch="plan-clear" data-f="${f}" min="${kc ? Math.ceil(T0 * min) : min * 100}" max="${kc ? Math.floor(T0 * max) : max * 100}" value="${kc ? kcal : pc(share)}"></span><small class="hint">${esc(kc ? t('{n}% of the limit', { n: pc(share) }) : t('= {n} kcal', { n: fmtN(kcal) }))}</small></label>`;
+  return `<section class="win clr" id="plan-range" aria-label="${esc(t('Allowed calories'))}"><div class="win-h"><span class="tag">${esc(t('Allowed calories'))}</span><span class="grow"></span><div class="seg clr-u" role="radiogroup" aria-label="${esc(t('Set the range in'))}">${[['kcal', 'kcal'], ['pct', '%']].map(([v, n]) => `<button type="button" role="radio" aria-checked="${u === v}" class="${u === v ? 'on' : ''}" data-act="plan-cu" data-v="${v}">${n}</button>`).join('')}</div></div>
+    <p class="clr-n"><b class="num">${fmtN(r.lo)} – ${fmtN(r.hi)}</b> kcal</p>
+    <p class="dim small" style="margin:0 0 12px">${esc(t('{name} clears a day by eating inside this range. Daily limit: {n} kcal.', { name, n: fmtN(T0) }))}</p>
+    <div class="clr-bar" aria-hidden="true"><i style="left:${at(r.low)}%;right:${(100 - at(r.high)).toFixed(1)}%"></i><u style="left:${at(1)}%"></u></div>
+    <div class="clr-l small" aria-hidden="true"><span>${esc(t('Too little'))}</span><span class="c-green">${esc(t('Cleared'))}</span><span>${esc(t('Over'))}</span></div>
+    <div class="grid2" style="margin-top:12px">${box('clearLow', t('Lowest'), r.low, r.lo, 0.5, 1)}${box('clearHigh', t('Highest'), r.high, r.hi, 1, 1.3)}</div>
+    <p class="hint" style="margin:10px 0 0">${esc(t('When the daily limit changes (for example after a weigh-in), the range moves with it.'))}${cardioShare(pl) ? ' ' + esc(t('On cardio days the limit and the range go up.')) : ''}</p></section>`;
+}
+INPUTS['plan-clear'] = (el) => {
+  const ch = S.ch, pl = draftFor(ch), d = derive(ch), f = el.dataset.f, v = Number(el.value); if (!d) return;
+  const T0 = planLimit(d, pl);
+  if (el.value === '' || !Number.isFinite(v)) pl[f] = null; // empty = back to the default
+  else pl[f] = (S.ui.clearUnit || clearUnit()) === 'kcal' ? C.bandShare(v, T0, f === 'clearLow' ? 'low' : 'high') : v / 100;
+  rerender();
+};
 function macroHint(d, pl) {
   if (!d) return '';
   const ep = C.energyPlan(d.p, pl, d.weight, S.today);
@@ -487,7 +514,12 @@ ACTIONS['plan-reset'] = () => { delete S.draft['plan-' + S.ch.uid]; rerender(); 
 ACTIONS['plan-save'] = async () => {
   const ch = S.ch, pl = draftFor(ch);
   const out = stripMeta(pl);
-  if (out.clearLow !== undefined && out.clearHigh !== undefined && out.clearLow >= out.clearHigh) return toast(t('"Cleared from" must be below "to".'), true);
+  { // 1.17: the range is checked in the calories the coach sees
+    const d = derive(ch), b = C.clearBand(out), n = (x) => fmtN(Math.round((d ? planLimit(d, out) : 2000) * x));
+    if (b.low < 0.5 || b.low > 1) return toast(t('Lowest must be {a}–{b} kcal (50–100% of the limit).', { a: n(0.5), b: n(1) }), true);
+    if (b.high < 1 || b.high > 1.3) return toast(t('Highest must be {a}–{b} kcal (100–130% of the limit).', { a: n(1), b: n(1.3) }), true);
+    if (b.low >= b.high) return toast(t('The lowest number must be below the highest.'), true);
+  }
   if (out.targetOverride !== undefined && !(out.targetOverride >= 800 && out.targetOverride <= 6000)) return toast(t('Daily limit must be 800–6000 kcal.'), true);
   if (out.floor !== undefined && !(out.floor >= 800 && out.floor <= 4000)) return toast(t('Minimum must be 800–4000 kcal.'), true);
   if (out.proteinPerKg !== undefined && !(out.proteinPerKg >= 0.8 && out.proteinPerKg <= 3.5)) return toast(t('Protein must be 0.8–3.5 g/kg.'), true);
