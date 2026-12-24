@@ -129,7 +129,3 @@ test('Open Food Facts: whole-box numbers typed as "per 100 g" are spread over th
   const same = fromOff(p('ข้าวผัดปู', '210 g', { 'energy-kcal_100g': 219, proteins_100g: 5.7, carbohydrates_100g: 31.4, fat_100g: 8.1, sodium_100g: 0.43 })); assert.ok(!same.whole && same.kcal100 === 219);
   for (const [n, q, k] of [['Spaghetti no. 5', '400 g', { 'energy-kcal_100g': 360, proteins_100g: 12, carbohydrates_100g: 73, fat_100g: 1.5, sodium_100g: 0.01 }], ['มาม่า บะหมี่กึ่งสำเร็จรูป', '180 g', { 'energy-kcal_100g': 466, proteins_100g: 10, carbohydrates_100g: 62, fat_100g: 18, sodium_100g: 2.4 }], ['Rice crackers', '200 g', { 'energy-kcal_100g': 440, proteins_100g: 7, carbohydrates_100g: 80, fat_100g: 10, sodium_100g: 0.6 }]]) assert.ok(!fromOff(p(n, q, k)).whole, n);
 });
-test('Food Guide: every question sits in one of the four lists', async () => {
-  const { ASK, ASK_GROUPS, GUIDE } = await import('../app/js/guide.js');
-  assert.deepEqual(ASK_GROUPS.flatMap((g) => g[1]), ASK.map((a) => a[0])); assert.equal(ASK.length, GUIDE.length);
-});

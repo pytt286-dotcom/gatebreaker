@@ -51,8 +51,8 @@ const TYPE = (id) => P.TYPES.find((x) => x.id === id) || P.TYPES[0];
 // ---------------------------------------------------------------------------
 // art + tier badges
 // ---------------------------------------------------------------------------
-// 1.12 ladder (same as the strength tiers). 1.17: E is moss green; brown looked too much like D's bronze
-export const RANK_COLOR = { E: '#64a856', D: '#dd7a32', C: '#cdd6e3', B: '#f2c335', A: '#3fd1c0', S: '#4d8dff', N: '#ff3b4f' };
+// 1.18 ladder (same as the strength tiers): white = just starting, then green, blue, purple, gold, orange, red, as in most games
+export const RANK_COLOR = { E: '#e3e8f0', D: '#46cf6a', C: '#4c9ff5', B: '#a95fff', A: '#ffcd33', S: '#f5650f', N: '#f7365c' };
 /** Strength-tier badge (1.12): the tier's emblem (img/badges) with its step III / II / I. Legend and up pulse. */
 export function tierBadge(ti, size = '') {
   const tier = ti ? ti.tier : ST.TIERS[0];

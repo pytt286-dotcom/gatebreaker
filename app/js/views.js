@@ -497,9 +497,8 @@ export const quizState = (ch, d) => cleanQuiz(ch.status && ch.status.client && c
 /**
  * Food guide card (1.7): one useful line for right now, chosen from today's numbers, then today's question
  * if it is still open, then a tip. Always opens the matching Guide topic on the client's own goal.
- * front = the bigger version at the top of the Guide (never the question, which has its own card there).
  */
-export function guideNudge(rec, ep, b, profile, { front = false, quiz = false } = {}) {
+function guideNudge(rec, ep, b, profile, { quiz = false } = {}) {
   const goal = goalOf(profile), gn = t(GOALS.find((g) => g.id === goal).short);
   const pLeft = ep.protein ? Math.round(ep.protein - ((rec && rec.p) || 0)) : 0;
   const fLeft = ep.fibre ? Math.round(ep.fibre - ((rec && rec.fb) || 0)) : 0;
@@ -507,11 +506,10 @@ export function guideNudge(rec, ep, b, profile, { front = false, quiz = false } 
   if (pLeft >= 20) { to = 'protein'; kick = t('Protein'); big = t('{n} g protein to go today', { n: fmtN(pLeft) }); sub = t('Best protein picks for {goal}', { goal: gn }); }
   else if (fLeft >= 8) { to = 'fibre'; kick = t('Fibre'); big = t('{n} g fibre to go today', { n: fmtN(fLeft) }); sub = t('Easy fibre picks for {goal}', { goal: gn }); }
   else if (goal !== 'gain' && ['p10', 'p5', 'over'].includes(b.level)) { to = 'basics'; kick = t('Still hungry?'); big = t('Foods that fill you up for very few calories'); sub = t('Open the guide'); }
-  else if (quiz && !front) { const q = dailyQuiz(S.today); to = ''; kick = t('Question of the day'); big = q.kind === 'duel' ? t(DUEL_Q[q.x.m]) : `“${t(q.x.claim)}”`; sub = t('Take a guess'); }
+  else if (quiz) { const q = dailyQuiz(S.today); to = 'myths'; kick = t('Question of the day'); big = q.kind === 'duel' ? t(DUEL_Q[q.x.m]) : `“${t(q.x.claim)}”`; sub = t('Take a guess'); }
   else { const tip = dailyTip(goal, S.today); to = tip.s.id; kick = t('Tip of the day · {topic}', { topic: t(tip.s.title) }); big = t(tip.text); sub = t('More picks for {goal}', { goal: gn }); }
-  const topic = GUIDE.find((s) => s.id === to), gc = topic ? topic.color : to ? 'var(--acc)' : 'var(--alt)';
-  if (front) return `<a class="gyou" href="#guide/${to}" style="--gc:${gc}"><small>${esc(t('For you today'))}</small><b>${esc(big)}</b><span>${esc(sub)} <i aria-hidden="true">›</i></span></a>`;
-  return `<a class="gnudge" href="#guide${to ? `/${to}` : ''}" style="--gc:${gc}" aria-label="${esc(t('Food Guide: {what}', { what: big }))}">
+  const topic = GUIDE.find((s) => s.id === to), gc = topic ? topic.color : 'var(--alt)';
+  return `<a class="gnudge" href="#guide/${to}" style="--gc:${gc}" aria-label="${esc(t('Food Guide: {what}', { what: big }))}">
     <span class="gn-ic" aria-hidden="true">${I.book}</span>
     <span class="gn-t"><small>${esc(t('Food Guide · {what}', { what: kick }))}</small><b>${esc(big)}</b><span>${esc(sub)} ${I.right}</span></span></a>`;
 }

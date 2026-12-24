@@ -39,6 +39,8 @@ export const MYTHS = [
   M('old', 'muscle', 'myth', 'After 50 it\'s too late to build muscle.', 'Muscles respond to training at any age.', 'Studies of older men and women show that both get stronger and gain muscle with strength training. It also protects balance and bones.', 'Start light, learn the movements and add weight slowly. Check with your doctor first if you have a heart or joint condition.', ['Strength training in older adults: review (Sports Medicine, 2021)', 'https://doi.org/10.1007/s40279-020-01388-4']),
 ];
 export const mythById = (id) => MYTHS.find((m) => m.id === id) || null;
+/** A claim for the day (same all day, changes daily). */
+export function dailyMyth(dayKey) { let h = 7; for (const c of String(dayKey)) h = (h * 33 + c.charCodeAt(0)) >>> 0; return MYTHS[h % MYTHS.length]; }
 /** {id: 't' | 'm'} guesses, cleaned (stored on the device). */
 export const cleanGuesses = (g) => Object.fromEntries(Object.entries(g && typeof g === 'object' ? g : {}).filter(([id, v]) => mythById(id) && (v === 't' || v === 'm')));
 export const guessedRight = (m, g) => (g === 't') === (m.v === 'true');

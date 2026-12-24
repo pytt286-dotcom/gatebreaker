@@ -136,17 +136,22 @@ test('food search forgives Thai spellings, and exact spellings still rank first'
   assert.deepEqual(top('zzqx'), []);
 });
 
-test('guide front page (1.16): every topic is a question with a short answer and a reading time', async () => {
-  const { ASK, GUIDE, readMins, guideView: gv } = await import('../app/js/guide.js');
+test('Food Guide (1.18): two rows on every topic, each topic opens with its question and a short answer', async () => {
+  const { ASK, GUIDE, MAIN, EXTRA, HOOK, readMins, guideView: gv } = await import('../app/js/guide.js');
+  assert.equal(MAIN.length, 6); assert.deepEqual(EXTRA.map((s) => s.id), Object.keys(HOOK), 'every Good-to-know topic has its card text, in the same order');
   for (const [id, q, quick] of ASK) {
     assert.ok(/\?$/.test(q) && q.length < 50, id); assert.ok(quick.length > 40 && quick.length < 190, `${id}: ${quick.length}`);
     const m = readMins(GUIDE.find((s) => s.id === id)); assert.ok(m >= 1 && m <= 5, id);
-    const page = gv(id, '', {}); assert.ok(page.includes('class="gq"') && page.includes('class="gquick"') && page.includes('Next question'), id);
+    const page = gv(id, '', {}); assert.ok(page.includes('class="gq"') && page.includes('class="gquick"'), id);
+    assert.equal((page.match(/class="gtile[ "]/g) || []).length, 6, id); assert.equal((page.match(/class="gx[ "]/g) || []).length, 8, id);
+    const cur = page.match(/<a class="(?:gtile|gx) on" aria-current="page" href="#guide\/(\w+)"/g); assert.equal(cur.length, 1, id); assert.ok(cur[0].endsWith(`#guide/${id}"`), id);
+    const nx = GUIDE[GUIDE.findIndex((s) => s.id === id) + 1]; assert.equal(page.includes('data-act="guide-next"'), !!nx, id); if (nx) assert.ok(page.includes(`data-act="guide-next" href="#guide/${nx.id}"`), id);
   }
-  const html = gv(undefined, '', { read: ['out'], today: '2026-12-20' });
-  assert.equal((html.match(/class="gr[ "]/g) || []).length, ASK.length + 1, 'all topics + Myth buster');
-  assert.equal((html.match(/<em role="img"/g) || []).length, 1); assert.ok(html.includes('1 of 14 read'));
-  assert.ok(!gv('basics', '', { read: ASK.slice(0, 5).map((a) => a[0]) }).includes('class="gr" href="#guide/carbs'), 'the next question is one they have not read');
+  const html = gv(undefined, '', { read: ['basics', 'out', 'protein'], today: '2026-12-24' });
+  assert.ok(/gtile on"[^>]*#guide\/basics/.test(html), 'opens on Start here'); assert.ok(html.includes('2 of 6 read')); assert.equal((html.match(/✓ Read/g) || []).length, 1); assert.ok(html.includes('#guide/myths'));
+  assert.equal((gv('nope', '', {}).match(/gtile on/g) || []).length, 1, 'an unknown topic opens Start here');
+  assert.ok(!/ on"/.test(gv('fat', 'mango', {}).split('</nav>')[0]), 'no topic is marked while searching');
+  assert.ok(gv('myths', '', { back: 'fat' }).includes('href="#guide/fat"'), 'the Myth buster goes back to the topic it was opened from');
 });
 
 test('the notification job checks out every app file the notifier imports (1.11: was broken since 1.10)', async () => {

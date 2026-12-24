@@ -69,7 +69,9 @@ test('rank colours: every pair is clearly different, the same in both places, an
   const rk = [...css.matchAll(/\.rk-([EDCBASN]) \{ color: (#[0-9a-f]{6}); \}/g)].map((m) => [m[1], m[2]]);
   assert.equal(rk.length, 7); assert.deepEqual(rk.map((x) => x[1]), TIERS.map((x) => x.color), 'player ranks and muscle ranks share one ladder');
   const train = fs.readFileSync(new URL('../app/js/train.js', import.meta.url), 'utf8').match(/RANK_COLOR = \{([^}]*)\}/)[1]; for (const [k, c] of rk) assert.ok(train.includes(`${k}: '${c}'`), k);
-  for (let i = 0; i < 7; i++) for (let j = i + 1; j < 7; j++) { const d = dE(rgb(rk[i][1]), rgb(rk[j][1])); assert.ok(d > 38, `${rk[i][0]} vs ${rk[j][0]}: ΔE ${d.toFixed(0)}`); }
-  assert.ok(dE(rgb(rk[0][1]), rgb(rk[1][1])) > 55, 'E vs D');
+  for (let i = 0; i < 7; i++) for (let j = i + 1; j < 7; j++) { const d = dE(rgb(rk[i][1]), rgb(rk[j][1])); assert.ok(d > 45, `${rk[i][0]} vs ${rk[j][0]}: ΔE ${d.toFixed(0)}`); }
+  // 1.18: the order means something: white = just starting, then green, blue, purple, gold, orange, red (as in most games)
+  const hsl = (c) => { const [r, g, b] = rgb(c), M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m; const h = !d ? 0 : M === r ? ((g - b) / d) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4; return [(h * 60 + 360) % 360, d]; };
+  assert.ok(hsl(rk[0][1])[1] < 0.1, 'the first rank is white'); [[100, 150], [195, 225], [255, 285], [40, 52], [15, 32], [340, 360]].forEach(([a, b], i) => { const h = hsl(rk[i + 1][1])[0]; assert.ok(h >= a && h <= b, `${rk[i + 1][0]} hue ${h.toFixed(0)}`); });
   const L = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]); for (const [k, c] of rk) assert.ok((L(rgb(c)) + 0.05) / (L(rgb('#0b1430')) + 0.05) >= 4.5, k + ' as text');
 });

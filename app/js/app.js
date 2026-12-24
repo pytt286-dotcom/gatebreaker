@@ -92,7 +92,8 @@ function onRoute() {
   const changed = S.route.name !== name || S.route.parts.join('/') !== parts.join('/');
   // the Food guide's back button returns to wherever it was opened from
   if (name === 'guide' && S.route.name !== 'guide') S.ui.guideFrom = S.route.parts.length ? S.route.parts.join('/') : '';
-  if (name === 'guide') S.ui.guideVia = !parts[1] || (S.route.name === 'guide' && S.ui.guideVia); // topics opened from the front page go back to it
+  // the Myth buster opened from a topic goes back to that topic
+  if (name === 'guide') S.ui.guideVia = parts[1] !== 'myths' ? '' : S.route.name !== 'guide' ? '' : S.route.parts[1] === 'myths' ? S.ui.guideVia : (S.route.parts[1] || 'basics');
   if (changed) S.ui.quizOpen = null;
   if (name === 'rank' && S.route.name !== 'rank') S.ui.rankFrom = S.route.parts.length ? S.route.parts.join('/') : '';
   if (name === 'look' && S.route.name !== 'look') S.ui.lookFrom = S.route.parts.length ? S.route.parts.join('/') : '';
@@ -106,6 +107,11 @@ function onRoute() {
   S.route = { name, parts };
   if (changed) { closeAllSheets(); window.scrollTo(0, 0); }
   render();
+  if (name === 'guide' && S.ui.guideJump) { // "Next: …" goes straight to the text, not back up to the topic buttons
+    const el = document.querySelector('.gsec'), bar = document.querySelector('.topbar');
+    if (el) window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - (bar ? bar.getBoundingClientRect().height : 60) - 12));
+  }
+  S.ui.guideJump = false;
 }
 
 // ---------------------------------------------------------------------------
@@ -271,7 +277,7 @@ function backBtn(from, fallback) {
 }
 /** Back button for the Food guide: to the screen it was opened from. */
 function guideBack(fallback) {
-  if (S.route.parts[1] && S.ui.guideVia) return `<a class="iconbtn" href="#guide" aria-label="${esc(t('Back'))}">${I.back}</a>`;
+  if (S.ui.guideVia) return `<a class="iconbtn" href="#guide/${esc(S.ui.guideVia)}" aria-label="${esc(t('Back'))}">${I.back}</a>`;
   const from = S.ui.guideFrom && !S.ui.guideFrom.startsWith('guide') ? S.ui.guideFrom : fallback;
   return `<a class="iconbtn" href="#${esc(from)}" aria-label="${esc(t('Back'))}">${I.back}</a>`;
 }
@@ -486,19 +492,19 @@ ACTIONS['install-guide'] = () => installGuide();
 function guideRead(cur) {
   let r = []; try { r = JSON.parse(localStorage.getItem('pt-guide-read') || '[]'); } catch (e) { r = []; }
   if (!Array.isArray(r)) r = [];
-  const id = cur || '';
-  if (/^[a-z]{2,10}$/.test(id) && !r.includes(id)) { r.push(id); try { localStorage.setItem('pt-guide-read', JSON.stringify(r.slice(0, 30))); } catch (e) { /* ignore */ } }
+  const id = cur || 'basics';
+  if (/^[a-z]{2,10}$/.test(id) && id !== 'myths' && !r.includes(id)) { r.push(id); try { localStorage.setItem('pt-guide-read', JSON.stringify(r.slice(0, 30))); } catch (e) { /* ignore */ } }
   return r.filter((x) => x !== id || true);
 }
 // 1.15 Myth buster: guesses stay on this device
-function mythState() { let g = {}; try { g = cleanGuesses(JSON.parse(localStorage.getItem('pt-myths') || '{}')); } catch (e) { /* damaged or private mode */ } return { guesses: S.ui.myths || (S.ui.myths = g), mythCat: S.ui.mythCat || '', today: S.today }; }
+function mythState() { let g = {}; try { g = cleanGuesses(JSON.parse(localStorage.getItem('pt-myths') || '{}')); } catch (e) { /* damaged or private mode */ } return { guesses: S.ui.myths || (S.ui.myths = g), mythCat: S.ui.mythCat || '', today: S.today, back: S.ui.guideVia || '' }; }
 const saveMyths = () => { try { localStorage.setItem('pt-myths', JSON.stringify(S.ui.myths)); } catch (e) { /* ignore */ } };
 ACTIONS['myth-guess'] = (el) => { if (!mythById(el.dataset.id)) return; mythState(); S.ui.myths = { ...S.ui.myths, [el.dataset.id]: el.dataset.v === 't' ? 't' : 'm' }; saveMyths(); rerender(); };
 // 1.16 question of the day (the coach can try it too, without XP)
 function quizOpts(ch) {
   if (!ch || !ch.loaded.status || !ch.loaded.summary || !ch.loaded.plan) return {};
   const d = derive(ch);
-  return { qz: V.quizState(ch, d), open: true, forYou: V.guideNudge(d.today, d.ep, d.bud, ch.profile, { front: true }) };
+  return { qz: V.quizState(ch, d), open: true };
 }
 ACTIONS.quiz = (el) => {
   const q = dailyQuiz(S.today), v = el.dataset.v;
@@ -512,6 +518,7 @@ ACTIONS.quiz = (el) => {
 ACTIONS['quiz-open'] = () => { S.ui.quizOpen = S.today; rerender(); };
 ACTIONS['myth-cat'] = (el) => { S.ui.mythCat = el.dataset.v; rerender(); };
 ACTIONS['myth-reset'] = async () => { if (!(await confirmBox(t('Clear your guesses and start again?'), { ok: t('Start again') }))) return; S.ui.myths = {}; saveMyths(); rerender(); window.scrollTo(0, 0); };
+ACTIONS['guide-next'] = (el) => { S.ui.guideJump = true; location.hash = el.getAttribute('href'); };
 ACTIONS['guide-goal'] = (el) => { S.ui.guideGoal = el.dataset.g; rerender(); };
 function installGuide() {
   sheet({

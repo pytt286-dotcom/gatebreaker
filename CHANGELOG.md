@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.18.0 — 2026-12-24
+Pytt: "I prefer the version we had before, the two horizontal tab version" and "why is white in the middle, higher than bronze?"
+- **Food Guide: the two rows are back** (the 1.15 layout, the most refined one): six numbered Essentials on top, eight Good-to-know cards to swipe, the Myth buster under them, and the topic below, with its coloured boxes. Kept from later versions: each topic opens with its question and a short answer, and long lists fold. New: "Next: …" lands on the text instead of the topic buttons; Back from the Myth buster returns to the topic you were reading. The question of the day stays on Status, and is also at the top of the Myth buster.
+- **Rank colours in an order that explains itself:** white → green → blue → purple → gold → orange → red (E → National Level, Mortal → Immortal), like the item colours in most games. Before: moss, bronze, silver (which looked white), gold, teal, blue, red. The closest pair is further apart than before, also for colour-blind people. Nobody's rank changed.
+- **Badges** re-rendered in the new colours; same shapes and style.
+- No security-rule or stored-data change.
+- Tests: 93 unit, 125 rules, 444 demo UI, 247 training UI, 77 real-backend; Thai at 360 px; no console errors.
+
 ## 1.17.0 — 2026-12-24
 Pytt's list: 7-Eleven and Thai food, the calorie range in real numbers, E and D ranks that look different, professional muscle badges, detailed muscles, "Food Guide", a tidier guide, and no slowing down.
 - **Food list: 1,258 → 1,496.** New first group "7-Eleven & packaged": 172 packs (EZYGO and EZY Choice boxes, toasties, buns, CP chicken and eggs, sausages, bread, noodles, snacks, milk and protein drinks) under 12 headings, shown per pack. Numbers are rounded from published labels. Plus 69 everyday Thai dishes that were missing (khao rat kaeng, kua kling, tom luead moo, tam taeng, nam tao hoo…). Typing "7-11" or "เซเว่น" opens the shelf. Fixed: a ham-and-cheese toastie had the wrong English name.

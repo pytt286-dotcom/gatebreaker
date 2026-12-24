@@ -8,7 +8,7 @@
 // only pure imports: this file is also loaded by the unit tests (Node), which have no screen
 import { FOODS, foodName } from './foods.js';
 import { t, tn, N_, isTh } from './i18n.js';
-import { MYTHS, MYTH_CATS, guessedRight } from './myths.js';
+import { MYTHS, MYTH_CATS, dailyMyth, guessedRight } from './myths.js';
 import { dailyQuiz, quizRight, quizAnswerOk, DUEL_Q } from './quiz.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -912,6 +912,7 @@ function goalCard(s, goal, mine) {
 // Myth buster (1.15): guess first, then read. Guesses stay on this device (pt-myths).
 // ---------------------------------------------------------------------------
 const VERDICT = { myth: [N_('Myth'), 'v-myth', '✕'], true: [N_('True'), 'v-true', '✓'], part: [N_('Partly true'), 'v-part', '~'] };
+const mythBanner = (o) => { const m = dailyMyth(o.today || ''), n = Object.keys(o.guesses || {}).length; return `<a class="mythban" href="#guide/myths"><i aria-hidden="true">?</i><span><small>${esc(t('Myth buster'))}${n ? ` · ${esc(t('{a} of {b} checked', { a: n, b: MYTHS.length }))}` : ''}</small><b>“${esc(t(m.claim))}”</b><em>${esc(t('True or myth? Take a guess'))} ›</em></span></a>`; };
 function mythCard(m, g) {
   const [word, cls, mark] = VERDICT[m.v];
   const head = `<p class="mclaim">“${esc(t(m.claim))}”</p>`;
@@ -926,7 +927,7 @@ function mythsView(o) {
   const g = o.guesses || {}, cat = MYTH_CATS.some((c) => c.id === o.mythCat) ? o.mythCat : '';
   const n = Object.keys(g).length, right = MYTHS.filter((m) => g[m.id] && guessedRight(m, g[m.id])).length;
   const list = MYTHS.filter((m) => !cat || m.cat === cat);
-  return `<a class="link mback" href="#guide">‹ ${esc(t('All questions'))}</a>
+  return `<a class="link mback" href="#guide${o.back ? `/${esc(o.back)}` : ''}">‹ ${esc(t('All guide topics'))}</a>${o.qz ? quizCard(o) : ''}
     <section class="win mythhead"><div class="win-h"><span class="tag">${esc(t('Myth buster'))}</span><span class="grow"></span>${n ? `<span class="dim small">${esc(t('{a} of {b} right', { a: right, b: n }))}</span>` : ''}</div>
       <p style="margin:0 0 10px">${esc(t('Things people often say about fitness. Guess first, then see what the research says. Careful: some are true.'))}</p>
       <span class="meter"><i style="width:${Math.round((n / MYTHS.length) * 100)}%"></i></span><div class="row" style="margin-top:6px"><span class="grow small dim">${esc(t('{a} of {b} checked', { a: n, b: MYTHS.length }))}</span>${n ? `<button class="btn ghost xs" data-act="myth-reset">${esc(t('Start again'))}</button>` : ''}</div></section>
@@ -935,10 +936,7 @@ function mythsView(o) {
     <p class="dim small" style="margin:0 4px">${esc(t('General information for healthy adults, not medical advice. Research can change; we update this page when it does.'))}</p>`;
 }
 
-/**
- * 1.16: every topic is opened by the question people really ask, with a short answer first.
- * The order is the order on the front page (ASK_GROUPS) and of the "next question" at the end of a topic.
- */
+/** The question people really ask about each topic, with a short answer: shown at the top of the topic, and linked from the question of the day. */
 export const ASK = [
   ['basics', N_('What should I eat to reach my goal?'), N_('Stay near your daily calorie limit, hit your protein, and keep most of your food simple: lean meat, fish, eggs, rice, fruit and vegetables.')],
   ['groups', N_('What should I eat more of, and less of?'), N_('Nothing is banned. Build your plate from lean protein, vegetables and a normal portion of rice, and keep fried and sweet things small.')],
@@ -955,17 +953,31 @@ export const ASK = [
   ['gi', N_('Why am I sleepy after lunch?'), N_('A big plate of white rice or something sweet raises blood sugar fast. Eat a bit less of it, add protein and vegetables, and walk for 10 minutes after.')],
   ['insulin', N_('Does insulin make me fat?'), N_('Not by itself. Eating more than you burn does. Training, walking, good sleep and losing extra fat help your body use insulin well.')],
 ];
-/** 1.17: the front page is a few short lists, so it can be scanned: where to start, what food is made of, buying food, feeling off. */
-export const ASK_GROUPS = [
-  [N_('Start here'), ['basics', 'groups']],
-  [N_('Protein, carbs, fat and fibre'), ['protein', 'carbs', 'fat', 'fibre']],
-  [N_('Eating out and buying food'), ['out', 'drinks', 'labels']],
-  [N_('When something feels off'), ['satiety', 'salt', 'fodmap', 'gi', 'insulin']],
-];
-/** Short names for the cards (the full title is on the topic's own page). */
-const SHORT = { out: N_('Eating out'), satiety: N_('Satiety index'), fodmap: N_('Bloating'), gi: N_('Blood sugar'), salt: N_('Salt & water') };
 const askOf = (id) => ASK.find((a) => a[0] === id) || [id, (GUIDE.find((s) => s.id === id) || GUIDE[0]).title, ''];
-const topicOf = (id) => GUIDE.find((s) => s.id === id);
+export const MAIN = GUIDE.filter((s) => s.tier === 'main');
+export const EXTRA = GUIDE.filter((s) => s.tier === 'extra');
+
+// "Good to know" cards: a short name, a one-line reason to open it, and a small line icon.
+const ICON = {
+  bag: '<path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+  bowl: '<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M8 7.5c0-1.5 1-2 1-3.5M12 7.5c0-1.5 1-2 1-3.5M16 7.5c0-1.5 1-2 1-3.5"/>',
+  glass: '<path d="M6 3h12l-1.6 17.1a1.5 1.5 0 0 1-1.5 1.4H9.1a1.5 1.5 0 0 1-1.5-1.4L6 3z"/><path d="M6.6 9h10.8"/>',
+  label: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+  wind: '<path d="M3 9h11a3 3 0 1 0-3-3"/><path d="M3 15h15a3 3 0 1 1-3 3"/><path d="M3 12h7"/>',
+  wave: '<path d="M3 20h18"/><path d="M3 15c2.5 0 3.5-9 6-9s3.5 9 6 9 3-3 6-3"/>',
+  key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M13.5 9.5l2 2"/>',
+  drop: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+};
+export const HOOK = {
+  insulin: [N_('Insulin'), N_('What it does to fat, muscle and health'), 'key'],
+  out: [N_('Eating out'), N_('Best picks at stalls, cafés and 7-Eleven'), 'bag'],
+  satiety: [N_('Satiety index'), N_('Which foods keep you full the longest'), 'bowl'],
+  drinks: [N_('Drinks & alcohol'), N_('The calories you drink without noticing'), 'glass'],
+  labels: [N_('Reading labels'), N_('Read any food label in 10 seconds'), 'label'],
+  fodmap: [N_('Bloating'), N_('Foods that often cause gas and bloating'), 'wind'],
+  gi: [N_('Blood sugar'), N_('Carbs that keep your energy steady'), 'wave'],
+  salt: [N_('Salt & water'), N_('Why the scale jumps after salty meals'), 'drop'],
+};
 /** Rough reading time of a topic in minutes (ranked lists are scanned, not read). */
 export function readMins(s) {
   let w = 0;
@@ -976,7 +988,7 @@ export function readMins(s) {
 }
 
 // ---------------------------------------------------------------------------
-// Question of the day (1.16): on Status and on the Guide's front page. Answering pays +10 XP once a day,
+// Question of the day (1.16): on Status and at the top of the Myth buster. Answering pays +10 XP once a day,
 // right or wrong, so nobody has to look it up or cheat.
 // ---------------------------------------------------------------------------
 const LIQUID = new Set(['Bubble milk tea with pearls', 'Thai iced coffee (oliang), sweet', 'Fresh orange juice', 'Yogurt drink, sweetened', 'Sports drink', 'Coconut water', 'Thai milk tea (cha yen), sweet', 'Iced latte, no sugar', 'Soy milk, unsweetened', 'Almond milk, unsweetened']);
@@ -1015,15 +1027,23 @@ export function quizCard(o) {
     <a class="qz-more" href="${link[0]}">${esc(link[1])} <span aria-hidden="true">›</span></a></section>`;
 }
 
-/** Front page of the guide: what helps today, the question of the day, then every question in four short lists. */
-function frontView(o) {
-  const read = new Set(o.read || []), n = ASK.filter(([id]) => read.has(id)).length;
-  const g = Object.keys(o.guesses || {}).length;
-  const row = (href, title, sub, rd) => `<a class="gr${rd ? ' rd' : ''}" href="${href}"><span><b>${esc(title)}</b><small>${esc(sub)}</small></span>${rd ? `<em role="img" aria-label="${esc(t('Read'))}">✓</em>` : ''}<i class="chv" aria-hidden="true"></i></a>`;
-  const topic = (id) => { const s = topicOf(id); return row(`#guide/${id}`, t(askOf(id)[1]), `${t(SHORT[id] || s.title)} · ${t('{n} min', { n: readMins(s) })}`, read.has(id)); };
-  return `${o.forYou || ''}${o.qz ? quizCard(o) : ''}
-    ${ASK_GROUPS.map(([h, ids], i) => `<section class="win glist" aria-label="${esc(t(h))}"><div class="win-h"><span class="tag">${esc(t(h))}</span><span class="grow"></span>${i ? '' : `<span class="dim small">${esc(n ? t('{n} of {of} read', { n, of: ASK.length }) : t('{n} short reads', { n: ASK.length }))}</span>`}</div>${ids.map(topic).join('')}</section>`).join('')}
-    <section class="win glist" aria-label="${esc(t('Myth buster'))}"><div class="win-h"><span class="tag">${esc(t('Myth buster'))}</span></div>${row('#guide/myths', t('True or myth? Test what you know about fitness'), g ? t('{a} of {b} checked', { a: g, b: MYTHS.length }) : t('{n} things people say', { n: MYTHS.length }), g >= MYTHS.length)}</section>`;
+/**
+ * The two rows on top of every topic (1.7–1.15, back in 1.18 because Pytt likes them best): Essentials as numbered tiles,
+ * all visible, in reading order; Good to know as a row of small cards to swipe. Then the Myth buster.
+ */
+function topicNav(cur, o) {
+  const read = new Set(o.read || []), on = (s) => !!cur && s.id === cur.id, done = (s) => read.has(s.id) && !on(s);
+  const tile = (s, i) => `<a class="gtile${on(s) ? ' on' : ''}"${on(s) ? ' aria-current="page"' : ''} href="#guide/${s.id}" style="--gc:${s.color}"><i class="gnum${done(s) ? ' rd' : ''}" ${done(s) ? `role="img" aria-label="${esc(t('Read'))}"` : 'aria-hidden="true"'}>${done(s) ? '✓' : i + 1}</i><span>${esc(t(s.title))}</span></a>`;
+  const card = (s) => {
+    const [name, hook, ic] = HOOK[s.id];
+    return `<a class="gx${on(s) ? ' on' : ''}"${on(s) ? ' aria-current="page"' : ''} href="#guide/${s.id}" style="--gc:${s.color}"><i class="gx-ic" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON[ic]}</svg></i><span class="gx-t"><b>${esc(t(name))}</b><small>${esc(t(hook))}</small></span><em class="gx-m${done(s) ? ' rd' : ''}">${esc(done(s) ? t('✓ Read') : t('{n} min', { n: readMins(s) }))}</em></a>`;
+  };
+  const n = MAIN.filter((s) => read.has(s.id)).length;
+  return `<nav class="gnav" aria-label="${esc(t('Guide topics'))}">
+    <div class="grow-h"><span>${esc(t('Essentials'))}</span><small>${esc(n ? t('{n} of {of} read', { n, of: MAIN.length }) : t('Read these first, in order'))}</small></div>
+    <div class="gmain">${MAIN.map(tile).join('')}</div>
+    <div class="grow-h"><span>${esc(t('Good to know'))}</span><small>${esc(t('{n} short reads · swipe', { n: EXTRA.length }))}</small></div>
+    <div class="gextra">${EXTRA.map(card).join('')}</div>${mythBanner(o)}</nav>`;
 }
 /** A long list folded away under its heading (the open ones stay open when the screen redraws, see app.js). */
 function fold(b, s, i) {
@@ -1034,31 +1054,28 @@ function fold(b, s, i) {
 }
 function topicView(cur, o) {
   const mine = o.mine || null, goal = GOALS.some((g) => g.id === o.goal) ? o.goal : (mine || 'lose');
-  const [, q, quick] = askOf(cur.id), read = new Set([...(o.read || []), cur.id]);
-  const at = ASK.findIndex((a) => a[0] === cur.id), order = [...ASK.slice(at + 1), ...ASK.slice(0, at)];
-  const nx = order.find(([id]) => !read.has(id)) || order[0], ns = topicOf(nx[0]);
-  return `<a class="link mback" href="#guide">‹ ${esc(t('All questions'))}</a>
-    <section class="win gsec" aria-label="${esc(t(cur.title))}" style="--gc:${cur.color}"><div class="win-h"><span class="tag">${esc(t(cur.title))}</span><span class="grow"></span><span class="gtier ${cur.tier}">${esc(t('{n} min', { n: readMins(cur) }))}</span></div>
+  const [, q, quick] = askOf(cur.id), nx = GUIDE[GUIDE.indexOf(cur) + 1];
+  return `<section class="win gsec" aria-label="${esc(t(cur.title))}" style="--gc:${cur.color}"><div class="win-h"><span class="tag">${esc(t(cur.title))}</span><span class="grow"></span><span class="gtier ${cur.tier}">${esc(cur.tier === 'main' ? t('Essential') : t('Good to know'))}</span></div>
       <h2 class="gq">${esc(t(q))}</h2><p class="gquick">${esc(t(quick))}</p>
       <p class="gintro">${esc(t(cur.intro))}</p>${goalCard(cur, goal, mine)}${cur.blocks.map((b, i) => fold(b, cur, i)).join('')}</section>
-    <section class="win glist gnext"><div class="win-h"><span class="tag">${esc(t('Next question'))}</span></div><a class="gr" href="#guide/${nx[0]}"><span><b>${esc(t(nx[1]))}</b><small>${esc(`${t(SHORT[nx[0]] || ns.title)} · ${t('{n} min', { n: readMins(ns) })}`)}</small></span><i class="chv" aria-hidden="true"></i></a></section>`;
+    ${nx ? `<a class="btn block" data-act="guide-next" href="#guide/${nx.id}">${esc(cur.tier === 'main' && nx.tier === 'extra' ? t('Essentials done. Good to know: {topic}', { topic: t(nx.title) }) : t('Next: {topic}', { topic: t(nx.title) }))}</a>` : ''}`;
 }
 
 /**
- * The whole guide screen. section = a GUIDE id, 'myths' or nothing (front page); q = search text;
+ * The whole guide screen. section = a GUIDE id, 'myths' or nothing (= the first essential); q = search text;
  * opts.goal = goal to show (defaults to opts.mine, the reader's own goal, if any).
  */
 export function guideView(section, q, opts = {}) {
   if (section === 'myths' && !q) return mythsView(opts);
-  const cur = GUIDE.find((s) => s.id === section);
+  const cur = GUIDE.find((s) => s.id === section) || GUIDE[0];
   const search = `<label class="f gsearch"><input class="in" id="guideQ" aria-label="${esc(t('Search the guide'))}" data-keep type="search" autocomplete="off" placeholder="${esc(t('Search, e.g. mango, insulin, beer, 7-Eleven'))}" value="${esc(q || '')}" maxlength="40"></label>`;
   let body;
   if (q) {
     const hits = searchGuide(q);
     body = hits.length ? `<section class="win"><div class="win-h"><span class="tag">${esc(t('Search'))}</span><span class="grow"></span><span class="dim small">${esc(tn(hits.length, '{n} match', '{n} matches'))}</span></div>${hits.map((h) => block(h.b, h.s)).join('')}</section>`
       : `<section class="win"><p style="margin:0">${esc(t('Nothing about "{q}" in the guide yet. Ask your coach in Chat.', { q }))}</p></section>`;
-  } else body = cur ? topicView(cur, opts) : frontView(opts);
-  return `${q || !cur ? search : ''}${body}
+  } else body = topicView(cur, opts);
+  return `${search}${topicNav(q ? null : cur, opts)}${body}
     <details class="win gsrc" id="gf-src"><summary class="dim small">${esc(t('Sources, and when to ask a professional'))}</summary>
       <p class="dim small">${esc(t('General guidance for healthy adults, not medical advice. If you are pregnant, have diabetes, kidney disease, an eating disorder or a gut condition, follow your doctor or dietitian first.'))}</p>
       ${isTh() ? `<p class="dim small">${esc(t('The sources are in English.'))}</p>` : ''}

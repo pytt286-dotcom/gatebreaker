@@ -1100,8 +1100,6 @@ export const TH_TRAIN = {
   "Instant noodles, canned fish": "บะหมี่กึ่งสำเร็จรูป ปลากระป๋อง",
   "Milk, yogurt, protein drinks": "นม โยเกิร์ต เครื่องดื่มโปรตีน",
   "Sweets and ice cream": "ของหวานและไอศกรีม",
-  "Eating out and buying food": "กินนอกบ้านและเลือกซื้ออาหาร",
-  "When something feels off": "เมื่อรู้สึกแปลก ๆ",
   "Read": "อ่านแล้ว",
   "{n} of {of} parts ranked": "มีแรงก์แล้ว {n} จาก {of} ส่วน",
   "Tap a muscle to open its parts.": "แตะกล้ามเนื้อเพื่อดูส่วนย่อย",

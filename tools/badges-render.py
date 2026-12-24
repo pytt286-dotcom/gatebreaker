@@ -70,7 +70,7 @@ S=lambda h:tuple(((int(h[i:i+2],16)/255+.055)/1.055)**2.4 if int(h[i:i+2],16)>10
 def gem(x,y,r,m,z,h=.09,n=6,sy=1.25):
     p=[(x+r*math.sin(i*2*math.pi/n),y+sy*r*math.cos(i*2*math.pi/n)) for i in range(n)]
     return facet('gem',p,z,h,m,.52)
-PAL=dict(mortal=('#66785a','#46553f','#5f9b52','#5fae4a'),warrior=('#d9772b','#7a3512','#ff8a2a','#ff7a1a'),knight=('#d5dce8','#5f6c84','#b9cdf0','#a9c4ff'),hero=('#ffc022','#8a4b06','#ffd24a','#ffb400'),legend=('#c4f3ea','#0f7d72','#22d3bd','#28e0c6'),demigod=('#a9c6ff','#17328f','#2f6dff','#3d82ff'),immortal=('#ffcf5a','#5a0610','#ff1f38','#ff2b40'))
+PAL=dict(mortal=('#c9ced8','#8b93a3','#dfe5ee','#c3cede'),warrior=('#4fd07a','#0e5a2c','#46cf6a','#46cf6a'),knight=('#8fc2ff','#123f86','#4c9ff5','#4c9ff5'),hero=('#c79bff','#46158f','#a95fff','#a95fff'),legend=('#ffc628','#8a4b06','#ffd24a','#ffb400'),demigod=('#ffb27a','#8a2f04','#ff7a1a','#ff7a1a'),immortal=('#ffcf5a','#5a0610','#ff1f38','#ff2b40'))
 T=list(PAL)
 def mats(id):
     p=PAL[id]; r=dict(mortal=.85).get(id,.2); st=id=='mortal'
@@ -144,23 +144,23 @@ def halo(col,z,R,es):
 def fD(id):
     k=T.index(id); m,m2,cr,gm,hot,st=mats(id); en=lambda c,r=.22:mat('en',S(c),.55,r,coat=1)
     if id=='mortal':
-        w=mat('wood',S('#6f9d5c'),0,.6,bump=.55,scale=5); iron=mat('iron',S('#7d8a80'),1,.42,bump=.25,scale=14)
+        w=mat('wood',S('#b4bbc8'),0,.6,bump=.55,scale=5); iron=mat('iron',S('#99a1b0'),1,.42,bump=.25,scale=14)
         R=.72; pl=lambda X,Y,t:-.035*(np.abs(((X+.12)%.24)-.12)<.009)
         relief([circ(R,96)],[],-.05,.1,w,.7,mod=pl); relief([circ(R+.09,96)],[circ(R-.045,96)],-.04,.15,iron,.06); poly('b',[circ(R+.05,64)],-.1,.08,0,iron)
         relief([circ(.27,64)],[circ(.2,64)],.03,.09,iron,.03); relief([circ(.21,64)],[],.03,.2,iron,.21)
         for i in range(12): a=i*math.pi/6+.26; bpy.ops.mesh.primitive_uv_sphere_add(radius=.034,location=((R+.022)*math.sin(a),(R+.022)*math.cos(a),.1)); bpy.context.object.data.materials.append(iron); bpy.ops.object.shade_smooth()
     if id=='warrior':
-        shield3(m,m2,en('#d06a24',.3)); chev(.0,mat('cm',S('#ffc48a'),1,.2),.33,.18)
+        shield3(m,m2,en('#1f9a48',.3)); chev(.0,mat('cm',S('#e2ffe9'),1,.2),.33,.18)
         for x,y in((.545,.57),(-.545,.57),(0,-.795)): bpy.ops.mesh.primitive_uv_sphere_add(radius=.036,location=(x,y,.08)); bpy.context.object.data.materials.append(m); bpy.ops.object.shade_smooth()
     if id=='knight':
-        laurel(m,.8,58,158,6,-.12,-.1); shield3(m,m2,en('#92a1bf')); [chev(y,mat('cm',S('#ffffff'),1,.14),.32,.15) for y in(.2,-.1)]
+        laurel(m,.8,58,158,6,-.12,-.1); shield3(m,m2,en('#2f7fe0')); [chev(y,mat('cm',S('#ffffff'),1,.14),.32,.15) for y in(.2,-.1)]
     if id=='hero':
-        laurel(m,.86,24,160,9,-.12,-.06); shield3(m,m2,en('#e0a018')); star5(.4,mat('sm',S('#ffeaa0'),1,.14),.08,.02,.18)
+        laurel(m,.86,24,160,9,-.12,-.06); shield3(m,m2,en('#7a35d8')); star5(.4,mat('sm',S('#f3e8ff'),1,.14),.08,.02,.18)
     if id=='legend':
-        wings(m,mat('w2',S('#4fdccb'),1,.22),.98); shield3(m,m2,en('#0fae9b')); star5(.4,mat('sm',S('#eafffb'),1,.14),.08,.02,.16)
+        wings(m,mat('w2',S('#ffe07a'),1,.22),.98); shield3(m,m2,en('#e3a012')); star5(.4,mat('sm',S('#fff6d6'),1,.14),.08,.02,.16)
     if id=='demigod':
-        halo(S('#3d82ff'),-.5,1.12,.8); wings(mat('w1',S('#dbe7ff'),1,.17),mat('w2',S('#5f95ff'),1,.2),1.1,lift=-4); shield3(mat('fr',S('#dfe8fb'),1,.15),m2,None,crystal=mat('cs',S('#2f6dff'),.15,.06,S('#2462ff'),.45,coat=1)); star(0,-.0,.25,hot,.18,.07)
-        facet('tp',[(-.13,.74),(0,.66),(.13,.74),(0,1.14)],.02,.12,mat('fr',S('#dfe8fb'),1,.15),0,(0,.82)); gem(0,.84,.075,gm,.12)
+        halo(S('#ff6a10'),-.5,1.12,.8); wings(mat('w1',S('#f3ece6'),1,.17),mat('w2',S('#ff7a24'),1,.2),1.1,lift=-4); shield3(mat('fr',S('#efe9e4'),1,.15),m2,None,crystal=mat('cs',S('#ff6a12'),.15,.06,S('#ff5a08'),.45,coat=1)); star(0,-.0,.25,hot,.18,.07)
+        facet('tp',[(-.13,.74),(0,.66),(.13,.74),(0,1.14)],.02,.12,mat('fr',S('#efe9e4'),1,.15),0,(0,.82)); gem(0,.84,.075,gm,.12)
     if id=='immortal':
         halo(S('#ff2b40'),-.55,1.14,.9); rays(24,.5,1.2,m,-.45,.02,.045); wings(m,mat('w2',S('#ff3a2e'),1,.24),1.16,((8,.88),(7,.66),(5,.42)),-6); shield3(m,m2,None,crystal=mat('cs',S('#ff1f38'),.15,.06,S('#ff1028'),.45,coat=1)); star(0,-.0,.25,mat('sg',S('#fff0c0'),.4,.12,S('#ffe9a8'),.8),.18,.09); crown(m,gm,.74,.74,.02)
 ZM=[1.72,1.84,1.98,2.1,2.38,2.52,2.66]; YO=[0,-.04,-.06,-.04,.12,.13,.16]
